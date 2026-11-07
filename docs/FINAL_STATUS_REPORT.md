@@ -93,8 +93,9 @@ All desktop areas were exercised:
 - User add/reset/disable management.
 - Decimal ledger with idempotent payments, credit, billing updates, and reversal.
 - Branded receipt PNG/PDF and QR verification service.
-- Original admission-form image with digital overlays, full-size display, photo, save, export, print, and post-save QR generation.
+- Original admission-form image with digital overlays, full-page scroll/zoom UI, photo, save, export, print, and post-save QR generation.
 - Admission-form QR token endpoint for verification.
+- Premium black dark theme for desktop and Android.
 - Non-quitting keyboard behavior and clean window close handling.
 - Scrollable main content area with scrollbar and mouse-wheel support in every section.
 - Onedir stable desktop build and keep-alive relaunch for unexpected termination.

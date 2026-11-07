@@ -139,68 +139,128 @@ class AdmissionFormWindow(tk.Toplevel):
         self.app.button(toolbar, "Export PDF", self.export_pdf, bg="#8e44ad").pack(side="right", padx=5, pady=8, ipadx=10)
         self.app.button(toolbar, "Print", self.print_form, bg="#e67e22").pack(side="right", padx=5, pady=8, ipadx=10)
 
+        zoom_bar = tk.Frame(self, bg=theme["card"])
+        zoom_bar.pack(fill="x")
+        self.app.label(zoom_bar, "Zoom", font=("Segoe UI", 9, "bold"), bg=theme["card"]).pack(side="left", padx=(16, 4), pady=5)
+        for label, value in (("Fit width", "fit"), ("50%", 0.5), ("75%", 0.75), ("100%", 1.0), ("125%", 1.25), ("150%", 1.5)):
+            self.app.button(zoom_bar, label, lambda v=value: self.set_zoom(v), font=("Segoe UI", 8)).pack(side="left", padx=3, pady=4, ipadx=8)
+        self.zoom_label = self.app.label(zoom_bar, "Fit width", font=("Segoe UI", 9), bg=theme["card"])
+        self.zoom_label.pack(side="left", padx=10)
+
         body = tk.Frame(self, bg=theme["bg"])
         body.pack(fill="both", expand=True)
         canvas = tk.Canvas(body, bg=theme["bg"], highlightthickness=0)
         vsb = tk.Scrollbar(body, orient="vertical", command=canvas.yview)
-        canvas.configure(yscrollcommand=vsb.set)
+        hsb = tk.Scrollbar(body, orient="horizontal", command=canvas.xview)
+        canvas.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
         vsb.pack(side="right", fill="y")
+        hsb.pack(side="bottom", fill="x")
         canvas.pack(side="left", fill="both", expand=True)
+        self.outer_canvas = canvas
+        self.vsb = vsb
+        self.hsb = hsb
 
         self.image = Image.open(resource_path("admission form.jpeg")).convert("RGB")
-        self.display = self.image.resize(
-            (int(ORIGINAL_W * SCALE), int(ORIGINAL_H * SCALE)), Image.LANCZOS
-        )
-        self.photo = ImageTk.PhotoImage(self.display)
-        self.canvas = tk.Canvas(canvas, width=self.display.width, height=self.display.height,
-                                bg="white", highlightthickness=0)
-        canvas.create_window((0, 0), window=self.canvas, anchor="nw")
-        self.canvas.configure(scrollregion=(0, 0, self.display.width, self.display.height))
-        self.canvas.create_image(0, 0, anchor="nw", image=self.photo)
+        self.zoom_scale = self._fit_scale(canvas)
+        self.photo = None
+        self.canvas = tk.Canvas(canvas, bg="white", highlightthickness=0)
+        self.window_id = canvas.create_window((0, 0), window=self.canvas, anchor="nw")
+        self.image_item = self.canvas.create_image(0, 0, anchor="nw")
+        self.check_widgets = {}
 
         # Text fields
         for key, label in TEXT_FIELDS:
-            x, y, w, h = FIELD_BOXES[key]
             entry = tk.Entry(self.canvas, font=("Segoe UI", 9), bg="white", fg="#111111",
                              relief="flat", bd=0, highlightthickness=1,
                              highlightbackground="#c8c8c8", highlightcolor="#2980b9")
-            entry.place(x=int(x * SCALE), y=int(y * SCALE), width=int(w * SCALE), height=max(18, int(h * SCALE)))
             self.entries[key] = entry
 
         # Date of birth Y / M / D
         for key in ("dob_y", "dob_m", "dob_d"):
-            x, y, w, h = FIELD_BOXES[key]
             entry = tk.Entry(self.canvas, font=("Segoe UI", 9), bg="white", fg="#111111",
                              relief="flat", bd=0, highlightthickness=1,
                              highlightbackground="#c8c8c8", highlightcolor="#2980b9")
-            entry.place(x=int(x * SCALE), y=int(y * SCALE), width=int(w * SCALE), height=max(18, int(h * SCALE)))
             self.entries[key] = entry
 
-        # Admission date default (separate from the main text-field loop)
+        # Admission date default
         if "admission_date" not in self.entries:
-            x, y, w, h = FIELD_BOXES["admission_date"]
             entry = tk.Entry(self.canvas, font=("Segoe UI", 9), bg="white", fg="#111111",
                              relief="flat", bd=0, highlightthickness=1,
                              highlightbackground="#c8c8c8", highlightcolor="#2980b9")
-            entry.place(x=int(x * SCALE), y=int(y * SCALE), width=int(w * SCALE), height=max(18, int(h * SCALE)))
             entry.insert(0, datetime.date.today().isoformat())
             self.entries["admission_date"] = entry
 
         # Checkboxes
-        for key, (x, y, w, h) in CHECK_BOXES.items():
+        for key in CHECK_BOXES:
             var = tk.IntVar()
             cb = tk.Checkbutton(self.canvas, variable=var, bg="white", activebackground="white",
                                 highlightthickness=0, bd=0, relief="flat")
-            cb.place(x=int(x * SCALE), y=int(y * SCALE), width=int(w * SCALE), height=int(h * SCALE))
             self.check_vars[key] = var
+            self.check_widgets[key] = cb
 
         # Photo box
-        x, y, w, h = PHOTO_BOX
         self.photo_btn = tk.Button(self.canvas, text="Photo\n(browse)", font=("Segoe UI", 8),
                                    bg="#f4f4f4", relief="ridge", command=self.browse_photo)
-        self.photo_btn.place(x=int(x * SCALE), y=int(y * SCALE),
-                             width=int(w * SCALE), height=int(h * SCALE))
         self.photo_preview = None
+
+        for widget in (canvas, self.canvas, *list(self.entries.values()), *list(self.check_widgets.values()), self.photo_btn):
+            widget.bind("<MouseWheel>", self._wheel, add="+")
+            widget.bind("<Button-4>", self._wheel_up)
+            widget.bind("<Button-5>", self._wheel_down)
+        self.render(self.zoom_scale)
+
+    def _fit_scale(self, canvas):
+        try:
+            canvas.update_idletasks()
+            width = canvas.winfo_width()
+        except Exception:
+            width = 0
+        if not width or width < 200:
+            width = 1200
+        return max(0.35, min(1.0, (width - 32) / ORIGINAL_W))
+
+    def _wheel(self, event):
+        if getattr(event, "state", 0) & 0x0001:
+            self.outer_canvas.xview_scroll(int(-1 * (event.delta / 120)), "units")
+        else:
+            self.outer_canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+        return "break"
+
+    def _wheel_up(self, event):
+        self.outer_canvas.yview_scroll(-3, "units")
+        return "break"
+
+    def _wheel_down(self, event):
+        self.outer_canvas.yview_scroll(3, "units")
+        return "break"
+
+    def set_zoom(self, value):
+        if value == "fit":
+            self.zoom_scale = self._fit_scale(self.outer_canvas)
+            self.zoom_label.configure(text="Fit width")
+        else:
+            self.zoom_scale = float(value)
+            self.zoom_label.configure(text=f"{int(self.zoom_scale * 100)}% full size")
+        self.render(self.zoom_scale)
+
+    def render(self, scale):
+        self.zoom_scale = scale
+        width = max(120, int(ORIGINAL_W * scale))
+        height = max(120, int(ORIGINAL_H * scale))
+        self.display = self.image.resize((width, height), Image.LANCZOS)
+        self.photo = ImageTk.PhotoImage(self.display)
+        self.canvas.itemconfig(self.image_item, image=self.photo)
+        self.canvas.configure(width=width, height=height, scrollregion=(0, 0, width, height))
+        for key, entry in self.entries.items():
+            x, y, w, h = FIELD_BOXES[key]
+            entry.place(x=int(x * scale), y=int(y * scale), width=int(w * scale), height=max(14, int(h * scale)))
+        for key, cb in self.check_widgets.items():
+            x, y, w, h = CHECK_BOXES[key]
+            cb.place(x=int(x * scale), y=int(y * scale), width=int(w * scale), height=int(h * scale))
+        x, y, w, h = PHOTO_BOX
+        self.photo_btn.place(x=int(x * scale), y=int(y * scale), width=int(w * scale), height=int(h * scale))
+        self.outer_canvas.update_idletasks()
+        self.outer_canvas.configure(scrollregion=self.outer_canvas.bbox(self.window_id) or (0, 0, width, height))
 
     def browse_photo(self):
         path = filedialog.askopenfilename(

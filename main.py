@@ -66,8 +66,8 @@ def _try_load_logo(parent, size, bg):
     return None
 
 THEMES = {
-    "dark": {"bg":"#1a1a2e","fg":"#e0e0e0","card":"#16213e","accent":"#0f3460",
-             "highlight":"#e94560","sidebar":"#0f0f23","input":"#1a1a3e","success":"#27ae60","danger":"#e74c3c","warning":"#f39c12"},
+    "dark": {"bg":"#050505","fg":"#f5f5f5","card":"#101010","accent":"#1a1a1a",
+             "highlight":"#d9232e","sidebar":"#000000","input":"#161616","success":"#27ae60","danger":"#e74c3c","warning":"#f5b041"},
     "light":{"bg":"#f0f2f5","fg":"#1a1a2e","card":"#ffffff","accent":"#0f3460",
              "highlight":"#e94560","sidebar":"#e8eaf0","input":"#ffffff","success":"#27ae60","danger":"#e74c3c","warning":"#f39c12"}
 }

@@ -14,6 +14,14 @@
 - Dashboard screenshot verifies sidebar and main content rendering.
 - GUI smoke with isolated data dir: PASS.
 
+## Admission form scroll/zoom verification
+
+- Outer scrollregion grows with the rendered form.
+- Vertical mouse-wheel scrolling changes `yview`.
+- Fit-width, 50%, 75%, 100%, 125%, and 150% zoom modes work.
+- Full-size mode is 1276x1754.
+- Admission QR save/render test still passes.
+
 ## Self-close hardening
 
 - Replaced one-file packaging with a stable onedir desktop build.

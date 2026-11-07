@@ -176,11 +176,11 @@ public class MainActivity extends Activity {
         return !"light".equals(prefs.getString(KEY_THEME, "dark"));
     }
 
-    private int colorBg() { return darkTheme() ? Color.parseColor("#0f172a") : Color.parseColor("#f8fafc"); }
-    private int colorCard() { return darkTheme() ? Color.parseColor("#1e293b") : Color.WHITE; }
-    private int colorText() { return darkTheme() ? Color.WHITE : Color.parseColor("#0f172a"); }
+    private int colorBg() { return darkTheme() ? Color.parseColor("#050505") : Color.parseColor("#f8fafc"); }
+    private int colorCard() { return darkTheme() ? Color.parseColor("#111111") : Color.WHITE; }
+    private int colorText() { return darkTheme() ? Color.parseColor("#f5f5f5") : Color.parseColor("#0f172a"); }
     private int colorMuted() { return darkTheme() ? Color.parseColor("#cbd5e1") : Color.parseColor("#475569"); }
-    private int colorAccent() { return darkTheme() ? Color.parseColor("#e94560") : Color.parseColor("#0f766e"); }
+    private int colorAccent() { return darkTheme() ? Color.parseColor("#d9232e") : Color.parseColor("#0f766e"); }
 
     private void applyTheme() {
         if (root != null) root.setBackgroundColor(colorBg());
