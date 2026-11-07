@@ -8,6 +8,14 @@
 - Android SDK: platform 34, build-tools 34.0.0.
 - Device: `R9ZW2049R7L`, authorization state `unauthorized`.
 
+## Self-close hardening
+
+- Replaced one-file packaging with a stable onedir desktop build.
+- Removed stale one-file EXE that could be launched by accident.
+- Removed hidden quit shortcut.
+- Added normal-exit marker and keep-alive relaunch.
+- Forced-kill test: process terminated, keeper relaunched it, and the app returned to the login/dashboard window.
+
 ## 2026-11-08 production hardening pass
 
 - Auto-close hardening: removed Ctrl+Q quit shortcut, added clean window-close handling, and restart-if-unexpected-exit logic.

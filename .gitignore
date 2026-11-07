@@ -8,6 +8,9 @@ android/*.keystore
 *.apk
 *.idsig
 *.keystore
+keepalive.log
+normal_exit.flag
+error.log
 *.db
 *.db-wal
 *.db-shm

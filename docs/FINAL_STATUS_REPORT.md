@@ -95,6 +95,9 @@ All desktop areas were exercised:
 - Original admission-form image with digital overlays, full-size display, photo, save, export, print, and post-save QR generation.
 - Admission-form QR token endpoint for verification.
 - Non-quitting keyboard behavior and clean window close handling.
+- Onedir stable desktop build and keep-alive relaunch for unexpected termination.
+- Normal-exit marker so intentional closes are not restarted.
+- Heartbeat setting updated while the app is running.
 - Database and local data files consolidated in the project/data folder.
 - Expense categories and receipt attachments.
 - 15 reports in HTML and CSV.

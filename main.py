@@ -136,6 +136,7 @@ class App:
         self.password_change_required = False
         self.exit_requested = False
         self.lang = Lang("en")
+        self._remove_normal_exit_flag()
         root.protocol("WM_DELETE_WINDOW", self._on_close)
         try: root.state('zoomed')
         except: root.geometry("1400x900+0+0")
@@ -152,8 +153,39 @@ class App:
         root.withdraw()
         SplashScreen(root, self._after_splash)
 
+    def _normal_exit_flag(self):
+        return os.path.join(os.path.dirname(DB_PATH), "normal_exit.flag")
+
+    def _remove_normal_exit_flag(self):
+        try:
+            os.remove(self._normal_exit_flag())
+        except FileNotFoundError:
+            pass
+        except Exception:
+            pass
+
+    def _write_normal_exit_flag(self):
+        try:
+            with open(self._normal_exit_flag(), "w", encoding="utf-8") as f:
+                f.write("normal")
+        except Exception:
+            pass
+
+    def _heartbeat(self):
+        if getattr(self, "exit_requested", False):
+            return
+        try:
+            set_setting("last_heartbeat", datetime.datetime.now().isoformat(timespec="seconds"))
+        except Exception:
+            pass
+        try:
+            self.root.after(30000, self._heartbeat)
+        except Exception:
+            pass
+
     def _on_close(self):
         self.exit_requested = True
+        self._write_normal_exit_flag()
         try:
             if getattr(self, "receipt_server", None) is not None and getattr(self.receipt_server, "server", None) is not None:
                 self.receipt_server.server.should_exit = True
@@ -170,6 +202,7 @@ class App:
         self._start_receipt_server()
         self.show_login()
         threading.Thread(target=self._auto_backup, daemon=True).start()
+        self.root.after(30000, self._heartbeat)
 
     def _auto_backup(self):
         try:
@@ -3696,13 +3729,21 @@ if __name__ == "__main__":
                 root = tk.Tk()
                 app = App(root)
                 root.mainloop()
-                if getattr(app, "exit_requested", False) or not root.winfo_exists():
+                if getattr(app, "exit_requested", False):
                     break
                 restart_count += 1
-                if restart_count > 3:
+                if restart_count > 10:
                     break
+                try:
+                    import traceback, datetime
+                    log_dir = os.path.dirname(DB_PATH)
+                    os.makedirs(log_dir, exist_ok=True)
+                    with open(os.path.join(log_dir, "error.log"), "a", encoding="utf-8") as f:
+                        f.write(f"UNEXPECTED EXIT at {datetime.datetime.now()} restart={restart_count}\n")
+                except Exception:
+                    pass
                 import time as _time
-                _time.sleep(0.5)
+                _time.sleep(1)
             except Exception as ex:
                 import traceback, datetime
                 log_dir = os.path.dirname(DB_PATH)
