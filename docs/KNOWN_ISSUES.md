@@ -2,7 +2,7 @@
 
 ## Blocked by missing external inputs
 
-1. **Google Drive live authorization** — BLOCKED. The OAuth code is implemented, but no user-supplied OAuth client JSON, account consent, or credentials were available.
+1. **Google Drive live authorization** — BLOCKED. The OAuth code is implemented, but no user-supplied OAuth client JSON, account consent, or credentials were available. The code now verifies Google OIDC identity, creates the `NAMASTE BUDDHA` folder tree, supports upload/hash verification, and reports per-account quota; none of that can be labelled CONNECTED or BACKED UP until a real Drive round-trip passes.
 2. **Public HTTPS receipt links** — BLOCKED. The local service works; a public domain, hosting, and TLS certificate are required.
 3. **Android real-device install test** — BLOCKED. The connected device reported `unauthorized`.
 4. **NSIS installer** — BLOCKED. The installer script was updated, but `makensis.exe` was not installed.
@@ -11,6 +11,7 @@
 
 ## Remaining implementation limits
 
+- Local cross-device semantics are tested through the API and desktop SQLite; real Android disconnect/reconnect/conflict behavior remains NOT TESTED.
 - Android offline queue covers student and payment creates; it is not a full local database for every module.
 - Mobile generic records screens are read-oriented; full CRUD remains in the desktop app.
 - Receipt and API service is local by default; LAN use requires `0.0.0.0` and firewall access.

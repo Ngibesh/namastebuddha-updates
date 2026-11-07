@@ -459,6 +459,7 @@ def _seed(conn):
         ("receipt_footer", "Thank you for choosing Namaste Buddha Motor Driving Center"),
         ("receipt_base_url", "http://127.0.0.1:8787"),
         ("receipt_host", "127.0.0.1"),
+        ("primary_admin_email", "ngibeshlamamoktan@gmail.com"),
         ("last_backup_at", ""),
     ]
     for key, value in defaults:

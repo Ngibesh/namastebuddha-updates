@@ -11,7 +11,10 @@ from money import D, compute_total, compute_due, fmt
 from ledger import record_payment, student_financials
 from receipts import render_receipt, get_receipt_for_payment
 from admission_form import AdmissionFormWindow
-from cloud_backup import FolderBackup, GoogleDriveClient, _load_config as cloud_config, _save_config as save_cloud_config, TOKEN_DIR as CLOUD_TOKEN_DIR
+from cloud_backup import (
+    FolderBackup, GoogleDriveClient, list_connected_account_labels, storage_overview,
+    _load_config as cloud_config, _save_config as save_cloud_config, TOKEN_DIR as CLOUD_TOKEN_DIR,
+)
 
 HAS_PIL = False
 try:
@@ -634,6 +637,64 @@ class App:
                     font=("Segoe UI",10,"bold")).grid(row=3, column=0, columnspan=2, pady=12, ipadx=15)
         if not force:
             self.button(frm, "Cancel", win.destroy).grid(row=4, column=0, columnspan=2)
+
+    def _change_primary_admin_email(self):
+        """Transfer the primary administrator email with ownership verification."""
+        if not self.user or self.user.get("role") != "Super Administrator":
+            messagebox.showwarning("Primary admin", "Only a Super Administrator can change this identity.", parent=self.root)
+            return
+        current_email = (self._get_setting("primary_admin_email", "ngibeshlamamoktan@gmail.com") or "").strip().lower()
+        win = tk.Toplevel(self.root)
+        win.title("Change primary admin email")
+        win.geometry("520x430"); win.configure(bg=self.THEME["bg"])
+        self.label(win, f"Current primary admin email: {current_email}", font=("Segoe UI", 12, "bold"),
+                   bg=self.THEME["bg"]).pack(anchor="w", padx=20, pady=(15, 5))
+        self.label(win, "Confirm your password and the new verified Google identity. This transfer is audited and API sessions are revoked.",
+                   font=("Segoe UI", 9), fg=self.THEME["accent"], bg=self.THEME["bg"], wraplength=470).pack(anchor="w", padx=20)
+        frm = tk.Frame(win, bg=self.THEME["bg"]); frm.pack(fill="both", expand=True, padx=20, pady=10)
+        password = self.entry(frm, show="*")
+        self.label(frm, "Current password:", bg=self.THEME["bg"]).pack(anchor="w", pady=(8, 0)); password.pack(fill="x", pady=3)
+        new_email = self.entry(frm)
+        self.label(frm, "New primary admin email:", bg=self.THEME["bg"]).pack(anchor="w", pady=(8, 0)); new_email.pack(fill="x", pady=3)
+        confirm_email = self.entry(frm)
+        self.label(frm, "Confirm new email:", bg=self.THEME["bg"]).pack(anchor="w", pady=(8, 0)); confirm_email.pack(fill="x", pady=3)
+        def save():
+            entered = new_email.get().strip().lower()
+            confirmed = confirm_email.get().strip().lower()
+            if entered != confirmed:
+                messagebox.showwarning("Primary admin", "New email addresses do not match.", parent=win); return
+            if not entered or "@" not in entered or entered == current_email:
+                messagebox.showwarning("Primary admin", "Enter a different valid email address.", parent=win); return
+            conn = get_db()
+            try:
+                row = conn.execute("SELECT password FROM users WHERE id=?", (self.user["id"],)).fetchone()
+                if not row or not verify_password(password.get(), row["password"]):
+                    messagebox.showerror("Primary admin", "Current password is incorrect.", parent=win); return
+            finally:
+                conn.close()
+            if not messagebox.askyesno(
+                "Confirm transfer",
+                f"Change primary admin email from {current_email} to {entered}?\n\n"
+                "This will be written to the audit log and all API sessions will be revoked.",
+                parent=win,
+            ):
+                return
+            self._set_setting("primary_admin_email", entered)
+            conn = get_db()
+            try:
+                conn.execute("DELETE FROM api_sessions")
+                conn.commit()
+            finally:
+                conn.close()
+            for label in list_connected_account_labels():
+                client = GoogleDriveClient(label)
+                token = client._load_token() if os.path.exists(client.token_path) else None
+                if token and (token.get("email") or "").strip().lower() == current_email:
+                    client.disconnect()
+            self.audit("Changed primary admin email", f"{current_email} -> {entered}")
+            messagebox.showinfo("Primary admin", "Primary admin email updated and audited. Sign in again to create a new API session.", parent=win)
+            win.destroy(); self.show_settings()
+        self.button(frm, "Confirm transfer", save, bg="#27ae60", font=("Segoe UI", 10, "bold")).pack(pady=15, ipadx=18, ipady=5)
 
     def _manage_users(self):
         S = self.tr
@@ -2453,7 +2514,12 @@ class App:
             self.label(sec, f"Signed in as {self.user['username']} ({self.user['role']})",
                        font=("Segoe UI", 10), bg=self.THEME["bg"]).pack(pady=5)
         self.label(sec, "Passwords use bcrypt. Accounts lock for 15 minutes after 5 failed attempts.",
-                   font=("Segoe UI", 9), fg=self.THEME["accent"]).pack(pady=(0, 15))
+                   font=("Segoe UI", 9), fg=self.THEME["accent"]).pack(pady=(0, 12))
+        primary_email = self._get_setting("primary_admin_email", "ngibeshlamamoktan@gmail.com") or "ngibeshlamamoktan@gmail.com"
+        self.label(sec, f"Primary admin email: {primary_email}", font=("Segoe UI", 10),
+                   bg=self.THEME["bg"]).pack(pady=3)
+        self.button(sec, "Change primary admin email", self._change_primary_admin_email, bg="#2980b9",
+                    font=("Segoe UI", 10, "bold")).pack(pady=6, ipadx=20, ipady=5)
         self.button(sec, "Change Password", lambda: self._change_password(), bg="#e67e22",
                     font=("Segoe UI", 10, "bold")).pack(pady=6, ipadx=20, ipady=5)
         self.button(sec, "Manage Users", self._manage_users, bg="#8e44ad",
@@ -2571,6 +2637,23 @@ class App:
         self.button(gf, "Connect account", connect_google, bg="#8e44ad").pack(side="left", padx=4, ipadx=12)
         self.button(gf, "Backup to Drive", google_backup, bg="#27ae60").pack(side="left", padx=4, ipadx=12)
         self.button(gf, "Restore from Drive", google_restore, bg="#e67e22").pack(side="left", padx=4, ipadx=12)
+        def refresh_storage():
+            try:
+                overview = storage_overview()
+                lines = []
+                for item in overview["accounts"]:
+                    lines.append(
+                        f"{item['account']} ({item['email'] or 'identity unverified'}): "
+                        f"used {item['used_bytes']:,} / limit {item['limit_bytes']:,}"
+                    )
+                if not lines:
+                    lines.append("No Google accounts connected.")
+                lines.append(f"Combined verified limit: {overview['combined_verified_limit_bytes']:,}")
+                lines.append("Google quotas are per-account; they are not pooled by Google.")
+                messagebox.showinfo("Google Drive storage", "\n".join(lines), parent=self.root)
+            except Exception as ex:
+                messagebox.showerror("Google Drive", str(ex), parent=self.root)
+        self.button(gf, "Refresh storage", refresh_storage, bg="#34495e").pack(side="left", padx=4, ipadx=12)
 
         # --- Data tab ---
         data = tk.Frame(nb, bg=self.THEME["bg"]); nb.add(data, text="Data")

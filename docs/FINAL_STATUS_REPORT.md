@@ -109,9 +109,12 @@ All desktop areas were exercised:
 **BLOCKED / NOT CONNECTED**
 
 - No Google account credentials, OAuth client JSON, refresh token, or account consent were supplied in this environment.
+- The intended primary administrator email `ngibeshlamamoktan@gmail.com` is stored as a configurable setting; it does not by itself grant ERP privileges.
+- The desktop app verifies Google OIDC identity before treating an account as connected.
 - The main administrator Drive identity can be configured later; it is not hardcoded.
 - No Google storage quota can be reported until an account is connected.
-- Sub-account token storage is implemented in `cloud_backup.py`, but live multi-account quotas were not tested.
+- Sub-account token storage and per-account quota reporting are implemented in `cloud_backup.py`, but live multi-account quotas were not tested.
+- A Google file is labelled BACKED UP only after upload, download, and SHA-256 verification.
 
 ## Storage and backup
 
@@ -126,6 +129,8 @@ All desktop areas were exercised:
 - Android polls `/api/events` every 10 seconds while the dashboard is open.
 - Android student and payment creates are queued offline and synchronized later.
 - Payment retries use idempotency keys, so a duplicate submit does not create a duplicate payment.
+- Local desktop/API record identity was compared in the cross-device semantics test.
+- Real Android disconnect/reconnect/conflict testing remains **NOT TESTED**.
 - Public internet central backend and WebSocket realtime streaming: **BLOCKED / NOT DEPLOYED**.
 
 ## Receipt and QR results
@@ -142,7 +147,7 @@ All desktop areas were exercised:
 
 | Artifact | Result |
 |---|---|
-| `D:\NamasteBuddhaERP\dist\NamasteBuddha.exe` | **IMPLEMENTED / TESTED**; 55,361,824 bytes |
+| `D:\NamasteBuddhaERP\dist\NamasteBuddha.exe` | **IMPLEMENTED / TESTED**; 55,368,527 bytes |
 | `D:\NamasteBuddhaERP\android\NamasteBuddha.apk` | **IMPLEMENTED / SIGNATURE VERIFIED**; 373,298 bytes |
 | NSIS installer | **BLOCKED**; compiler not installed |
 | Desktop shortcut | **IMPLEMENTED**; `Namaste Buddha.lnk` now points to the new EXE and icon |

@@ -14,6 +14,7 @@ Two independent paths are provided:
    this environment.
 """
 import datetime
+import hashlib
 import json
 import os
 import secrets
@@ -33,6 +34,20 @@ CONFIG_PATH = os.path.join(APP_DIR, "cloud_config.json")
 TOKEN_DIR = os.path.join(APP_DIR, "cloud_tokens")
 DEFAULT_CLIENT_PATH = os.path.join(APP_DIR, "google_client_secret.json")
 SCOPES = "https://www.googleapis.com/auth/drive.file"
+ROOT_FOLDER_NAME = "NAMASTE BUDDHA"
+BACKUP_SUBFOLDERS = (
+    "DATABASE_BACKUPS",
+    "STUDENT_RECORDS",
+    "ADMISSION_FORMS",
+    "PAYMENT_RECEIPTS",
+    "EXPENSE_RECEIPTS",
+    "CERTIFICATES",
+    "REPORTS",
+    "COMPANY_ASSETS",
+    "APPLICATION_CONFIG",
+    "AUDIT_LOGS",
+    "VERSIONED_SNAPSHOTS",
+)
 
 
 def _load_config():
@@ -48,6 +63,64 @@ def _save_config(data):
     os.makedirs(APP_DIR, exist_ok=True)
     with open(CONFIG_PATH, "w", encoding="utf-8") as handle:
         json.dump(data, handle, indent=2)
+
+
+def _sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _sha256_file(path: str) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def list_connected_account_labels():
+    """Return account labels that have a local token file."""
+    labels = []
+    if not os.path.isdir(TOKEN_DIR):
+        return labels
+    for name in sorted(os.listdir(TOKEN_DIR)):
+        if name.startswith("token_") and name.endswith(".json"):
+            labels.append(name[len("token_"):-len(".json")])
+    return labels
+
+
+def storage_overview(accounts=None, timeout=30):
+    """Summarize each connected Google account independently.
+
+    Google quotas are never pooled. The combined value below is the sum of
+    verified quotas only and is provided for planning; each account keeps its
+    own authoritative limit/usage values.
+    """
+    accounts = list(accounts or list_connected_account_labels())
+    overview = []
+    combined_limit = 0
+    combined_usage = 0
+    for account in accounts:
+        client = GoogleDriveClient(account)
+        identity = client.verified_identity() if client.connected() else {}
+        quota = client.storage_quota() if client.connected() else {}
+        limit = int(quota.get("limit") or 0) if quota else 0
+        usage = int(quota.get("usage") or 0) if quota else 0
+        combined_limit += limit
+        combined_usage += usage
+        overview.append({
+            "account": account,
+            "email": identity.get("email", ""),
+            "verified": bool(identity.get("email_verified")),
+            "limit_bytes": limit,
+            "used_bytes": usage,
+            "remaining_bytes": max(0, limit - usage) if limit else 0,
+            "connected": bool(client.connected()),
+        })
+    return {
+        "accounts": overview,
+        "combined_verified_limit_bytes": combined_limit,
+        "combined_verified_usage_bytes": combined_usage,
+    }
 
 
 class FolderBackup:
@@ -147,7 +220,15 @@ class GoogleDriveClient:
         return os.path.exists(self.client_path)
 
     def connected(self):
-        return os.path.exists(self.token_path)
+        token = self._load_token() if os.path.exists(self.token_path) else None
+        return bool(token and (token.get("access_token") or token.get("refresh_token")))
+
+    def disconnect(self):
+        """Disconnect this local account without deleting the OAuth client."""
+        try:
+            os.remove(self.token_path)
+        except FileNotFoundError:
+            pass
 
     def _client_data(self):
         if not self.configured():
@@ -218,6 +299,14 @@ class GoogleDriveClient:
         token["client_id"] = client_id
         token["client_secret"] = client_secret
         self._save_token(token)
+        try:
+            identity = self.verify_identity()
+        except Exception:
+            identity = {}
+        if identity.get("email"):
+            token["email"] = identity["email"]
+            token["email_verified"] = bool(identity.get("email_verified"))
+            self._save_token(token)
         return self.account
 
     def _access_token(self):
@@ -245,31 +334,86 @@ class GoogleDriveClient:
     def _headers(self):
         return {"Authorization": f"Bearer {self._access_token()}"}
 
-    def _ensure_folder(self, name="NamasteBuddhaBackups"):
+    def verified_identity(self):
+        """Verify and return Google OIDC user info without trusting form input."""
+        response = requests.get(
+            "https://www.googleapis.com/oauth2/v3/userinfo",
+            headers=self._headers(),
+            timeout=30,
+        )
+        response.raise_for_status()
+        info = response.json()
+        email = (info.get("email") or "").strip().lower()
+        if not email:
+            raise RuntimeError("Google did not return a verified email address.")
+        if info.get("email_verified") is False:
+            raise RuntimeError("Google email is not verified.")
+        token = self._load_token() or {}
+        token["email"] = email
+        token["email_verified"] = True
+        token["sub"] = info.get("sub", "")
+        self._save_token(token)
+        return {"email": email, "email_verified": True, "sub": info.get("sub", "")}
+
+    def storage_quota(self):
+        """Return actual Drive storage quota for this account."""
+        response = requests.get(
+            "https://www.googleapis.com/drive/v3/about",
+            headers=self._headers(),
+            params={"fields": "storageQuota"},
+            timeout=30,
+        )
+        response.raise_for_status()
+        quota = response.json().get("storageQuota", {})
+        return {
+            "limit": int(quota.get("limit") or 0),
+            "usage": int(quota.get("usage") or 0),
+        }
+
+    def _find_or_create_folder(self, name, parent_id=None):
+        conditions = [
+            f"name='{name}'",
+            "mimeType='application/vnd.google-apps.folder'",
+            "trashed=false",
+        ]
+        if parent_id:
+            conditions.append(f"'{parent_id}' in parents")
         response = requests.get(
             "https://www.googleapis.com/drive/v3/files",
             headers=self._headers(),
-            params={"q": f"name='{name}' and mimeType='application/vnd.google-apps.folder' and trashed=false",
-                    "fields": "files(id,name)"},
+            params={"q": " and ".join(conditions), "fields": "files(id,name)"},
             timeout=30,
         )
         response.raise_for_status()
         files = response.json().get("files", [])
         if files:
             return files[0]["id"]
+        payload = {"name": name, "mimeType": "application/vnd.google-apps.folder"}
+        if parent_id:
+            payload["parents"] = [parent_id]
         response = requests.post(
             "https://www.googleapis.com/drive/v3/files",
             headers={**self._headers(), "Content-Type": "application/json"},
-            json={"name": name, "mimeType": "application/vnd.google-apps.folder"},
+            json=payload,
             timeout=30,
         )
         response.raise_for_status()
         return response.json()["id"]
 
+    def _ensure_folder(self, name="NamasteBuddhaBackups"):
+        return self._find_or_create_folder(name)
+
+    def ensure_backup_structure(self):
+        root_id = self._find_or_create_folder(ROOT_FOLDER_NAME)
+        return {
+            name: self._find_or_create_folder(name, parent_id=root_id)
+            for name in BACKUP_SUBFOLDERS
+        }
+
     def upload(self, path):
         if not os.path.exists(path):
             raise RuntimeError("Backup file not found.")
-        folder_id = self._ensure_folder()
+        folder_id = self.ensure_backup_structure()["DATABASE_BACKUPS"]
         metadata = {"name": os.path.basename(path), "parents": [folder_id]}
         boundary = "namaste" + secrets.token_hex(12)
         with open(path, "rb") as handle:
@@ -300,6 +444,14 @@ class GoogleDriveClient:
         return response.json().get("files", [])
 
     def download(self, file_id, destination):
+        self.download_raw(file_id, destination)
+        if destination.lower().endswith(".db"):
+            ok, message = validate_database(destination)
+            if not ok:
+                raise RuntimeError(f"Downloaded backup is invalid: {message}")
+        return destination
+
+    def download_raw(self, file_id, destination):
         response = requests.get(
             f"https://www.googleapis.com/drive/v3/files/{file_id}",
             headers=self._headers(),
@@ -309,7 +461,37 @@ class GoogleDriveClient:
         response.raise_for_status()
         with open(destination, "wb") as handle:
             handle.write(response.content)
-        ok, message = validate_database(destination)
-        if not ok:
-            raise RuntimeError(f"Downloaded backup is invalid: {message}")
         return destination
+
+    def delete_file(self, file_id):
+        response = requests.delete(
+            f"https://www.googleapis.com/drive/v3/files/{file_id}",
+            headers=self._headers(),
+            timeout=30,
+        )
+        response.raise_for_status()
+        return True
+
+    def upload_verified(self, path, delete_remote=False):
+        """Upload, download, compare SHA-256, and optionally clean up."""
+        expected = _sha256_file(path)
+        uploaded = self.upload(path)
+        file_id = uploaded.get("id")
+        if not file_id:
+            raise RuntimeError("Google did not return an uploaded file ID.")
+        roundtrip = os.path.join(APP_DIR, "cloud_roundtrip.tmp")
+        try:
+            self.download_raw(file_id, roundtrip)
+            actual = _sha256_file(roundtrip)
+            if actual != expected:
+                raise RuntimeError("Uploaded file hash mismatch.")
+        finally:
+            try:
+                os.remove(roundtrip)
+            except OSError:
+                pass
+        result = {**uploaded, "sha256": expected, "verified": True}
+        if delete_remote:
+            self.delete_file(file_id)
+            result["deleted_after_verification"] = True
+        return result
