@@ -8,6 +8,18 @@
 - Android SDK: platform 34, build-tools 34.0.0.
 - Device: `R9ZW2049R7L`, authorization state `unauthorized`.
 
+## 2026-11-08 production hardening pass
+
+- Auto-close hardening: removed Ctrl+Q quit shortcut, added clean window-close handling, and restart-if-unexpected-exit logic.
+- Data consolidation: database, receipts, admission forms, backups, cloud tokens, and reports now live in the project/data folder.
+- Admission form: changed to full-size display (`SCALE = 1.0`) with scroll.
+- Admission QR: post-save QR generation, token storage, `/admissions/{token}` verification page, and QR paste into rendered output verified.
+- Settings: admin password change GUI verified.
+- GUI smoke with isolated project data dir: PASS.
+- API idempotency with isolated project data dir: PASS.
+- EXE smoke with isolated data dir: PASS, exit 0.
+- EXE first-run screenshot: PASS.
+
 ## Functional evidence
 
 | Test | Result |

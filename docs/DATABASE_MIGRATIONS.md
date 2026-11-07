@@ -2,7 +2,7 @@
 
 ## Current schema
 
-The migration system versions the database in `app_meta.schema_version`. The current schema is version 3.
+The migration system versions the database in `app_meta.schema_version`. The current schema is version 4.
 
 ## Safe migration behavior
 
@@ -23,6 +23,7 @@ The migration system versions the database in `app_meta.schema_version`. The cur
 - `sync_outbox`
 - `app_meta`
 - `api_sessions`
+- v4 adds `admission_forms.token` for admission-form QR verification
 
 ## Course de-duplication
 

@@ -13,8 +13,9 @@ import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 
 from PIL import Image, ImageTk, ImageDraw, ImageFont
+import qrcode
 
-from database import DB_PATH, get_db
+from database import DB_PATH, get_db, get_setting
 from money import fmt
 
 APP_DIR = os.path.dirname(DB_PATH)
@@ -22,7 +23,7 @@ FORM_DIR = os.path.join(APP_DIR, "admission_forms")
 os.makedirs(FORM_DIR, exist_ok=True)
 
 ORIGINAL_W, ORIGINAL_H = 1276, 1754
-SCALE = 0.55
+SCALE = 1.0
 
 # key: (x, y, w, h) in original pixels
 FIELD_BOXES = {
@@ -112,8 +113,12 @@ class AdmissionFormWindow(tk.Toplevel):
         self.student_id = student_id
         self.title("Admission Form — Namaste Buddha")
         self.configure(bg=app.THEME["bg"])
-        self.geometry("1180x900")
-        self.minsize(900, 700)
+        self.geometry("1400x1050")
+        self.minsize(1000, 800)
+        try:
+            self.state("zoomed")
+        except Exception:
+            pass
         self.photo_path = ""
         self.entries = {}
         self.check_vars = {}
@@ -314,20 +319,27 @@ class AdmissionFormWindow(tk.Toplevel):
                     ),
                 )
                 self.student_id = cur.lastrowid
-            form_no = "FORM-" + datetime.datetime.now().strftime("%Y%m%d") + "-" + secrets.token_hex(2).upper()
             existing = conn.execute(
-                "SELECT id FROM admission_forms WHERE student_id=? ORDER BY id DESC LIMIT 1",
+                "SELECT id,form_no,token FROM admission_forms WHERE student_id=? ORDER BY id DESC LIMIT 1",
                 (self.student_id,),
             ).fetchone()
+            qr_token = existing["token"] if existing and existing["token"] else secrets.token_urlsafe(24)
+            form_no = existing["form_no"] if existing and existing["form_no"] else "FORM-" + datetime.datetime.now().strftime("%Y%m%d") + "-" + secrets.token_hex(2).upper()
+            qr_base = (get_setting("receipt_base_url", "http://127.0.0.1:8787") or "http://127.0.0.1:8787").rstrip("/")
+            qr_url = f"{qr_base}/admissions/{qr_token}"
+            qr_path = os.path.join(FORM_DIR, f"admission_qr_{self.student_id}_{form_no}.png")
+            data["qr_token"] = qr_token
+            data["qr_url"] = qr_url
+            data["qr_path"] = qr_path
             if existing:
                 conn.execute(
-                    "UPDATE admission_forms SET data_json=?, updated_at=? WHERE id=?",
-                    (json.dumps(data, ensure_ascii=False), now, existing["id"]),
+                    "UPDATE admission_forms SET token=?, data_json=?, image_path=?, updated_at=? WHERE id=?",
+                    (qr_token, json.dumps(data, ensure_ascii=False), qr_path, now, existing["id"]),
                 )
             else:
                 conn.execute(
-                    "INSERT INTO admission_forms(student_id,form_no,data_json,created_at,updated_at) VALUES(?,?,?,?,?)",
-                    (self.student_id, form_no, json.dumps(data, ensure_ascii=False), now, now),
+                    "INSERT INTO admission_forms(student_id,form_no,token,data_json,image_path,created_at,updated_at) VALUES(?,?,?,?,?,?,?)",
+                    (self.student_id, form_no, qr_token, json.dumps(data, ensure_ascii=False), qr_path, now, now),
                 )
             conn.commit()
         except Exception as exc:
@@ -336,7 +348,36 @@ class AdmissionFormWindow(tk.Toplevel):
             return
         finally:
             conn.close()
-        messagebox.showinfo("Saved", "Admission form saved.", parent=self)
+        try:
+            self._make_admission_qr(qr_url, qr_path)
+            self._show_admission_qr(qr_path, qr_url, form_no)
+        except Exception as exc:
+            messagebox.showerror("QR failed", str(exc), parent=self)
+        messagebox.showinfo("Saved", "Admission form saved and QR generated.", parent=self)
+
+    def _make_admission_qr(self, qr_url, qr_path):
+        qr = qrcode.QRCode(version=None, box_size=8, border=2)
+        qr.add_data(qr_url)
+        qr.make(fit=True)
+        img = qr.make_image(fill_color="#111111", back_color="white").convert("RGB")
+        img.save(qr_path, "PNG")
+        return qr_path
+
+    def _show_admission_qr(self, qr_path, qr_url, form_no):
+        win = tk.Toplevel(self)
+        win.title(f"Admission QR — {form_no}")
+        win.geometry("360x430")
+        self.app.label(win, "Admission Form QR", font=("Segoe UI", 13, "bold"), bg=self.app.THEME["bg"]).pack(pady=(12, 4))
+        try:
+            img = Image.open(qr_path)
+            photo = ImageTk.PhotoImage(img)
+            lbl = tk.Label(win, image=photo, bg="white", bd=1, relief="solid")
+            lbl.image = photo
+            lbl.pack(padx=16, pady=8)
+        except Exception:
+            pass
+        self.app.label(win, qr_url, font=("Segoe UI", 8), bg=self.app.THEME["bg"], wraplength=320).pack(padx=16, pady=4)
+        self.app.button(win, "Close", win.destroy, bg="#e74c3c").pack(pady=10, ipadx=16)
 
     def _render_full(self, path):
         img = self.image.copy()
@@ -370,6 +411,14 @@ class AdmissionFormWindow(tk.Toplevel):
                 x, y, w, h = PHOTO_BOX
                 photo.thumbnail((w - 6, h - 6))
                 img.paste(photo, (x + 3, y + 3))
+            except Exception:
+                pass
+        qr_path = data.get("qr_path")
+        if qr_path and os.path.exists(qr_path):
+            try:
+                qr_img = Image.open(qr_path).convert("RGB")
+                qr_img.thumbnail((180, 180))
+                img.paste(qr_img, (ORIGINAL_W - 205, ORIGINAL_H - 205))
             except Exception:
                 pass
         img.save(path, "PNG")

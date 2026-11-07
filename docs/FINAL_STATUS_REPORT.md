@@ -22,7 +22,7 @@ The old audited path no longer exists. `D:\NamasteBuddhaERP` is the authoritativ
 
 - Desktop Tkinter app backed by SQLite.
 - Unified Decimal ledger and transactional payments.
-- Local FastAPI receipt and mobile API service.
+- Local FastAPI receipt, admission-QR, and mobile API service.
 - Authenticated API sessions.
 - Android native Java app using the same accounts and API.
 - Local sync via polling events and an Android offline create queue.
@@ -58,7 +58,7 @@ Added:
 
 **IMPLEMENTED / TESTED**
 
-- Schema version 3.
+- Schema version 4.
 - Preserves administrator and student records.
 - Merges duplicate courses to a unique set.
 - Adds expense categories, admission forms, receipts, sync outbox, app metadata, and API session tables.
@@ -92,7 +92,10 @@ All desktop areas were exercised:
 - User add/reset/disable management.
 - Decimal ledger with idempotent payments, credit, billing updates, and reversal.
 - Branded receipt PNG/PDF and QR verification service.
-- Original admission-form image with digital overlays, photo, save, export, and print.
+- Original admission-form image with digital overlays, full-size display, photo, save, export, print, and post-save QR generation.
+- Admission-form QR token endpoint for verification.
+- Non-quitting keyboard behavior and clean window close handling.
+- Database and local data files consolidated in the project/data folder.
 - Expense categories and receipt attachments.
 - 15 reports in HTML and CSV.
 - Light/dark premium themes in English and Nepali.
@@ -147,7 +150,7 @@ All desktop areas were exercised:
 
 | Artifact | Result |
 |---|---|
-| `D:\NamasteBuddhaERP\dist\NamasteBuddha.exe` | **IMPLEMENTED / TESTED**; 55,368,527 bytes |
+| `D:\NamasteBuddhaERP\dist\NamasteBuddha.exe` | **IMPLEMENTED / TESTED**; 55,372,785 bytes |
 | `D:\NamasteBuddhaERP\android\NamasteBuddha.apk` | **IMPLEMENTED / SIGNATURE VERIFIED**; 373,298 bytes |
 | NSIS installer | **BLOCKED**; compiler not installed |
 | Desktop shortcut | **IMPLEMENTED**; `Namaste Buddha.lnk` now points to the new EXE and icon |

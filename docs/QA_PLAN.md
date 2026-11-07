@@ -5,7 +5,7 @@
 This QA plan covers the actual implementation:
 
 - Desktop app: Python/Tkinter on Windows, packaged as `NamasteBuddha.exe`.
-- Database: local SQLite under `%APPDATA%\NamasteBuddhaERP\erp.db`.
+- Database: local SQLite in the project/data folder (`erp.db`), with receipts, admission forms, backups, and cloud tokens in the same data area.
 - Local service: FastAPI receipt and mobile API.
 - Android app: native Java Android app in `android/`.
 - Receipt web page: small HTML page served by FastAPI.
@@ -50,7 +50,7 @@ Use these statuses in QA sign-off:
 | Ledger | Overpayment | Surplus recorded as credit, not revenue | PASS |
 | Ledger | Duplicate idempotency key | Existing payment returned; no duplicate row | PASS |
 | Ledger | Reversal | Original marked reversed and counter-entry posted | PARTIAL |
-| Database | Migration on isolated live copy | Admin preserved, courses merged, schema version 3, integrity `ok` | PASS |
+| Database | Migration on isolated live copy | Admin preserved, courses merged, schema version 4, integrity `ok` | PASS |
 | Database | Foreign keys and unique admission/course constraints | Invalid references and duplicates rejected | PASS |
 | Receipts | Token generation | Unguessable 32-byte token; unknown token returns 404 | PASS |
 | Translations | Load English and Nepali | Both parse; missing keys fall back to English | PARTIAL |
@@ -78,7 +78,7 @@ Use these statuses in QA sign-off:
 
 ### E2E-01 — First-run administrator to dashboard
 
-1. Launch candidate EXE with an empty temporary `APPDATA`.
+1. Launch candidate EXE with an empty temporary `NAMASTE_BUDDHA_DATA_DIR`.
 2. Verify first-run administrator setup appears.
 3. Create administrator with a valid password.
 4. Sign in.
@@ -407,7 +407,7 @@ The desktop app has roles, but not every action is protected by a role check. Be
 
 Add crash/error telemetry before beta:
 
-- Desktop: log unhandled exceptions to `%APPDATA%\NamasteBuddhaERP\error.log` without student personal data.
+- Desktop: log unhandled exceptions to `error.log` in the project/data folder without student personal data.
 - Android: integrate Sentry or Crashlytics.
 - Server: log HTTP 5xx and failed receipt generation with request IDs.
 - Track backup/sync failures.

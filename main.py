@@ -134,7 +134,9 @@ class App:
         self.current_module = None
         self.receipt_server = None
         self.password_change_required = False
+        self.exit_requested = False
         self.lang = Lang("en")
+        root.protocol("WM_DELETE_WINDOW", self._on_close)
         try: root.state('zoomed')
         except: root.geometry("1400x900+0+0")
         root.minsize(1200,700)
@@ -149,6 +151,18 @@ class App:
                 self.lang = Lang("en")
         root.withdraw()
         SplashScreen(root, self._after_splash)
+
+    def _on_close(self):
+        self.exit_requested = True
+        try:
+            if getattr(self, "receipt_server", None) is not None and getattr(self.receipt_server, "server", None) is not None:
+                self.receipt_server.server.should_exit = True
+        except Exception:
+            pass
+        try:
+            self.root.destroy()
+        except Exception:
+            pass
 
     def _after_splash(self):
         self.root.deiconify()
@@ -406,7 +420,6 @@ class App:
         self.root.bind("<Control-b>", lambda e: self.open("billing"))
         self.root.bind("<Control-a>", lambda e: self.open("attendance"))
         self.root.bind("<Control-p>", lambda e: self.open("payment"))
-        self.root.bind("<Control-q>", lambda e: self.root.quit())
         self.root.bind("<Control-l>", lambda e: self.show_login())
 
     def _empty_state(self, parent, message):
@@ -3677,20 +3690,29 @@ if __name__ == "__main__":
             init_db()
             print("SMOKE OK", DB_PATH)
             sys.exit(0)
-        try:
-            root = tk.Tk()
-            app = App(root)
-            root.mainloop()
-        except Exception as ex:
-            import traceback, datetime
-            log_dir = os.path.join(os.environ.get("APPDATA", os.path.dirname(os.path.abspath(__file__))), "NamasteBuddhaERP")
-            os.makedirs(log_dir, exist_ok=True)
-            log_path = os.path.join(log_dir, "error.log")
-            with open(log_path, "w", encoding="utf-8") as f:
-                f.write(f"CRASH at {datetime.datetime.now()}\n")
-                f.write(traceback.format_exc())
+        restart_count = 0
+        while True:
             try:
-                import tkinter.messagebox as mb
-                mb.showerror("Application Error", f"Failed to start: {ex}\n\nDetails written to:\n{log_path}")
-            except Exception:
-                pass
+                root = tk.Tk()
+                app = App(root)
+                root.mainloop()
+                if getattr(app, "exit_requested", False) or not root.winfo_exists():
+                    break
+                restart_count += 1
+                if restart_count > 3:
+                    break
+                import time as _time
+                _time.sleep(0.5)
+            except Exception as ex:
+                import traceback, datetime
+                log_dir = os.path.dirname(DB_PATH)
+                os.makedirs(log_dir, exist_ok=True)
+                log_path = os.path.join(log_dir, "error.log")
+                with open(log_path, "w", encoding="utf-8") as f:
+                    f.write(f"CRASH at {datetime.datetime.now()}\n")
+                    f.write(traceback.format_exc())
+                try:
+                    import tkinter.messagebox as mb
+                    mb.showerror("Application Error", f"Failed to start: {ex}\n\nDetails written to:\n{log_path}")
+                except Exception:
+                    break

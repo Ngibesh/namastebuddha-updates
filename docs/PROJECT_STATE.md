@@ -28,4 +28,4 @@ The original production EXE and installer were preserved in the verified backup 
 
 ## Live database
 
-The migration was tested against a copy of the live database. The copy verified as schema version 3, preserved the administrator, merged 108 duplicate course rows into 12 unique courses, and preserved integrity. No destructive live migration or student deletion was performed during development.
+The migration was tested against a copy of the live database. The copy verified as schema version 4, preserved the administrator, merged 108 duplicate course rows into 12 unique courses, and preserved integrity. The live database and related local files were consolidated into the project/data folder after a verified backup.

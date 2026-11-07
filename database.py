@@ -14,6 +14,7 @@ import hmac
 import datetime
 import secrets
 import shutil
+import sys
 import tempfile
 
 try:
@@ -21,14 +22,28 @@ try:
 except Exception:  # pragma: no cover - fallback for minimal installs
     bcrypt = None
 
-APP_DIR_NAME = "NamasteBuddhaERP"
-DB_PATH = os.path.join(
-    os.environ.get("APPDATA", os.path.dirname(os.path.abspath(__file__))),
-    APP_DIR_NAME,
-    "erp.db",
-)
 
-SCHEMA_VERSION = 3
+def _base_dir():
+    """Return the single application data folder.
+
+    Development runs use the project folder. The frozen desktop build also
+    uses the project folder (the parent of ``dist``), so the database,
+    receipts, admission forms, backups, and cloud tokens all stay in one
+    place instead of being scattered under the Windows roaming profile.
+    """
+    override = os.environ.get("NAMASTE_BUDDHA_DATA_DIR")
+    if override:
+        return os.path.abspath(override)
+    if getattr(sys, "frozen", False):
+        exe_dir = os.path.dirname(os.path.abspath(sys.executable))
+        return os.path.dirname(exe_dir) if os.path.basename(exe_dir).lower() == "dist" else exe_dir
+    return os.path.dirname(os.path.abspath(__file__))
+
+
+BASE_DIR = _base_dir()
+DB_PATH = os.path.join(BASE_DIR, "erp.db")
+
+SCHEMA_VERSION = 4
 PBKDF2_ITERATIONS = 260_000
 
 
@@ -231,6 +246,7 @@ CREATE TABLE IF NOT EXISTS admission_forms (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     student_id INTEGER,
     form_no TEXT UNIQUE,
+    token TEXT UNIQUE,
     data_json TEXT,
     image_path TEXT,
     created_at TEXT,
@@ -413,6 +429,15 @@ def _migrate(conn):
                 conn.execute(sql)
             except sqlite3.Error:
                 pass
+        conn.commit()
+
+    # ---- v3 -> v4: admission-form QR token ----
+    if current < 4:
+        _add_column(conn, "admission_forms", "token", "TEXT")
+        try:
+            conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_admission_forms_token ON admission_forms(token)")
+        except sqlite3.Error:
+            pass
         conn.commit()
 
     _set_meta(conn, "schema_version", SCHEMA_VERSION)

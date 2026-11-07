@@ -16,6 +16,10 @@ A six-pillar QA pass was executed and recorded in `docs/QA_PLAN.md` and `docs/QA
 - Load/stress testing: NOT TESTED.
 - Real-device Android install: NOT TESTED because the device is unauthorized.
 - Live Google Drive and public HTTPS deployment: BLOCKED.
+- Project data consolidation: database, receipts, admission forms, backups, cloud tokens, and reports now live in the project/data folder.
+- Admission QR: post-save QR file/token and `/admissions/{token}` page verified.
+- Admin password-change GUI: PASS.
+- EXE GUI stayed open in the post-rebuild smoke run.
 
 ## Passing suites
 

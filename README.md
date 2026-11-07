@@ -10,7 +10,7 @@ Desktop candidate build:
 D:\NamasteBuddhaERP\dist\NamasteBuddha.exe
 ```
 
-The live development database is not part of this deployment package. On first launch, the app creates or migrates the local database under `%APPDATA%\NamasteBuddhaERP\erp.db` and shows the secure first-run administrator setup if no account exists.
+The live development database is not part of this deployment package. On first launch, the app creates or migrates the local database under the project folder (for the desktop build, `erp.db`, `receipts`, `admission_forms`, `backups`, and `cloud_tokens` are kept in the project/data folder) and shows the secure first-run administrator setup if no account exists.
 
 Android debug-signed candidate:
 

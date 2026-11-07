@@ -22,7 +22,7 @@ The backup includes:
 2. Keep a copy of the current app directory and database.
 3. Open the verified backup directory.
 4. Restore `D:\NamasteBuddhaERP` from the source copy.
-5. Restore the SQLite backup to `%APPDATA%\NamasteBuddhaERP\erp.db`.
+5. Restore the SQLite backup to the project data folder as `erp.db`.
 6. Confirm `PRAGMA integrity_check` returns `ok`.
 7. Launch the original application and sign in.
 

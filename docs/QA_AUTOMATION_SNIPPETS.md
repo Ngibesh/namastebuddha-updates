@@ -46,7 +46,7 @@ def test_login_and_duplicate_payment(client):
     assert first.json()["id"] == second.json()["id"]
 ```
 
-Before running, set `APPDATA` to a temporary synthetic database and import the app only after `database.init_db()`.
+Before running, set `NAMASTE_BUDDHA_DATA_DIR` to a temporary synthetic data folder and import the app only after `database.init_db()`.
 
 ## 2. Receipt-page browser test
 
@@ -92,7 +92,7 @@ for name in [
 root.destroy()
 ```
 
-Use a temporary `APPDATA` and synthetic user. Do not run against production data.
+Use a temporary `NAMASTE_BUDDHA_DATA_DIR` and synthetic user. Do not run against production data.
 
 ## 4. k6 API load profile
 

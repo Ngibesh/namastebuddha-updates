@@ -677,6 +677,44 @@ def receipt_pdf(token: str):
                         headers=_SECURITY_HEADERS)
 
 
+@app.get("/admissions/{token}", response_class=HTMLResponse)
+def admission_page(token: str):
+    conn = get_db()
+    try:
+        row = conn.execute(
+            """SELECT a.id, a.student_id, a.form_no, a.token, s.name AS student_name,
+                      s.admission_no, s.phone, s.admission_date, s.status
+               FROM admission_forms a LEFT JOIN students s ON s.id=a.student_id
+               WHERE a.token=?""",
+            (token,),
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Admission form not found")
+        form = dict(row)
+    finally:
+        conn.close()
+    safe = lambda value: html.escape("" if value is None else str(value))
+    rows = [
+        ("Form number", form.get("form_no")),
+        ("Student", form.get("student_name")),
+        ("Admission number", form.get("admission_no")),
+        ("Phone", form.get("phone")),
+        ("Admission date", form.get("admission_date")),
+        ("Status", form.get("status")),
+    ]
+    table = "".join(f"<tr><th>{safe(k)}</th><td>{safe(v)}</td></tr>" for k, v in rows)
+    page = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Admission {safe(form.get('form_no'))} - Namaste Buddha</title>
+<style>body{{margin:0;background:#f0f2f5;font-family:'Segoe UI',Arial,sans-serif;color:#1a1a2e}}
+.header{{background:#12224a;color:#fff;padding:22px 28px;border-bottom:5px solid #d9252a}}
+.wrap{{max-width:780px;margin:28px auto;padding:0 16px}}.card{{background:#fff;border-radius:10px;padding:26px;box-shadow:0 6px 24px rgba(18,34,74,.12)}}
+table{{width:100%;border-collapse:collapse;margin-top:18px}}th,td{{text-align:left;padding:10px 12px;border-bottom:1px solid #e8ebf2}}th{{color:#667085;width:44%}}
+</style></head><body><div class="header"><h1>NAMASTE BUDDHA</h1><p>Motor Driving Center</p></div>
+<div class="wrap"><div class="card"><h2>Admission form verified</h2><table>{table}</table></div></div></body></html>"""
+    return HTMLResponse(content=page, headers=_SECURITY_HEADERS)
+
+
 class ReceiptServer:
     def __init__(self, host="127.0.0.1", port=8787):
         self.host = host

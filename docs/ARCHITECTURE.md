@@ -7,7 +7,7 @@ Desktop application
     |
     | local services and database access
     |
-Local SQLite database (`%APPDATA%\NamasteBuddhaERP\erp.db`)
+Local SQLite database in the project/data folder (`erp.db`), with receipts, admission forms, backups, cloud tokens, and reports in the same data area
     |
     | transactional payment ledger and sync outbox
     |
