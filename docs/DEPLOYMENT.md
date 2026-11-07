@@ -5,7 +5,7 @@
 Launch:
 
 ```text
-D:\NamasteBuddhaERP\dist\NamasteBuddha.exe
+D:\NamasteBuddhaERP\dist\NamasteBuddha\NamasteBuddha.exe
 ```
 
 The database and related local files are stored in the project/data folder. For the desktop build, the database is `erp.db`, with `receipts`, `admission_forms`, `backups`, `cloud_tokens`, and `reports` in the same data area.

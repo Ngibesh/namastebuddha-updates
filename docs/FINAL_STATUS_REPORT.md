@@ -150,7 +150,7 @@ All desktop areas were exercised:
 
 | Artifact | Result |
 |---|---|
-| `D:\NamasteBuddhaERP\dist\NamasteBuddha.exe` | **IMPLEMENTED / TESTED**; 55,372,785 bytes |
+| `D:\NamasteBuddhaERP\dist\NamasteBuddha\NamasteBuddha.exe` | **IMPLEMENTED / TESTED**; 18,810,247 bytes (onedir build) |
 | `D:\NamasteBuddhaERP\android\NamasteBuddha.apk` | **IMPLEMENTED / SIGNATURE VERIFIED**; 373,298 bytes |
 | NSIS installer | **BLOCKED**; compiler not installed |
 | Desktop shortcut | **IMPLEMENTED**; `Namaste Buddha.lnk` now points to the new EXE and icon |

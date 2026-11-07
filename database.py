@@ -36,7 +36,13 @@ def _base_dir():
         return os.path.abspath(override)
     if getattr(sys, "frozen", False):
         exe_dir = os.path.dirname(os.path.abspath(sys.executable))
-        return os.path.dirname(exe_dir) if os.path.basename(exe_dir).lower() == "dist" else exe_dir
+        name = os.path.basename(exe_dir).lower()
+        parent_name = os.path.basename(os.path.dirname(exe_dir)).lower()
+        if name == "dist":
+            return os.path.dirname(exe_dir)
+        if parent_name == "dist":
+            return os.path.dirname(os.path.dirname(exe_dir))
+        return exe_dir
     return os.path.dirname(os.path.abspath(__file__))
 
 

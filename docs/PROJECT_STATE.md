@@ -20,7 +20,7 @@ The backup contains the original source, a WAL-safe SQLite backup, schema, row c
 
 | Artifact | Location | Size | Status |
 |---|---|---:|---|
-| Desktop executable | `D:\NamasteBuddhaERP\dist\NamasteBuddha.exe` | 55,361,824 bytes | Built; smoke and first-run tested |
+| Desktop executable | `D:\NamasteBuddhaERP\dist\NamasteBuddha\NamasteBuddha.exe` | 18,810,247 bytes | Onedir build; smoke and 120-second GUI run tested |
 | Android APK | `D:\NamasteBuddhaERP\android\NamasteBuddha.apk` | 373,298 bytes | Built and signature verified; device install untested |
 | Desktop shortcut | Desktop `Namaste Buddha.lnk` | Points to new EXE and icon | Updated |
 

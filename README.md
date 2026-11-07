@@ -7,7 +7,7 @@ Namaste Buddha is an offline-first desktop management application for Namaste Bu
 Desktop candidate build:
 
 ```text
-D:\NamasteBuddhaERP\dist\NamasteBuddha.exe
+D:\NamasteBuddhaERP\dist\NamasteBuddha\NamasteBuddha.exe
 ```
 
 The live development database is not part of this deployment package. On first launch, the app creates or migrates the local database under the project folder (for the desktop build, `erp.db`, `receipts`, `admission_forms`, `backups`, and `cloud_tokens` are kept in the project/data folder) and shows the secure first-run administrator setup if no account exists.
