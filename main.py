@@ -443,9 +443,21 @@ class App:
             self.show_dashboard()
 
     def main_area(self):
-        m = tk.Frame(self.root, bg=self.THEME["bg"])
-        m.place(relx=0.2, rely=0, relwidth=0.8, relheight=1)
-        return m
+        """Return a scrollable content area so every section can reach its bottom."""
+        canvas = tk.Canvas(self.root, bg=self.THEME["bg"], highlightthickness=0, bd=0)
+        canvas.place(relx=0.2, rely=0, relwidth=0.8, relheight=1)
+        scrollbar = ttk.Scrollbar(self.root, orient="vertical", command=canvas.yview)
+        scrollbar.place(relx=0.99, rely=0, relwidth=0.012, relheight=1)
+        inner = tk.Frame(canvas, bg=self.THEME["bg"])
+        window_id = canvas.create_window((0, 0), window=inner, anchor="nw")
+        canvas.configure(yscrollcommand=scrollbar.set)
+        inner.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>", lambda e: canvas.itemconfig(window_id, width=e.width))
+        def _wheel(event):
+            canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+        canvas.bind("<MouseWheel>", _wheel)
+        inner.bind("<MouseWheel>", _wheel)
+        return inner
 
     def _setup_shortcuts(self):
         self.root.bind("<Control-d>", lambda e: self.open("dashboard"))

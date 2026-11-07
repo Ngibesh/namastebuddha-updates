@@ -95,6 +95,7 @@ All desktop areas were exercised:
 - Original admission-form image with digital overlays, full-size display, photo, save, export, print, and post-save QR generation.
 - Admission-form QR token endpoint for verification.
 - Non-quitting keyboard behavior and clean window close handling.
+- Scrollable main content area with scrollbar and mouse-wheel support in every section.
 - Onedir stable desktop build and keep-alive relaunch for unexpected termination.
 - Normal-exit marker so intentional closes are not restarted.
 - Heartbeat setting updated while the app is running.

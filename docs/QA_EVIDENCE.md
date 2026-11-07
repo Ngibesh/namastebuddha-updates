@@ -8,6 +8,12 @@
 - Android SDK: platform 34, build-tools 34.0.0.
 - Device: `R9ZW2049R7L`, authorization state `unauthorized`.
 
+## Scrollbars
+
+- Main content area now uses a scrollable canvas with scrollbar and mouse-wheel support.
+- Dashboard screenshot verifies sidebar and main content rendering.
+- GUI smoke with isolated data dir: PASS.
+
 ## Self-close hardening
 
 - Replaced one-file packaging with a stable onedir desktop build.
