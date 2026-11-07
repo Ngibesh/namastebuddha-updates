@@ -1,6 +1,6 @@
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog, simpledialog
-import sqlite3, os, json, io, datetime, csv, hashlib, webbrowser, tempfile, threading, shutil, random, string, sys
+import sqlite3, os, json, io, datetime, csv, hashlib, webbrowser, tempfile, threading, shutil, random, string, sys, faulthandler
 from database import (
     init_db, get_db, DB_PATH, hash_password, verify_password, needs_rehash,
     validate_password, backup_database, restore_database, validate_database,
@@ -3864,6 +3864,13 @@ if __name__ == "__main__":
             init_db()
             print("SMOKE OK", DB_PATH)
             sys.exit(0)
+        try:
+            os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+            with open(os.path.join(os.path.dirname(DB_PATH), "faulthandler.log"), "a", encoding="utf-8") as fh:
+                fh.write(f"\nSTART {datetime.datetime.now()}\n")
+                faulthandler.enable(file=fh, exit=True)
+        except Exception:
+            pass
         restart_count = 0
         while True:
             try:
