@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Namaste Buddha ERP - Administrator Manual</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f2f5;color:#333;line-height:1.6}
+  .header{background:#0f3460;color:white;padding:40px;text-align:center}
+  .header h1{font-size:32px}
+  .content{max-width:1000px;margin:0 auto;padding:30px;background:white}
+  h2{color:#0f3460;border-bottom:2px solid #e94560;padding-bottom:5px;margin:30px 0 15px}
+  h3{color:#e94560;margin:20px 0 10px}
+  p{margin:10px 0}
+  ul,ol{margin:10px 0 10px 25px}
+  li{margin:5px 0}
+  .card{background:#f8f9fa;border-left:4px solid #0f3460;padding:15px;margin:15px 0;border-radius:4px}
+  code{background:#f4f4f4;padding:2px 6px;border-radius:3px;font-size:14px}
+  table{width:100%;border-collapse:collapse;margin:15px 0}
+  th,td{border:1px solid #ddd;padding:10px;text-align:left}
+  th{background:#0f3460;color:white}
+  .footer{text-align:center;padding:20px;color:#666;font-size:12px}
+</style></head>
+<body>
+<div class="header">
+  <h1>Namaste Buddha Motor Driving Center</h1>
+  <h2>Enterprise ERP — Administrator Manual v1.0.0</h2>
+</div>
+<div class="content">
+
+<h2>1. System Architecture</h2>
+<p>The Namaste Buddha Driving ERP is a Windows desktop application built with:</p>
+<ul>
+  <li><strong>Frontend:</strong> Python Tkinter with modern UI framework</li>
+  <li><strong>Backend:</strong> Python with modular architecture</li>
+  <li><strong>Database:</strong> SQLite (file-based, no server required)</li>
+  <li><strong>Reports:</strong> HTML-based with browser print support</li>
+</ul>
+
+<h2>2. Installation Guide</h2>
+<h3>2.1 Fresh Installation</h3>
+<ol>
+  <li>Run <code>NamasteBuddhaERP Setup.exe</code> as Administrator</li>
+  <li>The installer will copy all files to <code>C:\Program Files\NamasteBuddhaERP\</code></li>
+  <li>A desktop shortcut is created automatically</li>
+  <li>The application creates its database on first launch</li>
+</ol>
+
+<h3>2.2 Silent Installation</h3>
+<div class="card">
+  <code>NamasteBuddhaERP Setup.exe /S /D=C:\ERP\NamasteBuddha</code>
+</div>
+
+<h2>3. Database Management</h2>
+<p><strong>Database Location:</strong> The SQLite database file <code>erp.db</code> is stored in the application directory.</p>
+
+<h3>3.1 Backup Locations</h3>
+<p>Backups are stored in the <code>backups</code> subdirectory with timestamped filenames.</p>
+
+<h3>3.2 Manual Database Operations</h3>
+<p>To manually access the database, use any SQLite browser:</p>
+<ol>
+  <li>Close the ERP application</li>
+  <li>Navigate to the install directory</li>
+  <li>Open <code>erp.db</code> with SQLite browser</li>
+</ol>
+
+<h2>4. User Management</h2>
+<table>
+  <tr><th>Role</th><th>Permissions</th><th>Default Users</th></tr>
+  <tr><td>Admin</td><td>Full access to all modules, user management, settings</td><td>admin</td></tr>
+  <tr><td>Manager</td><td>All modules except user management and settings</td><td>-</td></tr>
+  <tr><td>Receptionist</td><td>Student management, billing, attendance</td><td>-</td></tr>
+  <tr><td>Accountant</td><td>Billing, revenue, expenses, reports</td><td>-</td></tr>
+  <tr><td>Instructor</td><td>Schedule, attendance, student progress</td><td>-</td></tr>
+</table>
+
+<h2>5. Security</h2>
+<ul>
+  <li>Passwords stored as SHA-256 hashes</li>
+  <li>Role-based access control</li>
+  <li>Complete audit logging of all user actions</li>
+  <li>Automatic session lock after inactivity</li>
+</ul>
+
+<h2>6. Printer Configuration</h2>
+<h3>6.1 Thermal Printer Setup</h3>
+<ol>
+  <li>Connect the thermal printer via USB</li>
+  <li>Install the printer driver in Windows</li>
+  <li>Open Settings in the ERP application</li>
+  <li>Select "Thermal Printer (80mm)" or "Thermal Printer (58mm)"</li>
+  <li>Click "Save Printer Config"</li>
+</ol>
+
+<h3>6.2 A4 Printer Setup</h3>
+<ol>
+  <li>Ensure the printer is installed in Windows</li>
+  <li>Select "A4 Printer" in Settings</li>
+  <li>Invoice and report printing will use standard A4 format</li>
+</ol>
+
+<h2>7. Backup Strategy</h2>
+<div class="card">
+  <p><strong>Recommended backup schedule:</strong></p>
+  <ul>
+    <li>Daily automated backups (enabled by default)</li>
+    <li>Weekly manual backups before major operations</li>
+    <li>Monthly backups stored on external drive or cloud</li>
+  </ul>
+</div>
+
+<h2>8. Troubleshooting</h2>
+<div class="card">
+  <h4>Application Crash on Startup</h4>
+  <p>Delete or rename the <code>erp.db</code> file to reset the database. Restore from backup after the application starts.</p>
+</div>
+<div class="card">
+  <h4>Performance Issues</h4>
+  <p>For databases with over 10,000 records, consider archiving old data. Run the backup routine regularly.</p>
+</div>
+<div class="card">
+  <h4>Update Mechanism</h4>
+  <p>The application checks for updates on startup via the <code>auto_update.json</code> configuration. To disable, set <code>"check_on_startup": false</code>.</p>
+</div>
+
+<h2>9. Deployment Checklist</h2>
+<ul>
+  <li>[ ] Run installer on target machine</li>
+  <li>[ ] Verify desktop shortcut created</li>
+  <li>[ ] Launch application and login</li>
+  <li>[ ] Seed sample data (optional)</li>
+  <li>[ ] Configure printer settings</li>
+  <li>[ ] Set up backup schedule</li>
+  <li>[ ] Train staff on basic operations</li>
+  <li>[ ] Change default admin password</li>
+</ul>
+
+</div>
+<div class="footer">
+  <p>Namaste Buddha Motor Driving Center &bull; Enterprise ERP v1.0.0 &bull; Administrator Manual</p>
+  <p>&copy; 2026 All Rights Reserved</p>
+</div>
+</body></html>

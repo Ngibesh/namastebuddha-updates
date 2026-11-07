@@ -1,0 +1,16 @@
+{
+  "version": "1.0.0",
+  "update_url": "https://namastebuddha.com/erp/update.json",
+  "check_on_startup": true,
+  "auto_download": true,
+  "release_notes": [
+    "v1.0.0 - Initial release",
+    "  - Complete driving school management system",
+    "  - 20+ integrated modules",
+    "  - SQLite database with backup/restore",
+    "  - Thermal & A4 printer support",
+    "  - Dark/Light theme"
+  ],
+  "minimum_version": "1.0.0",
+  "changelog_url": "https://namastebuddha.com/erp/changelog"
+}

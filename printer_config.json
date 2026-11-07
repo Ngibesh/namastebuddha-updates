@@ -1,0 +1,54 @@
+{
+  "default_printer": "A4",
+  "printers": {
+    "A4": {
+      "driver": "Generic A4",
+      "paper_size": "A4",
+      "margin_mm": 10,
+      "type": "sheet"
+    },
+    "Thermal_80mm": {
+      "driver": "Thermal 80mm",
+      "paper_size": "80mm",
+      "margin_mm": 3,
+      "type": "roll"
+    },
+    "Thermal_58mm": {
+      "driver": "Thermal 58mm",
+      "paper_size": "58mm",
+      "margin_mm": 2,
+      "type": "roll"
+    },
+    "USB": {
+      "driver": "USB Printer",
+      "paper_size": "A4",
+      "margin_mm": 5,
+      "type": "sheet"
+    },
+    "Network": {
+      "driver": "Network Printer",
+      "paper_size": "A4",
+      "margin_mm": 10,
+      "type": "sheet"
+    }
+  },
+  "invoice": {
+    "header_font_size": 16,
+    "body_font_size": 10,
+    "show_logo": true,
+    "show_qr": true,
+    "show_vat": true,
+    "copies": 1,
+    "auto_cut": true
+  },
+  "certificate": {
+    "template": "standard",
+    "border": true,
+    "watermark": true
+  },
+  "report": {
+    "orientation": "portrait",
+    "color": true,
+    "page_numbers": true
+  }
+}
