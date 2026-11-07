@@ -12,6 +12,11 @@ Namaste Install.zip
 keepalive.log
 normal_exit.flag
 error.log
+faulthandler.log
+admission_forms/
+receipts/
+cloud_tokens/
+reports/
 *.db
 *.db-wal
 *.db-shm
