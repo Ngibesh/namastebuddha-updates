@@ -2,6 +2,21 @@
 
 All destructive tests used isolated temporary databases. No real student record was deleted or reset.
 
+## QA verification — 2026-11-08
+
+A six-pillar QA pass was executed and recorded in `docs/QA_PLAN.md` and `docs/QA_EVIDENCE.md`.
+
+- GUI smoke: PASS, 36/36.
+- API login, authorization, student, enrollment, payment, duplicate idempotency, and events: PASS.
+- Receipt page, image, PDF, and invalid-token 404: PASS.
+- Login lockout, legacy hash upgrade, forced change, and user management: PASS.
+- Backup/restore and cloud-folder restore: PASS.
+- EXE smoke: PASS.
+- APK badging: label `Namaste Buddha`.
+- Load/stress testing: NOT TESTED.
+- Real-device Android install: NOT TESTED because the device is unauthorized.
+- Live Google Drive and public HTTPS deployment: BLOCKED.
+
 ## Passing suites
 
 | Suite | Result |

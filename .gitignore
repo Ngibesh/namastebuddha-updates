@@ -6,6 +6,7 @@ android/build/
 android/*.apk
 android/*.keystore
 *.apk
+*.idsig
 *.keystore
 *.db
 *.db-wal
