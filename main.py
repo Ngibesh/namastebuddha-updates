@@ -12,7 +12,9 @@ from ledger import record_payment, student_financials
 from receipts import render_receipt, get_receipt_for_payment
 from admission_form import AdmissionFormWindow
 from cloud_backup import (
-    FolderBackup, GoogleDriveClient, list_connected_account_labels, storage_overview,
+    FolderBackup, GoogleDriveClient, choose_account_for_upload, create_drive_job, get_storage_dashboard,
+    list_connected_account_labels, list_drive_jobs, list_storage_accounts, process_drive_jobs_once,
+    save_account_meta, save_allocation_settings, storage_overview,
     _load_config as cloud_config, _save_config as save_cloud_config, TOKEN_DIR as CLOUD_TOKEN_DIR,
 )
 
@@ -753,6 +755,132 @@ class App:
             messagebox.showinfo("Primary admin", "Primary admin email updated and audited. Sign in again to create a new API session.", parent=win)
             win.destroy(); self.show_settings()
         self.button(frm, "Confirm transfer", save, bg="#27ae60", font=("Segoe UI", 10, "bold")).pack(pady=15, ipadx=18, ipady=5)
+
+    def _storage_manager(self):
+        win = tk.Toplevel(self.root)
+        win.title("Storage Manager")
+        win.geometry("980x620"); win.configure(bg=self.THEME["bg"])
+        self.label(win, "Google Drive storage accounts", font=("Segoe UI", 14, "bold"),
+                   bg=self.THEME["bg"]).pack(anchor="w", padx=20, pady=(15, 4))
+        self.label(win, "Each connected Google account keeps its own verified identity and quota. Google does not pool these quotas.",
+                   font=("Segoe UI", 9), fg=self.THEME["accent"], bg=self.THEME["bg"]).pack(anchor="w", padx=20)
+        top = tk.Frame(win, bg=self.THEME["bg"]); top.pack(fill="both", expand=True, padx=20, pady=10)
+        tree, vsb, hsb = self.tree(top, ("Account", "Email", "Role", "Status", "Priority", "Quota", "Used", "Available", "Auto"), ())
+        tree.pack(side="left", fill="both", expand=True); vsb.pack(side="right", fill="y"); hsb.pack(side="bottom", fill="x")
+        summary = self.label(win, "", font=("Segoe UI", 10), bg=self.THEME["bg"])
+        summary.pack(anchor="w", padx=20, pady=4)
+        jobs_label = self.label(win, "Drive jobs: none", font=("Segoe UI", 9), bg=self.THEME["bg"])
+        jobs_label.pack(anchor="w", padx=20, pady=4)
+
+        def refresh():
+            tree.delete(*tree.get_children())
+            dashboard = get_storage_dashboard()
+            for account in dashboard["accounts"]:
+                tree.insert("", "end", values=(
+                    account["label"], account["email"] or "unverified", account["role"], account["status"],
+                    account["priority"], f"{account['limit_bytes']:,}", f"{account['used_bytes']:,}",
+                    f"{account['remaining_bytes']:,}", "Yes" if account["auto_upload"] else "No",
+                ))
+            summary.configure(
+                text=(f"Combined verified quota: {dashboard['combined_limit_bytes']:,} | "
+                      f"Used: {dashboard['combined_used_bytes']:,} | "
+                      f"Available: {dashboard['combined_remaining_bytes']:,} | "
+                      f"Pending sync events: {dashboard['pending_sync']}")
+            )
+            counts = dashboard["job_counts"]
+            jobs_label.configure(text="Drive jobs: " + (", ".join(f"{k}={v}" for k, v in counts.items()) or "none"))
+
+        def selected():
+            sel = tree.selection()
+            return tree.item(sel[0], "values")[0] if sel else None
+
+        def add_account():
+            label = simpledialog.askstring("Add storage account", "Account label:", initialvalue="primary", parent=win)
+            if not label:
+                return
+            label = label.strip()
+            save_account_meta(label, role="Secondary Storage", priority=99, enabled=True, auto_upload=True, status="Authorization Required")
+            self.audit("Added storage account label", label)
+            refresh()
+
+        def set_priority():
+            label = selected()
+            if not label:
+                messagebox.showwarning("Storage", "Select an account first.", parent=win); return
+            value = simpledialog.askinteger("Priority", "Lower number means higher priority:", initialvalue=10, parent=win)
+            if value is None:
+                return
+            save_account_meta(label, priority=value)
+            self.audit("Changed storage account priority", f"{label}={value}")
+            refresh()
+
+        def toggle_auto():
+            label = selected()
+            if not label:
+                messagebox.showwarning("Storage", "Select an account first.", parent=win); return
+            accounts = {a["label"]: a for a in list_storage_accounts()}
+            save_account_meta(label, auto_upload=not accounts.get(label, {}).get("auto_upload", True))
+            refresh()
+
+        def disconnect_account():
+            label = selected()
+            if not label:
+                messagebox.showwarning("Storage", "Select an account first.", parent=win); return
+            client = GoogleDriveClient(label)
+            client.disconnect()
+            save_account_meta(label, status="Not Connected", last_error="Disconnected by administrator")
+            self.audit("Disconnected storage account", label)
+            refresh()
+
+        def reauthorize():
+            label = selected()
+            if not label:
+                messagebox.showwarning("Storage", "Select an account first.", parent=win); return
+            try:
+                GoogleDriveClient(label).authorize()
+                save_account_meta(label, status="Connected", last_error="")
+                self.audit("Connected storage account", label)
+                messagebox.showinfo("Storage", f"Account '{label}' connected.", parent=win)
+            except Exception as ex:
+                messagebox.showerror("Storage", str(ex), parent=win)
+            refresh()
+
+        def process_jobs():
+            try:
+                results = process_drive_jobs_once(limit=20)
+                messagebox.showinfo("Drive jobs", f"Processed {len(results)} job(s).", parent=win)
+            except Exception as ex:
+                messagebox.showerror("Drive jobs", str(ex), parent=win)
+            refresh()
+
+        def change_allocation():
+            current = save_allocation_settings()
+            strategy = simpledialog.askstring(
+                "Allocation strategy", "Strategy (least-used-first, priority-based, capacity-aware, primary-first):",
+                initialvalue=current.get("strategy", "least-used-first"), parent=win)
+            if not strategy:
+                return
+            thresholds = current.get("thresholds", {})
+            warning = simpledialog.askfloat("Warning threshold", "Warning at percent:", initialvalue=thresholds.get("warning", 75), parent=win)
+            critical = simpledialog.askfloat("Critical threshold", "Critical at percent:", initialvalue=thresholds.get("critical", 90), parent=win)
+            stop = simpledialog.askfloat("Stop threshold", "Stop at percent:", initialvalue=thresholds.get("stop", 95), parent=win)
+            if warning is None or critical is None or stop is None:
+                return
+            save_allocation_settings(strategy=strategy, thresholds={"warning": warning, "critical": critical, "stop": stop})
+            self.audit("Changed storage allocation", f"strategy={strategy}")
+            refresh()
+
+        bf = tk.Frame(win, bg=self.THEME["bg"]); bf.pack(fill="x", padx=20, pady=10)
+        self.button(bf, "Add account", add_account, bg="#27ae60").pack(side="left", padx=4, ipadx=10)
+        self.button(bf, "Set priority", set_priority).pack(side="left", padx=4, ipadx=10)
+        self.button(bf, "Toggle auto", toggle_auto).pack(side="left", padx=4, ipadx=10)
+        self.button(bf, "Disconnect", disconnect_account, bg="#e74c3c").pack(side="left", padx=4, ipadx=10)
+        self.button(bf, "Reauthorize", reauthorize, bg="#8e44ad").pack(side="left", padx=4, ipadx=10)
+        self.button(bf, "Process jobs", process_jobs, bg="#2980b9").pack(side="left", padx=4, ipadx=10)
+        self.button(bf, "Allocation", change_allocation, bg="#e67e22").pack(side="left", padx=4, ipadx=10)
+        self.button(bf, "Refresh", refresh).pack(side="right", padx=4, ipadx=10)
+        self.button(bf, "Close", win.destroy, bg="#34495e").pack(side="right", padx=4, ipadx=10)
+        refresh()
 
     def _manage_users(self):
         S = self.tr
@@ -2712,6 +2840,7 @@ class App:
             except Exception as ex:
                 messagebox.showerror("Google Drive", str(ex), parent=self.root)
         self.button(gf, "Refresh storage", refresh_storage, bg="#34495e").pack(side="left", padx=4, ipadx=12)
+        self.button(gf, "Storage Manager", self._storage_manager, bg="#0f766e", font=("Segoe UI", 10, "bold")).pack(side="left", padx=4, ipadx=12)
 
         # --- Data tab ---
         data = tk.Frame(nb, bg=self.THEME["bg"]); nb.add(data, text="Data")

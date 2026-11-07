@@ -33,13 +33,23 @@ For phones on the same network:
 4. Restart the desktop app.
 5. In the Android app, enter the same server address and sign in.
 
-## Android
+## Install package
 
-Install:
+Use the install package:
 
 ```text
-D:\NamasteBuddhaERP\android\NamasteBuddha.apk
+D:\NamasteBuddhaERP\Namaste Install.zip
 ```
+
+Extract it, then run `Install Namaste Buddha.bat` to copy the app to `C:\Namaste Buddha\NamasteBuddha` and create the desktop shortcut. Use `Uninstall Namaste Buddha.bat` to remove app files without deleting data.
+
+For Android, install:
+
+```text
+D:\NamasteBuddhaERP\Namaste Install.apk
+```
+
+or the same APK at `android\NamasteBuddha.apk`.
 
 The APK is debug-signed and signature-verified. It has not been installed on a real device in this environment.
 

@@ -27,6 +27,7 @@ The old audited path no longer exists. `D:\NamasteBuddhaERP` is the authoritativ
 - Android native Java app using the same accounts and API.
 - Local sync via polling events and an Android offline create queue.
 - Google Drive is treated as a backup destination, not the live database.
+- Storage accounts, allocation strategies, thresholds, Drive jobs, upload verification, and retry statuses are implemented.
 
 ## Files modified or added
 
@@ -132,7 +133,8 @@ All desktop areas were exercised:
 
 ## Synchronization and offline behavior
 
-- Local API and Android synchronization: **IMPLEMENTED / TESTED**.
+- Local API and Android synchronization: **IMPLEMENTED / TESTED LOCALLY**.
+- Database triggers now capture student, course, enrollment, billing, expense, instructor, employee, vehicle, scheduling, attendance, license test, certificate, inventory, and notification changes into the durable sync outbox.
 - Android polls `/api/events` every 10 seconds while the dashboard is open.
 - Android student and payment creates are queued offline and synchronized later.
 - Payment retries use idempotency keys, so a duplicate submit does not create a duplicate payment.
@@ -156,7 +158,8 @@ All desktop areas were exercised:
 |---|---|
 | `D:\NamasteBuddhaERP\dist\NamasteBuddha\NamasteBuddha.exe` | **IMPLEMENTED / TESTED**; 18,810,247 bytes (onedir build) |
 | `D:\NamasteBuddhaERP\android\NamasteBuddha.apk` | **IMPLEMENTED / SIGNATURE VERIFIED**; 373,298 bytes |
-| NSIS installer | **BLOCKED**; compiler not installed |
+| `D:\NamasteBuddhaERP\Namaste Install.zip` | **IMPLEMENTED / INSTALL AND UNINSTALL TESTED**; NSIS `.exe` installer remains **BLOCKED** because `makensis.exe` is not installed |
+| `D:\NamasteBuddhaERP\Namaste Install.apk` | **IMPLEMENTED / SIGNATURE VERIFIED**; same APK as `android\NamasteBuddha.apk` |
 | Desktop shortcut | **IMPLEMENTED**; `Namaste Buddha.lnk` now points to the new EXE and icon |
 | Production signing | **BLOCKED**; no organization release key supplied |
 

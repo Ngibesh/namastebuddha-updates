@@ -2,6 +2,14 @@
 
 All destructive tests used isolated temporary databases. No real student record was deleted or reset.
 
+## Multi-account/storage and sync addendum — 2026-11-08
+
+- Schema v5 migration on isolated copy: PASS, 45 sync triggers, integrity `ok`.
+- Storage allocation and Drive job queue with no connected account: PASS, job safely `RETRY_SCHEDULED`.
+- Storage Manager window opens in GUI smoke: PASS.
+- Install package copy to `C:\Namaste Buddha\NamasteBuddha`: PASS.
+- Uninstall app files while preserving data: PASS.
+
 ## QA verification — 2026-11-08
 
 A six-pillar QA pass was executed and recorded in `docs/QA_PLAN.md` and `docs/QA_EVIDENCE.md`.

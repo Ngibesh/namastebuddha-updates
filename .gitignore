@@ -8,6 +8,7 @@ android/*.keystore
 *.apk
 *.idsig
 *.keystore
+Namaste Install.zip
 keepalive.log
 normal_exit.flag
 error.log

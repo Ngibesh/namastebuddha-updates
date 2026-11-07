@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import requests
 
-from database import DB_PATH, backup_database, restore_database, validate_database
+from database import DB_PATH, backup_database, get_db, record_audit, restore_database, validate_database
 
 APP_DIR = os.path.dirname(DB_PATH)
 CONFIG_PATH = os.path.join(APP_DIR, "cloud_config.json")
@@ -120,6 +120,265 @@ def storage_overview(accounts=None, timeout=30):
         "accounts": overview,
         "combined_verified_limit_bytes": combined_limit,
         "combined_verified_usage_bytes": combined_usage,
+    }
+
+
+DEFAULT_THRESHOLDS = {"warning": 75, "critical": 90, "stop": 95}
+DEFAULT_ACCOUNT_META = {
+    "role": "Secondary Storage",
+    "priority": 99,
+    "enabled": True,
+    "auto_upload": True,
+    "allocation_limit_bytes": None,
+    "categories": [],
+    "status": "Authorization Required",
+    "last_error": "",
+    "last_upload_at": "",
+    "last_sync_at": "",
+}
+
+
+def _account_meta_from_config(label):
+    accounts = _load_config().get("accounts", {})
+    meta = dict(DEFAULT_ACCOUNT_META)
+    if isinstance(accounts.get(label), dict):
+        meta.update(accounts[label])
+    meta["label"] = label
+    return meta
+
+
+def save_account_meta(label, **updates):
+    config = _load_config()
+    accounts = config.get("accounts", {})
+    if not isinstance(accounts, dict):
+        accounts = {}
+    current = dict(DEFAULT_ACCOUNT_META)
+    if isinstance(accounts.get(label), dict):
+        current.update(accounts[label])
+    current.update(updates)
+    current["updated_at"] = datetime.datetime.now().isoformat(timespec="seconds")
+    accounts[label] = current
+    config["accounts"] = accounts
+    _save_config(config)
+    return current
+
+
+def get_allocation_settings():
+    allocation = _load_config().get("allocation", {})
+    settings = {
+        "strategy": allocation.get("strategy", "least-used-first"),
+        "manual_account": allocation.get("manual_account", ""),
+        "thresholds": dict(DEFAULT_THRESHOLDS),
+    }
+    thresholds = allocation.get("thresholds", {})
+    if isinstance(thresholds, dict):
+        for key in DEFAULT_THRESHOLDS:
+            try:
+                settings["thresholds"][key] = float(thresholds.get(key, DEFAULT_THRESHOLDS[key]))
+            except Exception:
+                settings["thresholds"][key] = DEFAULT_THRESHOLDS[key]
+    return settings
+
+
+def save_allocation_settings(strategy=None, manual_account=None, thresholds=None):
+    config = _load_config()
+    allocation = config.get("allocation", {})
+    if strategy is not None:
+        allocation["strategy"] = strategy
+    if manual_account is not None:
+        allocation["manual_account"] = manual_account
+    if thresholds is not None:
+        allocation["thresholds"] = thresholds
+    config["allocation"] = allocation
+    _save_config(config)
+    return get_allocation_settings()
+
+
+def list_storage_accounts(include_quota=True):
+    labels = []
+    for label in list_connected_account_labels():
+        if label not in labels:
+            labels.append(label)
+    accounts_cfg = _load_config().get("accounts", {})
+    if isinstance(accounts_cfg, dict):
+        for label in accounts_cfg:
+            if label not in labels:
+                labels.append(label)
+    overview_map = {}
+    if include_quota:
+        for item in storage_overview(accounts=labels).get("accounts", []):
+            overview_map[item["account"]] = item
+    accounts = []
+    for label in labels:
+        meta = _account_meta_from_config(label)
+        overview = overview_map.get(label, {})
+        accounts.append({
+            "label": label,
+            "email": overview.get("email", ""),
+            "connected": bool(overview.get("connected")),
+            "verified": bool(overview.get("verified")),
+            "role": meta.get("role", "Secondary Storage"),
+            "priority": meta.get("priority", 99),
+            "enabled": bool(meta.get("enabled", True)),
+            "auto_upload": bool(meta.get("auto_upload", True)),
+            "allocation_limit_bytes": meta.get("allocation_limit_bytes"),
+            "categories": meta.get("categories", []),
+            "status": meta.get("status", "Authorization Required"),
+            "last_error": meta.get("last_error", ""),
+            "last_upload_at": meta.get("last_upload_at", ""),
+            "last_sync_at": meta.get("last_sync_at", ""),
+            "limit_bytes": overview.get("limit_bytes", 0),
+            "used_bytes": overview.get("used_bytes", 0),
+            "remaining_bytes": overview.get("remaining_bytes", 0),
+            "usage_percent": (overview.get("used_bytes", 0) / overview.get("limit_bytes", 1) * 100)
+            if overview.get("limit_bytes") else 0,
+        })
+    return sorted(accounts, key=lambda item: (item["priority"], item["label"]))
+
+
+def choose_account_for_upload(size_bytes=0, category=None, manual_account=None):
+    settings = get_allocation_settings()
+    manual = manual_account or settings.get("manual_account")
+    strategy = settings.get("strategy", "least-used-first")
+    stop_pct = float(settings["thresholds"].get("stop", 95))
+    accounts = [a for a in list_storage_accounts(include_quota=True) if a["connected"] and a["enabled"]]
+    if manual:
+        candidates = [a for a in accounts if a["label"] == manual]
+    else:
+        candidates = [a for a in accounts if a["auto_upload"]]
+    if category:
+        scoped = [a for a in candidates if not a["categories"] or category in a["categories"]]
+        if scoped:
+            candidates = scoped
+    eligible = []
+    for account in candidates:
+        limit = account.get("limit_bytes") or 0
+        usage_pct = account.get("usage_percent", 0)
+        if limit and usage_pct >= stop_pct:
+            continue
+        alloc_limit = account.get("allocation_limit_bytes")
+        if alloc_limit and account.get("used_bytes", 0) >= alloc_limit:
+            continue
+        if limit and (limit - account.get("used_bytes", 0)) < size_bytes:
+            continue
+        eligible.append(account)
+    if not eligible:
+        return None
+    if strategy == "priority-based" or strategy == "primary-first":
+        return sorted(eligible, key=lambda item: (item["priority"], item["usage_percent"]))[0]["label"]
+    if strategy == "capacity-aware":
+        return sorted(eligible, key=lambda item: item["remaining_bytes"], reverse=True)[0]["label"]
+    return sorted(eligible, key=lambda item: (item["usage_percent"], item["priority"]))[0]["label"]
+
+
+def create_drive_job(category, file_path, source_entity=None, source_id=None):
+    if not file_path or not os.path.exists(file_path):
+        raise RuntimeError("Drive job file not found.")
+    now = datetime.datetime.now().isoformat(timespec="seconds")
+    conn = get_db()
+    try:
+        cur = conn.execute(
+            """INSERT INTO drive_jobs(category,file_path,file_name,sha256,status,source_entity,source_id,created_at,updated_at)
+               VALUES(?,?,?,?,?,?,?,?,?)""",
+            (category, file_path, os.path.basename(file_path), _sha256_file(file_path), "QUEUED",
+             source_entity, source_id, now, now),
+        )
+        conn.commit()
+        return cur.lastrowid
+    finally:
+        conn.close()
+
+
+def list_drive_jobs(status=None, limit=100):
+    conn = get_db()
+    try:
+        if status:
+            rows = conn.execute("SELECT * FROM drive_jobs WHERE status=? ORDER BY id DESC LIMIT ?", (status, limit)).fetchall()
+        else:
+            rows = conn.execute("SELECT * FROM drive_jobs ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def _set_drive_job(job_id, **updates):
+    allowed = {"status", "account_label", "file_id", "attempts", "last_error", "updated_at"}
+    fields = [f"{key}=?" for key in updates if key in allowed]
+    if not fields:
+        return
+    values = [updates[key] for key in updates if key in allowed]
+    values.append(datetime.datetime.now().isoformat(timespec="seconds"))
+    conn = get_db()
+    try:
+        conn.execute(f"UPDATE drive_jobs SET {','.join(fields)}, updated_at=? WHERE id=?", (*values, job_id))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def process_drive_jobs_once(limit=10):
+    now = datetime.datetime.now().isoformat(timespec="seconds")
+    conn = get_db()
+    try:
+        rows = conn.execute(
+            "SELECT * FROM drive_jobs WHERE status IN ('QUEUED','RETRY_SCHEDULED') ORDER BY id LIMIT ?",
+            (limit,),
+        ).fetchall()
+        jobs = [dict(r) for r in rows]
+    finally:
+        conn.close()
+    results = []
+    for job in jobs:
+        job_id = job["id"]
+        attempts = int(job.get("attempts") or 0) + 1
+        _set_drive_job(job_id, status="UPLOADING", attempts=attempts, last_error="")
+        try:
+            size = os.path.getsize(job["file_path"]) if os.path.exists(job["file_path"]) else 0
+            label = choose_account_for_upload(size_bytes=size, category=job.get("category"))
+            if not label:
+                _set_drive_job(job_id, status="RETRY_SCHEDULED", last_error="No eligible connected Drive account.")
+                results.append({"id": job_id, "status": "RETRY_SCHEDULED"})
+                continue
+            client = GoogleDriveClient(label)
+            _set_drive_job(job_id, status="VERIFYING", account_label=label)
+            uploaded = client.upload_verified(job["file_path"])
+            _set_drive_job(job_id, status="SYNCHRONIZED", account_label=label, file_id=uploaded.get("id", ""))
+            save_account_meta(label, status="Connected", last_error="", last_upload_at=now, last_sync_at=now)
+            record_audit("system", "Drive upload verified", f"job={job_id} account={label}")
+            results.append({"id": job_id, "status": "SYNCHRONIZED", "account": label})
+        except Exception as exc:
+            message = str(exc)
+            if "revoked" in message.lower() or "401" in message or "unauthorized" in message.lower():
+                status = "ACCESS_REVOKED"
+            elif attempts >= 5:
+                status = "FAILED"
+            else:
+                status = "RETRY_SCHEDULED"
+            _set_drive_job(job_id, status=status, last_error=message[:500])
+            record_audit("system", "Drive upload failed", f"job={job_id} status={status} error={message[:200]}")
+            results.append({"id": job_id, "status": status, "error": message})
+    return results
+
+
+def get_storage_dashboard():
+    accounts = list_storage_accounts(include_quota=True)
+    jobs = list_drive_jobs(limit=500)
+    counts = {}
+    for job in jobs:
+        counts[job["status"]] = counts.get(job["status"], 0) + 1
+    conn = get_db()
+    try:
+        pending_sync = conn.execute("SELECT COUNT(*) FROM sync_outbox WHERE synced=0").fetchone()[0]
+    finally:
+        conn.close()
+    return {
+        "accounts": accounts,
+        "combined_limit_bytes": sum(a.get("limit_bytes", 0) for a in accounts),
+        "combined_used_bytes": sum(a.get("used_bytes", 0) for a in accounts),
+        "combined_remaining_bytes": sum(a.get("remaining_bytes", 0) for a in accounts),
+        "job_counts": counts,
+        "pending_sync": pending_sync,
+        "allocation": get_allocation_settings(),
     }
 
 

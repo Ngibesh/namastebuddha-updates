@@ -49,7 +49,7 @@ def _base_dir():
 BASE_DIR = _base_dir()
 DB_PATH = os.path.join(BASE_DIR, "erp.db")
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 PBKDF2_ITERATIONS = 260_000
 
 
@@ -284,7 +284,45 @@ CREATE TABLE IF NOT EXISTS sync_outbox (
     synced INTEGER DEFAULT 0,
     attempts INTEGER DEFAULT 0,
     last_error TEXT,
-    idempotency_key TEXT UNIQUE
+    idempotency_key TEXT UNIQUE,
+    user TEXT,
+    device TEXT,
+    server_event_id TEXT,
+    acknowledged_at TEXT
+);
+CREATE TABLE IF NOT EXISTS storage_accounts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    label TEXT UNIQUE NOT NULL,
+    email TEXT,
+    role TEXT DEFAULT 'Secondary Storage',
+    priority INTEGER DEFAULT 99,
+    enabled INTEGER DEFAULT 1,
+    auto_upload INTEGER DEFAULT 1,
+    allocation_limit_bytes INTEGER,
+    categories_json TEXT,
+    status TEXT DEFAULT 'Authorization Required',
+    last_error TEXT,
+    last_upload_at TEXT,
+    last_sync_at TEXT,
+    created_at TEXT,
+    updated_at TEXT
+);
+CREATE TABLE IF NOT EXISTS drive_jobs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    category TEXT,
+    file_path TEXT,
+    file_name TEXT,
+    sha256 TEXT,
+    status TEXT DEFAULT 'QUEUED',
+    account_label TEXT,
+    file_id TEXT,
+    attempts INTEGER DEFAULT 0,
+    last_error TEXT,
+    source_entity TEXT,
+    source_id TEXT,
+    remote_path TEXT,
+    created_at TEXT,
+    updated_at TEXT
 );
 CREATE TABLE IF NOT EXISTS api_sessions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -444,6 +482,55 @@ def _migrate(conn):
             conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_admission_forms_token ON admission_forms(token)")
         except sqlite3.Error:
             pass
+        conn.commit()
+
+    # ---- v4 -> v5: storage manager, drive jobs, durable sync capture ----
+    if current < 5:
+        for column, declaration in [
+            ("user", "TEXT"), ("device", "TEXT"), ("server_event_id", "TEXT"), ("acknowledged_at", "TEXT"),
+        ]:
+            _add_column(conn, "sync_outbox", column, declaration)
+        sync_tables = [
+            ("students", "student"), ("courses", "course"), ("student_courses", "enrollment"),
+            ("billing", "billing"), ("expenses", "expense"), ("expense_categories", "expense_category"),
+            ("instructors", "instructor"), ("employees", "employee"), ("vehicles", "vehicle"),
+            ("scheduling", "scheduling"), ("daily_attendance", "attendance"),
+            ("license_tests", "license_test"), ("certificates", "certificate"),
+            ("inventory", "inventory_item"), ("notifications", "notification"),
+        ]
+        existing_tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+        for table, entity in sync_tables:
+            if table not in existing_tables:
+                continue
+            for op, ref in (("create", "NEW"), ("update", "NEW"), ("delete", "OLD")):
+                event = {"create": "INSERT", "update": "UPDATE", "delete": "DELETE"}[op]
+                try:
+                    conn.execute(
+                        f"""CREATE TRIGGER IF NOT EXISTS trg_sync_{table}_{op[0]}i
+                            AFTER {event} ON {table}
+                            BEGIN
+                              INSERT OR IGNORE INTO sync_outbox(
+                                entity, entity_id, operation, payload, created_at, synced, attempts, idempotency_key)
+                              VALUES(
+                                '{entity}', CAST({ref}.id AS TEXT), '{op}',
+                                '{{"entity":"{entity}","operation":"{op}","entity_id":CAST({ref}.id AS TEXT)}}',
+                                datetime('now'), 0, 0,
+                                '{entity}_' || CAST({ref}.id AS TEXT) || '_{op}_' || hex(randomblob(8))
+                              );
+                            END"""
+                    )
+                except sqlite3.Error:
+                    pass
+        for sql in [
+            "CREATE INDEX IF NOT EXISTS idx_drive_jobs_status ON drive_jobs(status)",
+            "CREATE INDEX IF NOT EXISTS idx_drive_jobs_category ON drive_jobs(category)",
+            "CREATE INDEX IF NOT EXISTS idx_sync_outbox_created ON sync_outbox(created_at)",
+            "CREATE INDEX IF NOT EXISTS idx_storage_accounts_priority ON storage_accounts(priority)",
+        ]:
+            try:
+                conn.execute(sql)
+            except sqlite3.Error:
+                pass
         conn.commit()
 
     _set_meta(conn, "schema_version", SCHEMA_VERSION)
