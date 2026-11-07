@@ -1,0 +1,229 @@
+# Final Status Report
+
+## Original project location
+
+```text
+D:\NamasteBuddhaERP
+```
+
+The old audited path no longer exists. `D:\NamasteBuddhaERP` is the authoritative working copy.
+
+## Visible branding
+
+**IMPLEMENTED**
+
+- The visible software name is exactly **Namaste Buddha**.
+- No ERP suffix and no version number are shown in the desktop UI, window title, splash, login, first-run screen, receipts, reports, Android header, or Android manifest label.
+- Internal storage directory and database filenames remain unchanged for compatibility and are not presented as branding.
+
+## New architecture
+
+**IMPLEMENTED / TESTED LOCALLY**
+
+- Desktop Tkinter app backed by SQLite.
+- Unified Decimal ledger and transactional payments.
+- Local FastAPI receipt and mobile API service.
+- Authenticated API sessions.
+- Android native Java app using the same accounts and API.
+- Local sync via polling events and an Android offline create queue.
+- Google Drive is treated as a backup destination, not the live database.
+
+## Files modified or added
+
+Modified:
+
+- `main.py`
+- `database.py`
+- `translations.py`
+- `lang/en.json`
+- `lang/np.json`
+- `build.bat`
+- `installer.nsi`
+
+Added:
+
+- `money.py`
+- `ledger.py`
+- `receipts.py`
+- `admission_form.py`
+- `server.py`
+- `cloud_backup.py`
+- `NamasteBuddha.spec`
+- `namaste.ico`
+- `README.md`
+- `docs/*`
+- `android/*`
+
+## Database migrations
+
+**IMPLEMENTED / TESTED**
+
+- Schema version 3.
+- Preserves administrator and student records.
+- Merges duplicate courses to a unique set.
+- Adds expense categories, admission forms, receipts, sync outbox, app metadata, and API session tables.
+- Adds indexes and constraints.
+- Migration was tested on an isolated copy of the live database.
+
+## Modules repaired
+
+**IMPLEMENTED / TESTED**
+
+All desktop areas were exercised:
+
+- Login and authentication.
+- Dashboard.
+- Admission and Students.
+- Courses and Course Enrollments.
+- Attendance.
+- Payments and Billing.
+- Revenue, Expenses, and Profit.
+- Instructors and Vehicles.
+- Inventory and Employees.
+- Scheduling.
+- License tests and Certificates.
+- Accounting, Reports, Search, Settings, Backup/Restore, User Management, and About.
+- Digital Admission Form.
+
+## Implemented features
+
+- Secure first-run administrator setup.
+- bcrypt/PBKDF2 authentication with lockout and forced password change.
+- User add/reset/disable management.
+- Decimal ledger with idempotent payments, credit, billing updates, and reversal.
+- Branded receipt PNG/PDF and QR verification service.
+- Original admission-form image with digital overlays, photo, save, export, and print.
+- Expense categories and receipt attachments.
+- 15 reports in HTML and CSV.
+- Light/dark premium themes in English and Nepali.
+- Verified local backup and restore.
+- Automatic daily backup.
+- Cloud-folder backup.
+- Google Drive OAuth backup client.
+- Authenticated mobile API.
+- Native Android app with dashboard, students, admission, payments, receipts, courses, enrollments, records, settings, offline queue, and theme toggle.
+- Desktop and Android builds.
+
+## Google accounts
+
+**BLOCKED / NOT CONNECTED**
+
+- No Google account credentials, OAuth client JSON, refresh token, or account consent were supplied in this environment.
+- The main administrator Drive identity can be configured later; it is not hardcoded.
+- No Google storage quota can be reported until an account is connected.
+- Sub-account token storage is implemented in `cloud_backup.py`, but live multi-account quotas were not tested.
+
+## Storage and backup
+
+- Local verified backup: **IMPLEMENTED / TESTED**.
+- Cloud folder backup: **IMPLEMENTED / TESTED**.
+- Google Drive API upload: **IMPLEMENTED / UNTESTED** because no credentials were available.
+- Drive backup folders and resumable upload are implemented in the client code; no live Drive folder or quota result is claimed.
+
+## Synchronization and offline behavior
+
+- Local API and Android synchronization: **IMPLEMENTED / TESTED**.
+- Android polls `/api/events` every 10 seconds while the dashboard is open.
+- Android student and payment creates are queued offline and synchronized later.
+- Payment retries use idempotency keys, so a duplicate submit does not create a duplicate payment.
+- Public internet central backend and WebSocket realtime streaming: **BLOCKED / NOT DEPLOYED**.
+
+## Receipt and QR results
+
+**IMPLEMENTED / TESTED**
+
+- Tokenized receipt pages work locally.
+- PNG and PDF downloads work.
+- An unknown token returns 404.
+- Printed QR URLs can be changed to a LAN address or public HTTPS base URL.
+- Public HTTPS exposure remains **BLOCKED** until hosting/domain/TLS are provided.
+
+## Builds
+
+| Artifact | Result |
+|---|---|
+| `D:\NamasteBuddhaERP\dist\NamasteBuddha.exe` | **IMPLEMENTED / TESTED**; 55,361,824 bytes |
+| `D:\NamasteBuddhaERP\android\NamasteBuddha.apk` | **IMPLEMENTED / SIGNATURE VERIFIED**; 373,298 bytes |
+| NSIS installer | **BLOCKED**; compiler not installed |
+| Desktop shortcut | **IMPLEMENTED**; `Namaste Buddha.lnk` now points to the new EXE and icon |
+| Production signing | **BLOCKED**; no organization release key supplied |
+
+## Website audit
+
+**IMPLEMENTED / LIMITATION REPORTED**
+
+- `https://merodriving.com/` was inspected through HTTP and its public assets.
+- The site is a MeroDriving single-page app.
+- No verified relationship to Namaste Buddha Motor Driving Center was found.
+- No MeroDriving content should be treated as company content without authorization.
+
+## Security findings
+
+Fixed:
+
+- Administrator reset on startup.
+- Prefilled credentials.
+- Shortcut and navigation authentication bypass.
+- Forced password-change bypass.
+- Legacy password hash upgrade.
+- Duplicate course seeding.
+- Nepali JSON syntax.
+- Broken backup path.
+- Financial float calculations.
+- Predictable or unauthenticated receipt access.
+
+Remaining hardening:
+
+- Android token storage is not Keystore-encrypted.
+- LAN receipt service requires firewall and network trust.
+- Google OAuth token protection should be upgraded before production rollout.
+- Release signing keys are not available.
+
+## Performance measurements
+
+- Desktop EXE smoke test: passed.
+- Desktop first-run launch: verified by screenshot.
+- Android APK signature verification: passed with v2 and v3 schemes.
+- Android SDK platform 34, build-tools 34.0.0, and platform-tools were installed during the build.
+- No invented performance benchmarks are claimed.
+
+## Test results
+
+| Suite | Result |
+|---|---|
+| Compile checks | Pass |
+| Migration on isolated live copy | Pass |
+| Ledger and idempotency | Pass |
+| Receipt service | Pass |
+| Mobile API | Pass |
+| Login/security | Pass |
+| User management | Pass |
+| Reports, receipt preview, invoice print, search, themes | Pass |
+| GUI smoke | 36 passes, 0 failures |
+| Backup and restore | Pass |
+| Cloud folder backup | Pass |
+| EXE smoke and first-run | Pass |
+| Android APK build and signature | Pass |
+| Android real-device install | Not tested; device unauthorized |
+| Live Google Drive | Not tested; no credentials |
+| Public HTTPS deployment | Not tested; no hosting/TLS |
+| NSIS installer | Not tested; compiler unavailable |
+
+## Remaining defects and blockers
+
+- Real-device Android installation requires an authorized device.
+- Google Drive requires OAuth client credentials and user consent.
+- Public receipt sharing requires hosting and TLS.
+- NSIS installer requires `makensis.exe`.
+- Production signing requires organization release keys.
+- The earlier APK and EXE remain debug/candidate assets until the production gate in `docs/DEPLOYMENT.md` is completed.
+
+## Rollback
+
+Use the verified backup:
+
+```text
+D:\NamasteBuddhaERP_Backups\20261108_001218
+```
+
+See `docs/ROLLBACK.md`.

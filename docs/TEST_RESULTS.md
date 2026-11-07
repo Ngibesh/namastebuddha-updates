@@ -1,0 +1,45 @@
+# Test Results
+
+All destructive tests used isolated temporary databases. No real student record was deleted or reset.
+
+## Passing suites
+
+| Suite | Result |
+|---|---|
+| Python compile check for `main.py`, `database.py`, `server.py`, `cloud_backup.py`, ledger, money, receipts, admission form, translations | Pass |
+| Migration test on isolated live-database copy | Pass |
+| Ledger test: full payment, partial payment, overpayment credit, idempotency, billing consistency | Pass |
+| Receipt service test: token URL, HTML page, PNG download, PDF download, invalid token 404 | Pass |
+| Mobile API test: login, dashboard, student create, course list, enrollment create, payment create, duplicate payment, events | Pass |
+| Backup test | Pass |
+| Restore test | Pass |
+| Cloud folder backup test | Pass |
+| Login test: wrong password, lockout, legacy SHA-256 upgrade, forced change, unauthenticated navigation blocked | Pass |
+| User management test: add user, bcrypt hash, password verification, must-change flag | Pass |
+| Reports test: 15 HTML reports and 15 CSV reports, receipt preview, invoice print, search, light theme | Pass |
+| GUI smoke test: 24 pages, 11 forms, settings, screenshot | Pass, 36/36 |
+| EXE `--smoke-test` in temporary APPDATA | Pass |
+| EXE first-run screenshot | Pass |
+| Android APK build and `apksigner verify` | Pass |
+
+## Screenshot
+
+The desktop dashboard screenshot is saved at:
+
+```text
+C:\Users\hp\AppData\Local\Temp\opencode\audit\upgraded-dashboard.png
+```
+
+The EXE first-run screenshot is saved at:
+
+```text
+C:\Users\hp\AppData\Local\Temp\opencode\audit\exe-first-run.png
+```
+
+## Not tested
+
+- Real-device Android installation: the attached device reported `unauthorized`.
+- Live Google Drive authorization: no OAuth client credentials or account consent were available.
+- Public HTTPS receipt deployment: no hosting, domain, or TLS configuration was available.
+- NSIS installer compilation: NSIS compiler was not installed.
+- Production signing: no organization release key was available.

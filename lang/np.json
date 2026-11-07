@@ -1,5 +1,5 @@
 {
-  "app_title": "नमस्ते बुद्ध ड्राइभिङ ईआरपी",
+  "app_title": "Official Management Software",
   "welcome": "{company} मा स्वागत छ",
   "login": "लगइन",
   "username": "प्रयोगकर्ता नाम",
@@ -121,7 +121,6 @@
   "print": "प्रिन्ट",
   "refresh": "ताजा गर्नुहोस्",
   "footer_text": "नमस्ते बुद्ध मोटर ड्राइभिङ सेन्टर — नेपाललाई अगाडि बढाउँदै",
-  "version": "संस्करण {ver}",
   "about_desc": "द्विभाषी (अंग्रेजी/नेपाली) समर्थन सहितको पूर्ण ड्राइभिङ स्कूल व्यवस्थापन प्रणाली",
   "language": "भाषा",
   "select_lang_desc": "इन्टरफेसको लागि आफ्नो मनपर्ने भाषा चयन गर्नुहोस्",
@@ -167,7 +166,7 @@
   "unauthorized": "अनाधिकृत पहुँच",
   "welcome_back": "पुन: स्वागत छ, {user}",
   "last_login": "पछिल्लो लगइन: {date}",
-  "new_registration": "नयाँ विद्यार्थी दर्ता",
+  "new_registration": "नयाँ भर्ना",
   "admission_no": "भर्ना नम्बर",
   "guardian": "अभिभावक",
   "emergency_contact": "आपतकालीन सम्पर्क",
@@ -294,9 +293,12 @@
   "13_month_comparison": "१३ महिने आम्दानी तुलना",
   "5_year_comparison": "५ वर्षे आम्दानी तुलना",
   "select_student": "कृपया विद्यार्थी चयन गर्नुहोस्",
-  "course_name_col": "पाठ्यक्रम"
-  "new_registration": "नयाँ भर्ना",
+  "course_name_col": "पाठ्यक्रम",
   "admission": "भर्ना",
   "temporary_address": "अस्थायी ठेगाना",
-  "admitted_successfully": "सफलतापूर्वक भर्ना"
+  "admitted_successfully": "सफलतापूर्वक भर्ना",
+  "add_expense": "खर्च थप्नुहोस्",
+  "courses": "पाठ्यक्रमहरू",
+  "instructor": "प्रशिक्षक",
+  "student": "विद्यार्थी"
 }

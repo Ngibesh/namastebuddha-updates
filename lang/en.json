@@ -1,5 +1,5 @@
 {
-  "app_title": "Namaste Buddha Driving ERP",
+  "app_title": "Official Management Software",
   "welcome": "Welcome to {company}",
   "login": "Login",
   "username": "Username",
@@ -61,7 +61,7 @@
   "admission": "Admission",
   "temporary_address": "Temporary Address",
   "admitted_successfully": "Admission Successful",
-  "new_registration": "New Registration",
+  "new_registration": "New Student Registration",
   "english": "English",
   "nepali": "Nepali",
   "first_launch_msg": "Welcome! Please select your preferred language.",
@@ -125,7 +125,6 @@
   "print": "Print",
   "refresh": "Refresh",
   "footer_text": "Namaste Buddha Motor Driving Center — Driving Nepal Forward",
-  "version": "Version {ver}",
   "about_desc": "Complete Driving School Management System with Bilingual Support (English/Nepali)",
   "language": "Language",
   "select_lang_desc": "Choose your preferred language for the interface",
@@ -171,7 +170,6 @@
   "unauthorized": "Unauthorized Access",
   "welcome_back": "Welcome back, {user}",
   "last_login": "Last Login: {date}",
-  "new_registration": "New Student Registration",
   "admission_no": "Admission No.",
   "guardian": "Guardian",
   "emergency_contact": "Emergency Contact",
@@ -298,5 +296,9 @@
   "13_month_comparison": "13-Month Revenue Comparison",
   "5_year_comparison": "5-Year Revenue Comparison",
   "select_student": "Please select a student",
-  "course_name_col": "Course"
+  "course_name_col": "Course",
+  "add_expense": "Add Expense",
+  "courses": "Courses",
+  "instructor": "Instructor",
+  "student": "Student"
 }

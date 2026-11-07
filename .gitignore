@@ -2,6 +2,11 @@ __pycache__/
 *.pyc
 build/
 dist/
+android/build/
+android/*.apk
+android/*.keystore
+*.apk
+*.keystore
 *.db
 *.db-wal
 *.db-shm
