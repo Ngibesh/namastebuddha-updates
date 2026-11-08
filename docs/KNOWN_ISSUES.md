@@ -14,6 +14,7 @@
 - Local cross-device semantics are tested through the API and desktop SQLite; real Android disconnect/reconnect/conflict behavior remains NOT TESTED.
 - Android offline queue covers student and payment creates; it is not a full local database for every module.
 - Old `%APPDATA%\NamasteBuddhaERP` files remain only as rollback copies; the app now uses the project/data folder.
+- The unsigned frozen EXE was being terminated by the OS after a few minutes; the launcher now prefers the signed `pythonw.exe` source runtime, with keep-alive and an EXE fallback.
 - Mobile generic records screens are read-oriented; full CRUD remains in the desktop app.
 - Receipt and API service is local by default; LAN use requires `0.0.0.0` and firewall access.
 - Android token storage uses `SharedPreferences`; Keystore-backed encryption is not implemented.

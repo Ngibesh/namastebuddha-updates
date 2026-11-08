@@ -655,26 +655,37 @@ a.secondary{{background:#d9252a}}
 
 @app.get("/receipts/{token}/image.png")
 def receipt_image(token: str):
+    return _receipt_file_response(token, kind="image")
+
+
+@app.get("/receipts/{token}/download.png")
+def receipt_image_download(token: str):
+    return _receipt_file_response(token, kind="image", attachment=True)
+
+
+def _receipt_file_response(token: str, kind="image", attachment=False):
     receipt = get_receipt_by_token(token)
     if not receipt:
         raise HTTPException(status_code=404, detail="Receipt not found")
-    path = receipt.get("file_path")
+    if kind == "image":
+        path = receipt.get("file_path")
+        media_type = "image/png"
+        filename = f"{receipt['receipt_no']}.png"
+    else:
+        path = receipt.get("pdf_path")
+        media_type = "application/pdf"
+        filename = f"{receipt['receipt_no']}.pdf"
     if not path or not os.path.exists(path):
-        raise HTTPException(status_code=404, detail="Receipt image not found")
-    return FileResponse(path, media_type="image/png", filename=f"{receipt['receipt_no']}.png",
-                        headers=_SECURITY_HEADERS)
+        raise HTTPException(status_code=404, detail="Receipt file not found")
+    headers = dict(_SECURITY_HEADERS)
+    if attachment:
+        headers["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return FileResponse(path, media_type=media_type, filename=filename, headers=headers)
 
 
 @app.get("/receipts/{token}/download.pdf")
 def receipt_pdf(token: str):
-    receipt = get_receipt_by_token(token)
-    if not receipt:
-        raise HTTPException(status_code=404, detail="Receipt not found")
-    path = receipt.get("pdf_path")
-    if not path or not os.path.exists(path):
-        raise HTTPException(status_code=404, detail="Receipt PDF not found")
-    return FileResponse(path, media_type="application/pdf", filename=f"{receipt['receipt_no']}.pdf",
-                        headers=_SECURITY_HEADERS)
+    return _receipt_file_response(token, kind="pdf", attachment=True)
 
 
 @app.get("/admissions/{token}", response_class=HTMLResponse)

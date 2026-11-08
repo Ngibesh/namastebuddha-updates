@@ -22,6 +22,13 @@
 - Full-size mode is 1276x1754.
 - Admission QR save/render test still passes.
 
+## QR, search, and receipt checks
+
+- LAN IP auto-resolution: `receipt_base_url` maps loopback to the PC LAN address.
+- `/receipts/{token}/download.png` returns `Content-Disposition: attachment`.
+- Searchable student picker finds same-name students and shows admission number and phone.
+- Billing double-click resolves to the linked posted payment receipt; Payments double-click opens the receipt.
+
 ## Self-close hardening
 
 - Replaced one-file packaging with a stable onedir desktop build.

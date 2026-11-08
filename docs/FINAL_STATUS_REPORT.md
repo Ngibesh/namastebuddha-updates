@@ -96,6 +96,9 @@ All desktop areas were exercised:
 - Original admission-form image with digital overlays, full-page scroll/zoom UI, photo, save, export, print, and post-save QR generation.
 - Admission-form QR token endpoint for verification.
 - Premium black dark theme for desktop and Android.
+- QR URLs auto-resolve to the PC LAN address and download the receipt image as an attachment.
+- Searchable student picker in Billing and Payments with admission number and phone for duplicates.
+- Double-click in Billing/Payments opens the related receipt.
 - Non-quitting keyboard behavior and clean window close handling.
 - Scrollable main content area with scrollbar and mouse-wheel support in every section.
 - Onedir stable desktop build and keep-alive relaunch for unexpected termination.

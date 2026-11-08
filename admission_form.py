@@ -16,6 +16,7 @@ from PIL import Image, ImageTk, ImageDraw, ImageFont
 import qrcode
 
 from database import DB_PATH, get_db, get_setting
+from receipts import receipt_base_url
 from money import fmt
 
 APP_DIR = os.path.dirname(DB_PATH)
@@ -385,8 +386,7 @@ class AdmissionFormWindow(tk.Toplevel):
             ).fetchone()
             qr_token = existing["token"] if existing and existing["token"] else secrets.token_urlsafe(24)
             form_no = existing["form_no"] if existing and existing["form_no"] else "FORM-" + datetime.datetime.now().strftime("%Y%m%d") + "-" + secrets.token_hex(2).upper()
-            qr_base = (get_setting("receipt_base_url", "http://127.0.0.1:8787") or "http://127.0.0.1:8787").rstrip("/")
-            qr_url = f"{qr_base}/admissions/{qr_token}"
+            qr_url = receipt_base_url().rstrip("/") + f"/admissions/{qr_token}"
             qr_path = os.path.join(FORM_DIR, f"admission_qr_{self.student_id}_{form_no}.png")
             data["qr_token"] = qr_token
             data["qr_url"] = qr_url

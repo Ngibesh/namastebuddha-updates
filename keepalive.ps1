@@ -11,11 +11,22 @@ function Write-Log([string]$Message) {
     Add-Content -Path $Log -Value $line -Encoding UTF8
 }
 
+function Launch-App {
+    # Prefer the signed Python interpreter: the unsigned frozen EXE is being
+    # terminated by the OS after a few minutes, while the identical source app
+    # launched through pythonw.exe stays running. Fall back to the EXE.
+    $pythonw = Get-Command pythonw.exe -ErrorAction SilentlyContinue
+    if ($pythonw) {
+        return Start-Process -FilePath $pythonw.Source -ArgumentList 'main.py' -WorkingDirectory $ProjectDir -PassThru
+    }
+    return Start-Process -FilePath $Exe -WorkingDirectory $ExeDir -PassThru
+}
+
 Write-Log 'keepalive started'
 while ($true) {
     if (Test-Path $Flag) { Remove-Item -Path $Flag -Force -ErrorAction SilentlyContinue }
     Write-Log 'starting Namaste Buddha'
-    $proc = Start-Process -FilePath $Exe -WorkingDirectory $ExeDir -PassThru
+    $proc = Launch-App
     $proc.WaitForExit()
     Write-Log ("exited code={0}" -f $proc.ExitCode)
     if (Test-Path $Flag) {

@@ -628,6 +628,55 @@ public class MainActivity extends Activity {
         heading("Record payment");
         label("Student ID");
         final EditText sid = field("Student ID", studentId == 0 ? "" : String.valueOf(studentId), false);
+        label("Find student by name, admission number, or phone");
+        final EditText find = field("Search student", "", false);
+        final TextView found = card("Search results will appear here with admission number and phone.");
+        button("Find student", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String q = find.getText().toString().trim();
+                network("GET", "/api/students?limit=50&q=" + Uri.encode(q), null, true, new Callback() {
+                    @Override
+                    public void onResult(ApiResult r) {
+                        if (r.status != 200) {
+                            found.setText("Search failed: " + r.body);
+                            return;
+                        }
+                        try {
+                            JSONArray arr = new JSONObject(r.body).optJSONArray("students");
+                            if (arr == null || arr.length() == 0) {
+                                found.setText("No matching student.");
+                                return;
+                            }
+                            final ArrayList<Integer> ids = new ArrayList<Integer>();
+                            StringBuilder sb = new StringBuilder();
+                            for (int i = 0; i < arr.length(); i++) {
+                                JSONObject s = arr.getJSONObject(i);
+                                int id = s.optInt("id");
+                                ids.add(id);
+                                sb.append(id).append(". ").append(s.optString("name"))
+                                        .append(" | ").append(s.optString("admission_no"))
+                                        .append(" | ").append(s.optString("phone"))
+                                        .append(" | tap to use\n");
+                            }
+                            found.setText(sb.toString());
+                            found.setOnClickListener(new View.OnClickListener() {
+                                @Override
+                                public void onClick(View v) {
+                                    sid.setText(String.valueOf(ids.get(0)));
+                                    setMessage("Student selected.");
+                                }
+                            });
+                            if (arr.length() == 1) {
+                                sid.setText(String.valueOf(arr.getJSONObject(0).optInt("id")));
+                            }
+                        } catch (Exception ignored) {
+                            found.setText("Could not read search results.");
+                        }
+                    }
+                });
+            }
+        });
         label("Amount in rupees");
         final EditText amount = field("Amount", "", false);
         label("Payment method");

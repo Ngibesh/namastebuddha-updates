@@ -145,6 +145,7 @@ class App:
         root.minsize(1200,700)
         init_db()
         self.load_settings()
+        self._ensure_network_defaults()
         self.lang = Lang("en")
         lang_val = self._get_setting("language")
         if lang_val:
@@ -223,6 +224,31 @@ class App:
             self.audit("Created automatic verified backup", path)
         except Exception as exc:
             self.audit("Automatic backup failed", str(exc))
+
+    def _ensure_network_defaults(self):
+        """Make the local receipt service reachable from a phone on this LAN."""
+        try:
+            from receipts import get_lan_ip, receipt_base_url
+            lan = get_lan_ip()
+            base = self._get_setting("receipt_base_url", "") or ""
+            host = self._get_setting("receipt_host", "") or ""
+            base_host = base.split("://", 1)[-1].split(":", 1)[0].split("/", 1)[0] if "://" in base else ""
+            if not base or base_host in ("127.0.0.1", "localhost", "0.0.0.0"):
+                port = 8787
+                if ":" in base:
+                    try:
+                        port = int(base.rsplit(":", 1)[-1].split("/", 1)[0])
+                    except Exception:
+                        port = 8787
+                self._set_setting("receipt_base_url", f"http://{lan}:{port}")
+            if not host or host == "127.0.0.1":
+                self._set_setting("receipt_host", "0.0.0.0")
+            self.audit("Configured LAN receipt service", f"host={self._get_setting('receipt_host')} base={receipt_base_url()}")
+        except Exception as exc:
+            try:
+                self.audit("LAN receipt defaults failed", str(exc))
+            except Exception:
+                pass
 
     def _start_receipt_server(self):
         try:
@@ -1946,15 +1972,64 @@ class App:
         if tree is not None:
             tree.bind("<Double-1>", lambda e: view_receipt())
 
+    def _student_search_dialog(self, parent, on_select):
+        S = self.tr
+        win = tk.Toplevel(parent)
+        win.title("Search Student")
+        win.geometry("840x520"); win.configure(bg=self.THEME["bg"])
+        top = tk.Frame(win, bg=self.THEME["bg"]); top.pack(fill="x", padx=16, pady=10)
+        qv = tk.StringVar()
+        self.entry(top, textvariable=qv, font=("Segoe UI", 12)).pack(fill="x", ipady=6)
+        top.children["!entry"].focus() if False else None
+        ef = tk.Frame(win, bg=self.THEME["bg"]); ef.pack(fill="both", expand=True, padx=16, pady=6)
+        tree, vsb, hsb = self.tree(ef, ("Admission", S("name"), S("phone"), S("father_name"), S("status")), ())
+        tree.pack(side="left", fill="both", expand=True); vsb.pack(side="right", fill="y"); hsb.pack(side="bottom", fill="x")
+        matched = []
+        def load(query=""):
+            tree.delete(*tree.get_children())
+            matched.clear()
+            conn = get_db(); c = conn.cursor()
+            if query.strip():
+                like = f"%{query.strip()}%"
+                c.execute("""SELECT id, admission_no, name, phone, father_name, status
+                             FROM students
+                             WHERE name LIKE ? OR admission_no LIKE ? OR phone LIKE ? OR father_name LIKE ?
+                             ORDER BY name, admission_no LIMIT 1000""", (like, like, like, like))
+            else:
+                c.execute("""SELECT id, admission_no, name, phone, father_name, status
+                             FROM students ORDER BY name, admission_no LIMIT 1000""")
+            for row in c.fetchall():
+                matched.append(row)
+                tree.insert("", "end", values=(row[1], row[2], row[3] or "", row[4] or "", row[5] or ""))
+            conn.close()
+        def pick(*args):
+            sel = tree.selection()
+            if not sel:
+                return
+            values = tree.item(sel[0], "values")
+            for row in matched:
+                if row[1] == values[0] and row[2] == values[1]:
+                    on_select(row)
+                    break
+            win.destroy()
+        tree.bind("<Double-1>", pick)
+        def qvar(*args):
+            load(qv.get())
+        qv.trace("w", qvar)
+        load()
+        self.button(win, "Select", pick, bg="#27ae60").pack(pady=8, ipadx=16)
+        return win
+
     def _payment_form(self):
         S = self.tr
         win = tk.Toplevel(self.root); win.title(S("add_payment")); win.geometry("520x540"); win.configure(bg=self.THEME["bg"])
         fmain = tk.Frame(win, bg=self.THEME["bg"]); fmain.pack(fill="both",expand=True,padx=20,pady=10)
         self.label(fmain, S("student_name")+" *", bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
         sv = tk.StringVar(); scb = ttk.Combobox(fmain, textvariable=sv, font=("Segoe UI",10), state="readonly"); scb.pack(fill="x", pady=3)
+        self.button(fmain, "Search student", lambda: self._student_search_dialog(win, lambda r: sv.set(f"{r[0]}:{r[2]} ({r[1]}) — {r[3]}")), bg="#2980b9").pack(anchor="e", pady=2)
         conn = get_db(); c = conn.cursor()
-        c.execute("SELECT id, name, admission_no FROM students WHERE status='Active' ORDER BY name"); students = c.fetchall(); conn.close()
-        scb["values"] = [f"{r[0]}:{r[1]} ({r[2]})" for r in students]
+        c.execute("SELECT id, name, admission_no, phone FROM students WHERE status='Active' ORDER BY name, admission_no"); students = c.fetchall(); conn.close()
+        scb["values"] = [f"{r[0]}:{r[1]} ({r[2]}) — {r[3]}" for r in students]
         self.label(fmain, S("course")+" / enrollment", bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
         cv = tk.StringVar(); ccb = ttk.Combobox(fmain, textvariable=cv, font=("Segoe UI",10), state="readonly"); ccb.pack(fill="x", pady=3)
         self.label(fmain, S("amount")+" * (Rs.)", bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
@@ -2067,8 +2142,26 @@ class App:
         self.button(bf, S("print"), print_inv).pack(side="left",padx=5,ipadx=10)
         self.button(bf, "Record Payment", record_invoice_payment, bg="#27ae60").pack(side="left",padx=5,ipadx=10)
         self.button(bf, S("refresh"), self.show_billing).pack(side="right",padx=5,ipadx=10)
+        def show_invoice_receipt():
+            if tree is None or not tree.selection():
+                return
+            invoice_id = int(tree.item(tree.selection()[0], "values")[0])
+            conn = get_db()
+            try:
+                bill = conn.execute("SELECT invoice_no FROM billing WHERE id=?", (invoice_id,)).fetchone()
+                pay = conn.execute("SELECT id FROM payments WHERE invoice_no=? AND status='Posted' ORDER BY id DESC LIMIT 1", (bill["invoice_no"],)).fetchone() if bill else None
+            finally:
+                conn.close()
+            if pay:
+                try:
+                    receipt = get_receipt_for_payment(pay["id"]) or render_receipt(pay["id"])
+                    self._show_receipt(receipt)
+                except Exception as ex:
+                    messagebox.showerror(S("error"), str(ex))
+            else:
+                self._print_invoice(invoice_id)
         if tree is not None:
-            tree.bind("<Double-1>", lambda e: print_inv())
+            tree.bind("<Double-1>", lambda e: show_invoice_receipt())
 
     def _invoice_payment(self, billing_id):
         S = self.tr
@@ -2124,9 +2217,10 @@ class App:
         fmain = tk.Frame(win, bg=self.THEME["bg"]); fmain.pack(fill="both",expand=True,padx=20,pady=10)
         self.label(fmain, S("student_name")+" *", bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
         sv = tk.StringVar(); scb = ttk.Combobox(fmain, textvariable=sv, font=("Segoe UI",10), state="readonly"); scb.pack(fill="x", pady=3)
+        self.button(fmain, "Search student", lambda: self._student_search_dialog(win, lambda r: sv.set(f"{r[0]}:{r[2]} ({r[1]}) — {r[3]}")), bg="#2980b9").pack(anchor="e", pady=2)
         conn = get_db(); c = conn.cursor()
-        c.execute("SELECT id, name, admission_no FROM students WHERE status='Active' ORDER BY name"); students = c.fetchall(); conn.close()
-        scb["values"] = [f"{r[0]}:{r[1]} ({r[2]})" for r in students]
+        c.execute("SELECT id, name, admission_no, phone FROM students WHERE status='Active' ORDER BY name, admission_no"); students = c.fetchall(); conn.close()
+        scb["values"] = [f"{r[0]}:{r[1]} ({r[2]}) — {r[3]}" for r in students]
         self.label(fmain, S("amount")+" / course fee * (Rs.)", bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
         av = tk.StringVar(); ae = self.entry(fmain, textvariable=av); ae.pack(fill="x", pady=3)
         self.label(fmain, "Additional charges / tax (Rs.)", bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))

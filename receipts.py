@@ -7,6 +7,7 @@ serves it as an attachment. Public deployment requires a real HTTPS host.
 import datetime
 import os
 import secrets
+import socket
 import sqlite3
 
 from PIL import Image, ImageDraw, ImageFont
@@ -98,9 +99,56 @@ def _ensure_receipt_row(payment, token):
         conn.close()
 
 
+def get_lan_ip():
+    """Return the best non-loopback IPv4 address for this PC."""
+    candidates = []
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ip = info[4][0]
+            if ip and not ip.startswith("127."):
+                candidates.append(ip)
+    except Exception:
+        pass
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.connect(("8.8.8.8", 80))
+            candidates.append(sock.getsockname()[0])
+    except Exception:
+        pass
+    for ip in candidates:
+        if ip and not ip.startswith("127.") and ip != "0.0.0.0":
+            return ip
+    return "127.0.0.1"
+
+
+def receipt_base_url():
+    """Return the phone-reachable receipt base URL.
+
+    A loopback QR can never open on a phone. If the configured base points to
+    localhost/127.0.0.1, use the PC LAN address instead. If the base points
+    to 0.0.0.0, also replace it with the LAN address.
+    """
+    base = (get_setting("receipt_base_url", "http://127.0.0.1:8787") or "").strip().rstrip("/")
+    if not base:
+        base = f"http://{get_lan_ip()}:8787"
+    host = get_setting("receipt_host", "127.0.0.1") or "127.0.0.1"
+    base_host = base.split("://", 1)[-1].split(":", 1)[0].split("/", 1)[0]
+    if base_host in ("127.0.0.1", "localhost", "0.0.0.0") or host in ("0.0.0.0", "::"):
+        lan = get_lan_ip()
+        if "://" in base:
+            scheme, rest = base.split("://", 1)
+            port_part = ""
+            if ":" in rest.split("/", 1)[0]:
+                port_part = ":" + rest.split("/", 1)[0].split(":", 1)[1]
+            path = "/" + rest.split("/", 1)[1] if "/" in rest else ""
+            base = f"{scheme}://{lan}{port_part}{path}".rstrip("/")
+    return base
+
+
 def public_url(token):
-    base = (get_setting("receipt_base_url", "http://127.0.0.1:8787") or "").rstrip("/")
-    return f"{base}/receipts/{token}"
+    # QR scans download the receipt image directly; the HTML page remains at
+    # /receipts/{token} for verification.
+    return f"{receipt_base_url()}/receipts/{token}/download.png"
 
 
 def render_receipt(payment_id, base_url=None):
