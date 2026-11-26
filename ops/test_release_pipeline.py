@@ -22,6 +22,31 @@ WORKFLOWS = (
 )
 
 
+def _bash_executable() -> str:
+    """Prefer a real Git Bash over the Windows WSL shim named bash.exe."""
+    override = os.environ.get("BASH")
+    if override:
+        return override
+    roots = (
+        os.environ.get("ProgramFiles"),
+        os.environ.get("ProgramFiles(x86)"),
+        os.environ.get("LOCALAPPDATA"),
+    )
+    candidates = []
+    for base in roots:
+        if not base:
+            continue
+        root = Path(base)
+        candidates.extend((
+            root / "Git" / "bin" / "bash.exe",
+            root / "Programs" / "Git" / "bin" / "bash.exe",
+        ))
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
+    return "bash"
+
+
 class ReleasePipelineTests(unittest.TestCase):
     def test_release_identifiers_match_across_products(self):
         manifest = ET.parse(ROOT / "android" / "AndroidManifest.xml").getroot()
@@ -146,10 +171,10 @@ class ReleasePipelineTests(unittest.TestCase):
                     if not script:
                         continue
                     script = re.sub(r"\$\{\{.*?\}\}", "QA_PLACEHOLDER", script)
-                    # Allow a portable shell override: Windows resolves the
-                    # bare name to the WSL shim even when Git Bash is installed.
+                    # Windows resolves the bare name to the WSL shim even when
+                    # Git Bash is installed, so select a real bash explicitly.
                     result = subprocess.run(
-                        [os.environ.get("BASH", "bash"), "-n"], input=script, text=True,
+                        [_bash_executable(), "-n"], input=script, text=True,
                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                     )
                     with self.subTest(workflow=workflow.name, step=step.get("name")):
