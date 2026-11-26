@@ -182,6 +182,7 @@ THEMES = {
 
 APP_NAME = "Namaste Buddha"
 APP_VERSION = "13.39"
+APP_BUILD = 52
 _SETTING_MISSING = object()
 
 COURSE_TYPES = list(dict.fromkeys(row[1] for row in MERO_COURSES))
@@ -729,6 +730,9 @@ class App:
         # Start the hidden base in a worker: /health probes and tunnel setup can
         # take minutes on a cold laptop and must never block the Tk thread.
         threading.Thread(target=self._ensure_base, name="hidden-base-bootstrap", daemon=True).start()
+        # Silent desktop update check: download and stage a newer signed build,
+        # then let a detached helper apply it after this process exits.
+        threading.Thread(target=self._check_desktop_update, name="desktop-auto-update", daemon=True).start()
         self._start_receipt_server()
         # Fast path: if autologin.flag exists, open the main dashboard directly.
         flag = os.path.join(os.path.dirname(DB_PATH), "autologin.flag")
@@ -853,6 +857,138 @@ class App:
         except Exception as exc:
             try:
                 self.audit("LAN receipt defaults failed", str(exc))
+            except Exception:
+                pass
+
+    def _desktop_update_manifest_urls(self, root):
+        urls = ["http://127.0.0.1:8787/update_manifest.json"]
+        try:
+            with open(os.path.join(root, "public_url.txt"), "r", encoding="utf-8") as fh:
+                public = fh.read().strip()
+            if public.startswith(("http://", "https://")):
+                urls.append(public.rstrip("/") + "/update_manifest.json")
+        except Exception:
+            pass
+        return list(dict.fromkeys(urls))
+
+    def _check_desktop_update(self):
+        """Silently stage a newer frozen build; never block or prompt the user."""
+        if not getattr(sys, "frozen", False) and os.environ.get("NAMASTE_DESKTOP_UPDATE_TEST") != "1":
+            return
+        root = os.path.dirname(os.path.abspath(DB_PATH))
+        try:
+            import urllib.request
+            import urllib.parse
+            import zipfile
+
+            manifest = None
+            base = "http://127.0.0.1:8787"
+            for url in self._desktop_update_manifest_urls(root):
+                try:
+                    with urllib.request.urlopen(url, timeout=4) as response:
+                        payload = response.read()
+                    candidate = json.loads(payload.decode("utf-8"))
+                    if candidate.get("desktop_build") is not None:
+                        manifest = candidate
+                        base = url.rsplit("/", 1)[0]
+                        break
+                except Exception:
+                    continue
+            if not manifest:
+                return
+            remote_build = int(manifest.get("desktop_build") or 0)
+            remote_version = str(manifest.get("desktop_version") or "")
+            if remote_build <= APP_BUILD:
+                return
+            expected = str(manifest.get("desktop_sha256") or "").upper()
+            zip_url = str(manifest.get("desktop_zip_url") or "")
+            if not expected or not zip_url:
+                return
+            if not zip_url.startswith(("http://", "https://")):
+                zip_url = urllib.parse.urljoin(base + "/", zip_url.lstrip("/"))
+
+            update_dir = os.path.join(root, "ops", "updates", "desktop", f"{remote_version}-build{remote_build}")
+            os.makedirs(update_dir, exist_ok=True)
+            zip_path = os.path.join(update_dir, "NamasteBuddha-desktop.zip")
+            with urllib.request.urlopen(zip_url, timeout=60) as response, open(zip_path, "wb") as fh:
+                while True:
+                    chunk = response.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    fh.write(chunk)
+
+            digest = hashlib.sha256()
+            with open(zip_path, "rb") as fh:
+                while True:
+                    chunk = fh.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    digest.update(chunk)
+            if digest.hexdigest().upper() != expected:
+                try:
+                    os.remove(zip_path)
+                except OSError:
+                    pass
+                self.audit("Desktop update rejected", f"build {remote_build} hash mismatch")
+                return
+
+            stage = os.path.join(update_dir, "extracted")
+            if os.path.isdir(stage):
+                shutil.rmtree(stage)
+            os.makedirs(stage)
+            with zipfile.ZipFile(zip_path, "r") as archive:
+                for info in archive.infolist():
+                    normalized = os.path.normpath(info.filename)
+                    if normalized.startswith("..") or os.path.isabs(normalized):
+                        continue
+                    archive.extract(info, stage)
+            if not os.path.isfile(os.path.join(stage, "NamasteBuddha.exe")):
+                raise RuntimeError("Desktop update package has no NamasteBuddha.exe")
+
+            target = os.path.dirname(os.path.abspath(sys.executable))
+            ready = {
+                "version": remote_version,
+                "build": remote_build,
+                "sha256": expected,
+                "target": target,
+                "source": stage,
+                "staged_at": datetime.datetime.now().isoformat(timespec="seconds"),
+                "status": "READY",
+            }
+            with open(os.path.join(root, "ops", "desktop_update_ready.json"), "w", encoding="utf-8") as fh:
+                json.dump(ready, fh, indent=2)
+
+            helper = os.path.join(root, "ops", "apply_desktop_update.py")
+            if not os.path.isfile(helper) and getattr(sys, "frozen", False):
+                helper = os.path.join(getattr(sys, "_MEIPASS", ""), "ops", "apply_desktop_update.py")
+            if os.path.isfile(helper):
+                python_exe = os.path.join(root, "apk", "devtools", "python", "python.exe")
+                if not os.path.isfile(python_exe):
+                    python_exe = sys.executable
+                env = os.environ.copy()
+                env["NAMASTE_BUDDHA_DATA_DIR"] = root
+                env["PYTHONDONTWRITEBYTECODE"] = "1"
+                env["PYTHONUNBUFFERED"] = "1"
+                flags = 0x00000008 | 0x00000200 | 0x00000080
+                kwargs = {
+                    "cwd": root,
+                    "stdin": subprocess.DEVNULL,
+                    "stdout": open(os.path.join(root, "ops", "desktop_update_apply.log"), "ab"),
+                    "stderr": subprocess.STDOUT,
+                    "close_fds": True,
+                    "env": env,
+                }
+                args = [python_exe, "-B", helper, str(os.getpid()), target, stage, str(remote_build)]
+                try:
+                    subprocess.Popen(args, creationflags=flags | 0x01000000, **kwargs)
+                except OSError:
+                    kwargs["stdout"].close()
+                    kwargs["stdout"] = open(os.path.join(root, "ops", "desktop_update_apply.log"), "ab")
+                    subprocess.Popen(args, creationflags=flags, **kwargs)
+            self.audit("Desktop update staged", f"{remote_version}/{remote_build} sha256={expected[:12]}")
+        except Exception as exc:
+            try:
+                self.audit("Desktop update check failed", str(exc))
             except Exception:
                 pass
 

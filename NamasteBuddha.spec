@@ -42,6 +42,7 @@ datas = [
     ("ops/start_services.py", "ops"),
     ("ops/start_tunnel.py", "ops"),
     ("ops/ensure_tunnel.py", "ops"),
+    ("ops/apply_desktop_update.py", "ops"),
     ("ops/make_update_sheet.py", "ops"),
     ("lang/en.json", "lang"),
     ("lang/np.json", "lang"),

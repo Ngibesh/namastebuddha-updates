@@ -6490,6 +6490,39 @@ def _apk_release_info():
     return info
 
 
+def _desktop_release_info():
+    """Metadata for the frozen desktop update package, if published."""
+    import hashlib
+    import json as _json
+
+    info = {
+        "path": None, "version_name": "13.39", "version_code": 52,
+        "size": 0, "sha256": "",
+    }
+    try:
+        root = os.path.dirname(DB_PATH)
+        manifest_path = os.path.join(root, "ops", "published", "update_manifest.json")
+        with open(manifest_path, "r", encoding="utf-8") as fh:
+            meta = _json.load(fh)
+        info["version_name"] = str(meta.get("desktop_version") or info["version_name"])
+        info["version_code"] = int(meta.get("desktop_build") or info["version_code"])
+    except Exception:
+        pass
+    expected = os.path.join(
+        os.path.dirname(DB_PATH), "ops", "published",
+        f"NamasteBuddha-desktop-v{info['version_name']}-build{info['version_code']}.zip",
+    )
+    if os.path.isfile(expected) and os.path.getsize(expected) > 100000:
+        info["path"] = expected
+        info["size"] = os.path.getsize(expected)
+        digest = hashlib.sha256()
+        with open(expected, "rb") as fh:
+            for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+                digest.update(chunk)
+        info["sha256"] = digest.hexdigest().upper()
+    return info
+
+
 @app.get("/download/NamasteBuddha.apk")
 @app.get("/NamasteBuddha.apk")
 def download_apk():
@@ -6512,6 +6545,7 @@ def download_apk():
 @app.get("/update_manifest.json")
 def update_manifest(request: Request):
     info = _apk_release_info()
+    desktop = _desktop_release_info()
     base = str(request.base_url).rstrip("/")
     return {
         "app": "Namaste Buddha ERP",
@@ -6525,13 +6559,33 @@ def update_manifest(request: Request):
         "universal_update": f"{base}/u",
         "apk_bytes": info["size"],
         "api_base": base,
+        "desktop_version": desktop["version_name"],
+        "desktop_build": desktop["version_code"],
+        "desktop_zip_url": f"{base}/download_desktop",
+        "desktop_sha256": desktop["sha256"],
+        "desktop_bytes": desktop["size"],
     }
+
+
+@app.get("/download_desktop")
+@app.get("/download/NamasteBuddha-desktop.zip")
+def download_desktop():
+    info = _desktop_release_info()
+    if not info.get("path"):
+        raise HTTPException(status_code=404, detail="Desktop update is not available on this server.")
+    return FileResponse(
+        info["path"],
+        media_type="application/zip",
+        filename=f"NamasteBuddha-desktop-v{info['version_name']}-build{info['version_code']}.zip",
+        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 @app.get("/api/app/version")
 def api_app_version(request: Request):
-    """Public version probe used by the APK's in-app Update button."""
+    """Public version probe used by the APK's and desktop's Update check."""
     info = _apk_release_info()
+    desktop = _desktop_release_info()
     base = str(request.base_url).rstrip("/")
     return {
         "version_code": info["version_code"],
@@ -6545,6 +6599,10 @@ def api_app_version(request: Request):
         "apk_size": info["size"],
         "available": bool(info["path"]),
         "source": "server",
+        "desktop_build": desktop["version_code"],
+        "desktop_version": desktop["version_name"],
+        "desktop_zip_url": f"{base}/download_desktop",
+        "desktop_sha256": desktop["sha256"],
     }
 
 
