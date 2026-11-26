@@ -58,6 +58,8 @@ jobs:
         run: |
           python - <<'PY'
           import hashlib, json, pathlib, time, urllib.request
+          # The Pages package manifest is the deployment truth. The repository
+          # root manifest tracks the rotating tunnel for live clients.
           local = json.loads(pathlib.Path('ops/published/pages_upload/update_manifest.json').read_text(encoding='utf-8'))
           live_url = 'https://namaste-buddha-updates.pages.dev/update_manifest.json'
           for attempt in range(12):

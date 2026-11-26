@@ -25,9 +25,14 @@ _HOME = os.environ.get("USERPROFILE", os.path.expanduser("~"))
 OUT_DIRS = [
     ROOT,
     os.path.join(ROOT, "ops", "published"),
-    os.path.join(_HOME, "Desktop"),
-    os.path.join(_HOME, "OneDrive", "NAMASTE BUDDHA"),
 ]
+# The USB drive is authoritative. External Desktop/OneDrive copies are opt-in
+# only so a normal update never writes a single artifact outside F:.
+if os.environ.get("NAMASTE_WRITE_EXTERNAL_SHEETS") == "1":
+    OUT_DIRS.extend([
+        os.path.join(_HOME, "Desktop"),
+        os.path.join(_HOME, "OneDrive", "NAMASTE BUDDHA"),
+    ])
 
 
 PERMANENT_PAGES_URL = "https://namaste-buddha-updates.pages.dev/"

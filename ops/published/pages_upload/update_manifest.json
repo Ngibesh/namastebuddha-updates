@@ -1,15 +1,15 @@
 {
   "app": "Namaste Buddha ERP",
   "version": {
-    "version_name": "13.38",
-    "version_code": 51
+    "version_name": "13.39",
+    "version_code": 52
   },
-  "version_name": "13.38",
-  "version_code": 51,
+  "version_name": "13.39",
+  "version_code": 52,
   "android_apk": "https://namaste-buddha-updates.pages.dev/NamasteBuddha.apk",
-  "ios_pwa": "https://group-earth-lanes-kerry.trycloudflare.com/mobile",
+  "ios_pwa": "https://utc-presently-shelf-brakes.trycloudflare.com/mobile",
   "universal_update": "https://namaste-buddha-updates.pages.dev/",
-  "apk_sha256": "ABF43BE1CD13F1F3EA5A08188E19A525509E902DDDEFC08AD98171DF4520514F",
+  "apk_sha256": "A4CA175E8FEC0463C56D293B24940730D3BD96B9EF44B2AE42129E9A3FA28E0B",
   "apk_bytes": 779009,
-  "api_base": "https://group-earth-lanes-kerry.trycloudflare.com"
+  "api_base": "https://utc-presently-shelf-brakes.trycloudflare.com"
 }

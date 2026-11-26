@@ -389,8 +389,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--red)}
       <div class="title">NAMASTE BUDDHA</div>
     </div>
     <form class="form" id="login-form" autocomplete="on">
-      <div class="label">SERVER ADDRESS</div>
-      <input class="input" id="login-server" autocomplete="url" inputmode="url" placeholder="https://… or http://192.168.x.x:8787" required/>
+      <input type="hidden" id="login-server" autocomplete="off"/>
       <div class="label">USERNAME</div>
       <input class="input" id="login-username" autocomplete="username" autocapitalize="none" autocorrect="off" required/>
       <div class="label">PASSWORD</div>
@@ -939,8 +938,8 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--red)}
 <section id="view-settings" class="view">
   <div class="screen-title"><h2>Settings</h2></div>
   <div class="card">
-    <div class="field"><label>SERVER ADDRESS</label><input id="set-server" inputmode="url"/></div>
-    <button class="btn btn-ghost btn-sm" id="save-server">Save server</button>
+    <input type="hidden" id="set-server" autocomplete="off"/>
+    <button class="hidden" id="save-server" type="button" tabindex="-1" aria-hidden="true"></button>
   </div>
   <div class="card hidden" id="onedrive-relay-card">
     <div class="label">ONEDRIVE RELAY</div>
@@ -2380,7 +2379,8 @@ async function nbRefreshVisibleNow(opts){
     const enrolling = $('#enroll-form');
     const protectForms = state.enrollmentFormOpen || nbFormDirty(enrolling)
       || ($('#sd-edit-form') && !$('#sd-edit-form').classList.contains('hidden'));
-    if (protectForms || (opts && opts.soft)) await refreshStudentLive();
+    if (protectForms) await refreshStudentLive();
+    else if (opts && opts.soft) await refreshStudentLive();
     else await openStudent(Number(state.currentStudent), true);
   } else if (route === 'students') await loadStudents(state.studentQuery || '', true);
   else if (route === 'payments') await loadPayments(true);
@@ -2417,7 +2417,7 @@ async function nbQueueDrain(){
       await nbEnsureNativeQueue();
       const before = new Set(nbQueue().items.map(i => i.key));
       const report = await n.replayNow();
-      await nbLaneDrain();
+      if (typeof nbLaneDrain === 'function') await nbLaneDrain();
       const items = await nbRefreshNativeQueue();
       const remaining = new Set(items.map(i => i.key));
       const acknowledged = Array.from(before).filter(key => !remaining.has(key));
@@ -3573,9 +3573,15 @@ function syncNativeSession(){
 $('#login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = $('#login-btn');
-  const server = normalizeErpBase($('#login-server').value);
+  let server = normalizeErpBase(state.server) || normalizeErpBase(PUBLIC_SERVER);
+  if (!server) server = await discoverPublicServer();
   if (!server){
-    toast('Enter an HTTP(S) ERP server address, not a OneDrive or file-share link.', true);
+    toast('Server unavailable — retrying automatically…', true);
+    setTimeout(() => {
+      const n = nbNative();
+      if (n && n.reconnect) { try { n.reconnect(); return; } catch (_) {} }
+      window.location.reload();
+    }, 3000);
     return;
   }
   btn.disabled = true; btn.textContent = 'Signing in…';
@@ -3611,7 +3617,7 @@ $('#login-form').addEventListener('submit', async (e) => {
     setTimeout(() => checkUpdate(false), 1200);
   } catch (err) {
     $('#conn-dot').style.background = '#f43f5e';
-    toast(err.message || 'Sign-in failed. Check the server address and credentials.', true);
+    toast(err.message || 'Sign-in failed. Check your connection or credentials.', true);
   } finally {
     btn.disabled = false; btn.textContent = 'Sign in';
   }
@@ -4282,7 +4288,7 @@ document.addEventListener('click', async (e) => {
   e.preventDefault();
   try {
     const d = await api('/api/receipts/by-payment/' + btn.dataset.payment);
-    const url = state.server.replace(/\/+$/, '') + d.page_url;
+    const url = String(state.server || '').replace(/\/+$/, '') + d.page_url;
     const w = window.open(url, '_blank');
     if (!w) window.location.assign(url);
   } catch (err) { toast(err.message, true); }
@@ -4294,7 +4300,7 @@ document.addEventListener('click', async (e) => {
   e.preventDefault();
   try {
     const d = await api('/api/receipts/by-payment/' + btn.dataset.payment);
-    const url = state.server.replace(/\/+$/, '') + d.pdf_url;
+    const url = String(state.server || '').replace(/\/+$/, '') + d.pdf_url;
     openPdfViewer(url, brandTitle('Receipt', d.receipt_no, d.student_name),
                   brandFilename('Receipt', d.receipt_no, d.student_name, 'pdf'));
   } catch (err) { toast(err.message, true); }
@@ -4306,7 +4312,7 @@ document.addEventListener('click', async (e) => {
   e.preventDefault();
   try {
     const d = await api('/api/billing/' + btn.dataset.invoice + '/invoice-link?kind=png');
-    window.location.assign(state.server.replace(/\/+$/, '') + d.url);
+    window.location.assign(String(state.server || '').replace(/\/+$/, '') + d.url);
   } catch (err) { toast(err.message, true); }
 });
 
@@ -4316,7 +4322,7 @@ document.addEventListener('click', async (e) => {
   e.preventDefault();
   try {
     const d = await api('/api/billing/' + btn.dataset.invoice + '/invoice-link?kind=pdf');
-    const url = state.server.replace(/\/+$/, '') + d.url;
+    const url = String(state.server || '').replace(/\/+$/, '') + d.url;
     const number = d.invoice_no || btn.dataset.invoice || '';
     openPdfViewer(url, brandTitle('Invoice', number, d.student_name),
                   brandFilename('Invoice', number, d.student_name, 'pdf'));
@@ -4498,7 +4504,7 @@ async function openStudent(id, refreshOnly){
     $('#sd-avatar').classList.remove('hidden');
     if (full.photo_path) {
       try {
-        const pres = await fetch(state.server.replace(/\/+$/, '') + `/api/students/${id}/photo`, {headers: {Authorization: 'Bearer ' + state.token}});
+        const pres = await fetch(String(state.server || '').replace(/\/+$/, '') + `/api/students/${id}/photo`, {headers: {Authorization: 'Bearer ' + state.token}});
         if (pres.ok) {
           const photoBlob = await pres.blob();
           if (!isCurrent()) return;
@@ -4552,7 +4558,7 @@ $('#sd-admission').addEventListener('click', async () => {
   };
   try {
     const d = await api(`/api/students/${state.currentStudent}/admission`);
-    const url = state.server.replace(/\/+$/, '') + d.page_url;
+    const url = String(state.server || '').replace(/\/+$/, '') + d.page_url;
     try { localStorage.setItem(key, url); } catch (e) {}
     open(url);
   } catch (err) {
@@ -6449,16 +6455,15 @@ function loadSettings(){
   checkUpdate(false);
 }
 $('#save-server').addEventListener('click', () => {
-  const v = normalizeErpBase($('#set-server').value);
+  const v = normalizeErpBase(state.server) || normalizeErpBase(PUBLIC_SERVER);
   if (!v){
-    $('#set-server').value = normalizeErpBase(state.server);
-    toast('Enter an HTTP(S) ERP server address, not a OneDrive or file-share link.', true);
+    toast('Server unavailable — retrying automatically…', true);
     return;
   }
   state.server = v;
   localStorage.setItem('nb_server', v);
   syncNativeSession();
-  toast('Server saved');
+  toast('Connection restored');
 });
 $('#theme-toggle').addEventListener('change', (e) => {
   state.theme = e.target.checked ? 'light' : 'dark';
@@ -7281,7 +7286,7 @@ $('#stmt-pdf').addEventListener('click', async () => {
   try {
     const cat = ($('#stmt-category') && $('#stmt-category').value || '').trim();
     const d = await api('/api/statement-link?from=' + encodeURIComponent(state.stmt.from) + '&to=' + encodeURIComponent(state.stmt.to) + '&category=' + encodeURIComponent(cat));
-    const url = state.server.replace(/\/+$/, '') + d.url;
+    const url = String(state.server || '').replace(/\/+$/, '') + d.url;
     const safeCat = String(d.category || '').replace(/[^0-9A-Za-z_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
     const fname = 'statement-' + d.from + '_to_' + d.to + (safeCat ? '_' + safeCat : '') + '.pdf';
     openPdfViewer(url, 'Statement ' + state.stmt.from + ' → ' + state.stmt.to, fname);
@@ -7379,7 +7384,7 @@ $('#open-reports').addEventListener('click', () => go('reports'));
 $('#report-pdf').addEventListener('click', async () => {
   try {
     const d = await api('/api/reports/summary-link');
-    const url = state.server.replace(/\/+$/, '') + d.url;
+    const url = String(state.server || '').replace(/\/+$/, '') + d.url;
     openPdfViewer(url, 'Financial summary · ' + nepalToday(), 'financial-summary-' + nepalToday() + '.pdf');
   } catch (err) { toast(err.message, true); }
 });

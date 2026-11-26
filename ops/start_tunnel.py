@@ -33,10 +33,11 @@ TUNNEL_URL_FILE = REPO_ROOT / "tunnel_url.txt"
 UNIVERSAL_URL_FILE = REPO_ROOT / "universal_update_url.txt"
 MANIFEST_FILE = OPS_DIR / "published" / "update_manifest.json"
 
-URL_RE = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
+URL_RE = re.compile(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com")
 DETACHED_PROCESS = 0x00000008
 CREATE_NEW_PROCESS_GROUP = 0x00000200
 CREATE_BREAKAWAY_FROM_JOB = 0x01000000
+CREATE_NO_WINDOW = 0x08000000
 IS_WINDOWS = os.name == "nt"
 
 
@@ -69,11 +70,21 @@ def read_existing_url() -> str:
 
 def existing_url_is_live() -> bool:
     url = read_existing_url()
-    return bool(url) and http_ok(url + "/health")
+    if not url or not http_ok(url + "/health"):
+        return False
+    try:
+        with urllib.request.urlopen(url.rstrip("/") + "/health", timeout=5) as response:
+            body = response.read(4096).decode("utf-8", "replace")
+            return '"service":"namaste-buddha"' in body.replace(" ", "")
+    except Exception:
+        return False
 
 
 def find_cloudflared() -> str | None:
-    """Resolve the npm shim to the real cloudflared.exe before using Popen."""
+    """Prefer the repo-local binary, then resolve the npm shim to its real exe."""
+    for local in (REPO_ROOT / "tools" / "cloudflared.exe", OPS_DIR / "cloudflared.exe"):
+        if local.is_file():
+            return str(local)
     for candidate in ("cloudflared.exe", "cloudflared", "cloudflared.cmd"):
         found = shutil.which(candidate)
         if not found:
@@ -109,7 +120,7 @@ def launch_detached(binary: str) -> int:
             "close_fds": True,
             "env": env,
         }
-        flags = DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+        flags = DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW
         with LOG_PATH.open("ab") as log_file:
             kwargs["stdout"] = log_file
             try:

@@ -41,6 +41,7 @@ HTTP_TIMEOUT = 2.0
 DETACHED_PROCESS = 0x00000008
 CREATE_NEW_PROCESS_GROUP = 0x00000200
 CREATE_BREAKAWAY_FROM_JOB = 0x01000000
+CREATE_NO_WINDOW = 0x08000000
 IS_WINDOWS = os.name == "nt"
 
 
@@ -185,7 +186,7 @@ def launch(script_path: Path, python_exe: str, name: str, port: int) -> tuple[su
                 "env": env,
             }
             if IS_WINDOWS:
-                base_flags = DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+                base_flags = DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW
                 try:
                     proc = subprocess.Popen(
                         command,

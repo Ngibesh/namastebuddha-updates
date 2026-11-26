@@ -44,10 +44,9 @@ struct LoginView: View {
                                     .frame(maxWidth: .infinity)
                                 }
                                 .buttonStyle(.borderedProminent)
-                                .disabled(sessions.busy || username.isEmpty || password.isEmpty || discovery.selectedOrigin == nil)
+                                .disabled(sessions.busy || username.isEmpty || password.isEmpty)
                             }
                         }
-                        serverDiscoveryCard
                         if !sessions.message.isEmpty {
                             Text(sessions.message)
                                 .font(.footnote)
@@ -78,62 +77,16 @@ struct LoginView: View {
         .padding(.top, 24)
     }
 
-    private var serverDiscoveryCard: some View {
-        NativeCard {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Image(systemName: "antenna.radiowaves.left.and.right").foregroundStyle(NativeTheme.accent)
-                    LocalizedText("common.server").font(.headline)
-                    Spacer()
-                    if discovery.scanning { ProgressView().controlSize(.small) }
-                }
-                LocalizedText("login.server_discovery").font(.caption).foregroundStyle(.secondary)
-                if let selected = discovery.selectedOrigin {
-                    Label(selected, systemImage: "lock.fill")
-                        .font(.caption)
-                        .textSelection(.enabled)
-                } else {
-                    LocalizedText("login.no_server").font(.caption).foregroundStyle(.secondary)
-                }
-                ForEach(discovery.servers) { server in
-                    HStack(spacing: 12) {
-                        Image(systemName: server.isEncrypted ? "lock.fill" : "wifi")
-                            .foregroundStyle(server.isEncrypted ? NativeTheme.success : NativeTheme.warning)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(server.origin).font(.caption.weight(.semibold)).lineLimit(1)
-                            Text(server.source.rawValue).font(.caption2).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        if server.decision == .requiresLANConfirmation {
-                            Button(L10n.string("login.trust_lan", language: language)) { discovery.confirmLAN(server) }
-                                .buttonStyle(.bordered)
-                                .font(.caption)
-                        } else if discovery.selectedOrigin != server.origin {
-                            Button(L10n.string("common.done", language: language)) { discovery.select(server) }
-                                .buttonStyle(.borderless)
-                                .font(.caption)
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
-                if discovery.servers.contains(where: { !$0.isEncrypted }) {
-                    LocalizedText("login.local_warning")
-                        .font(.caption)
-                        .foregroundStyle(NativeTheme.warning)
-                }
-                Button {
-                    Task { await discovery.discover() }
-                } label: {
-                    Label(L10n.string("login.discover", language: language), systemImage: "arrow.clockwise")
-                }
-                .buttonStyle(.bordered)
-                .disabled(discovery.scanning)
-            }
-        }
-    }
-
     private func signIn() async {
-        guard let origin = discovery.selectedOrigin else { return }
+        var origin = discovery.selectedOrigin
+        if origin == nil {
+            await discovery.discover()
+            origin = discovery.selectedOrigin
+        }
+        guard let origin else {
+            sessions.message = "Server unavailable — retrying automatically…"
+            return
+        }
         if await sessions.signIn(origin: origin, username: username, password: password) {
             password = ""
             username = ""

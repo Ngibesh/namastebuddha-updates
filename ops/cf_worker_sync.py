@@ -37,7 +37,7 @@ def api(path, method="GET", body=None, headers=None):
 def live_tunnel():
     try:
         with open(LOG, "r", encoding="utf-8", errors="ignore") as fh:
-            urls = re.findall(r"https://[a-z0-9-]+\.trycloudflare\.com", fh.read())
+            urls = re.findall(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com", fh.read())
         return urls[-1] if urls else None
     except OSError:
         return None

@@ -146,8 +146,10 @@ class ReleasePipelineTests(unittest.TestCase):
                     if not script:
                         continue
                     script = re.sub(r"\$\{\{.*?\}\}", "QA_PLACEHOLDER", script)
+                    # Allow a portable shell override: Windows resolves the
+                    # bare name to the WSL shim even when Git Bash is installed.
                     result = subprocess.run(
-                        ["bash", "-n"], input=script, text=True,
+                        [os.environ.get("BASH", "bash"), "-n"], input=script, text=True,
                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                     )
                     with self.subTest(workflow=workflow.name, step=step.get("name")):

@@ -6456,7 +6456,7 @@ def _apk_release_info():
     import re
 
     info = {
-        "path": None, "version_code": 51, "version_name": "13.38",
+        "path": None, "version_code": 52, "version_name": "13.39",
         "size": 0, "sha256": "", "public_base": "",
     }
     try:

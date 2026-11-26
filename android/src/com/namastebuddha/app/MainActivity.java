@@ -775,7 +775,7 @@ public class MainActivity extends Activity {
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-        settings.setUserAgentString(settings.getUserAgentString() + " NamasteBuddha/13.38");
+        settings.setUserAgentString(settings.getUserAgentString() + " NamasteBuddha/13.39");
         settings.setSupportMultipleWindows(false);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -2681,19 +2681,15 @@ public class MainActivity extends Activity {
         return errorPage("Namaste Buddha is unreachable",
                 "Could not reach the ERP server. " + (detail == null ? "" : detail)
                         + " Turn on Wi-Fi (same network as the office PC) or mobile data, then tap Retry. "
-                        + "If the public address changed, paste the new HTTPS address from the PC's Install page.");
+                        + "The app reconnects automatically; no server address entry is needed.");
     }
 
     private String errorPage(String title, String message) {
-        String current = savedServer() != null ? savedServer() : "";
         return "<!doctype html><html><head><meta name='viewport' content='width=device-width, initial-scale=1'>"
                 + "<style>body{background:#0b0b0f;color:#f5f5f7;font-family:sans-serif;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:100vh;margin:0;text-align:center;padding:24px}"
                 + "h1{color:#e11d48;font-size:22px;margin:0 0 12px}p{color:#a1a1aa;font-size:14px;line-height:1.5;max-width:380px}"
-                + "input{width:100%;max-width:340px;margin-top:16px;background:#15151c;color:#f5f5f7;border:1px solid #333;border-radius:12px;padding:13px 14px;font-size:14px;text-align:center}"
                 + "button{width:100%;max-width:340px;margin-top:12px;background:#e11d48;color:#fff;border:0;border-radius:12px;padding:14px 28px;font-size:15px;font-weight:700}</style></head>"
                 + "<body><h1>" + escapeHtml(title) + "</h1><p>" + escapeHtml(message) + "</p>"
-                + "<input id='srv' value='" + escapeHtml(current) + "' autocapitalize='off' autocorrect='off' spellcheck='false' placeholder='https://your-server-address'/>"
-                + "<button onclick=\"location.href='namaste://set-server?url='+encodeURIComponent(document.getElementById('srv').value)\">Save server &amp; connect</button>"
                 + "<button onclick=\"location.href='namaste://retry'\">Retry (Wi-Fi / data)</button>"
                 + "<p>Automatic retries are limited to five attempts.</p></body></html>";
     }

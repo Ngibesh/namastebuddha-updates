@@ -308,7 +308,8 @@ def get_lan_ip():
     return "127.0.0.1"
 
 
-_TUNNEL_LOG = os.path.join(os.environ.get("USERPROFILE", os.path.expanduser("~")), "cloudflared.log")
+_TUNNEL_LOG = os.path.join(APP_DIR, "ops", "cloudflared_tunnel.log")
+_LEGACY_TUNNEL_LOG = os.path.join(os.environ.get("USERPROFILE", os.path.expanduser("~")), "cloudflared.log")
 _tunnel_cache = {"url": "", "at": 0.0}
 
 
@@ -316,7 +317,10 @@ def _tunnel_alive(base):
     try:
         import urllib.request
         with urllib.request.urlopen(base.rstrip("/") + "/health", timeout=2) as resp:
-            return 200 <= resp.status < 300
+            if not (200 <= resp.status < 300):
+                return False
+            body = resp.read(4096).decode("utf-8", "replace")
+            return '"service":"namaste-buddha"' in body.replace(" ", "")
     except Exception:
         return False
 
@@ -332,15 +336,18 @@ def _live_tunnel_url():
     if now - _tunnel_cache["at"] < 45:
         return _tunnel_cache["url"]
     found = ""
-    try:
-        with open(_TUNNEL_LOG, "r", encoding="utf-8", errors="ignore") as fh:
-            urls = re.findall(r"https://[a-z0-9-]+\.trycloudflare\.com", fh.read())
-        for candidate in reversed(urls[-5:]):
-            if _tunnel_alive(candidate):
-                found = candidate
-                break
-    except OSError:
-        pass
+    for log_path in (_TUNNEL_LOG, _LEGACY_TUNNEL_LOG):
+        try:
+            with open(log_path, "r", encoding="utf-8", errors="ignore") as fh:
+                urls = re.findall(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com", fh.read())
+            for candidate in reversed(urls[-5:]):
+                if _tunnel_alive(candidate):
+                    found = candidate
+                    break
+        except OSError:
+            pass
+        if found:
+            break
     _tunnel_cache.update(url=found, at=now)
     return found
 
@@ -375,7 +382,7 @@ def _public_url_override():
     try:
         import re as _re
         with open(os.path.join(APP_DIR, "tunnel_url.txt"), "r", encoding="utf-8") as fh:
-            m = _re.findall(r"https://[A-Za-z0-9-]+\.trycloudflare\.com", fh.read())
+            m = _re.findall(r"https://(?!api\.)[A-Za-z0-9-]+\.trycloudflare\.com", fh.read())
             if m:
                 candidates.append(m[-1])
     except Exception:

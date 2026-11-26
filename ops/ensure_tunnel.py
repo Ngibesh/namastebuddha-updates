@@ -17,13 +17,16 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 START = HERE / "start_tunnel.py"
-URL_RE = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
+URL_RE = re.compile(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com")
 
 
 def healthy(url: str) -> bool:
     try:
         with urllib.request.urlopen(url.rstrip("/") + "/health", timeout=5) as response:
-            return 200 <= response.status < 300
+            if not (200 <= response.status < 300):
+                return False
+            body = response.read(4096).decode("utf-8", "replace")
+            return '"service":"namaste-buddha"' in body.replace(" ", "")
     except Exception:
         return False
 

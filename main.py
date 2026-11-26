@@ -181,7 +181,7 @@ THEMES = {
 }
 
 APP_NAME = "Namaste Buddha"
-APP_VERSION = "13.38"
+APP_VERSION = "13.39"
 _SETTING_MISSING = object()
 
 COURSE_TYPES = list(dict.fromkeys(row[1] for row in MERO_COURSES))
@@ -726,6 +726,9 @@ class App:
         self.root.deiconify()
         self._setup_shortcuts()
         self._start_live_refresh()
+        # Start the hidden base in a worker: /health probes and tunnel setup can
+        # take minutes on a cold laptop and must never block the Tk thread.
+        threading.Thread(target=self._ensure_base, name="hidden-base-bootstrap", daemon=True).start()
         self._start_receipt_server()
         # Fast path: if autologin.flag exists, open the main dashboard directly.
         flag = os.path.join(os.path.dirname(DB_PATH), "autologin.flag")
@@ -853,7 +856,62 @@ class App:
             except Exception:
                 pass
 
+    def _ensure_base(self):
+        """Start the detached local services and one tunnel, hidden from the user."""
+        try:
+            root = os.path.dirname(os.path.abspath(DB_PATH))
+            script = os.path.join(root, "ops", "ensure_base.py")
+            if not os.path.isfile(script) and getattr(sys, "frozen", False):
+                bundled = os.path.join(getattr(sys, "_MEIPASS", ""), "ops", "ensure_base.py")
+                if os.path.isfile(bundled):
+                    script = bundled
+            if not os.path.isfile(script):
+                self.audit("Hidden base launcher missing", os.path.relpath(script, root))
+                return
+            python_exe = os.path.join(root, "apk", "devtools", "python", "python.exe")
+            if not os.path.isfile(python_exe):
+                if getattr(sys, "frozen", False):
+                    self.audit("Hidden base needs bundled Python", "apk/devtools/python/python.exe")
+                    return
+                python_exe = sys.executable
+            env = os.environ.copy()
+            env["NAMASTE_BUDDHA_DATA_DIR"] = root
+            env["PYTHONDONTWRITEBYTECODE"] = "1"
+            env["PYTHONUNBUFFERED"] = "1"
+            log_path = os.path.join(root, "ops", "base_bootstrap.log")
+            flags = 0x00000008 | 0x00000200 | 0x00000080  # detached, new group, no window
+            kwargs = {
+                "cwd": root,
+                "stdin": subprocess.DEVNULL,
+                "stdout": open(log_path, "ab"),
+                "stderr": subprocess.STDOUT,
+                "close_fds": True,
+                "env": env,
+            }
+            try:
+                subprocess.Popen([python_exe, "-B", script], creationflags=flags | 0x01000000, **kwargs)
+            except OSError:
+                kwargs["stdout"].close()
+                kwargs["stdout"] = open(log_path, "ab")
+                subprocess.Popen([python_exe, "-B", script], creationflags=flags, **kwargs)
+            self.audit("Started hidden base bootstrap", os.path.relpath(script, root))
+        except Exception as exc:
+            try:
+                self.audit("Hidden base bootstrap failed", str(exc))
+            except Exception:
+                pass
+
     def _start_receipt_server(self):
+        try:
+            import urllib.request
+            probe = "http://127.0.0.1:8787/health"
+            with urllib.request.urlopen(probe, timeout=0.8) as response:
+                if 200 <= response.status < 300:
+                    self.receipt_server = None
+                    self.audit("Detected hidden receipt service", "8787 already healthy")
+                    return
+        except Exception:
+            pass
         try:
             from server import start_receipt_server
             port = int(self._get_setting("receipt_port", "8787") or 8787)

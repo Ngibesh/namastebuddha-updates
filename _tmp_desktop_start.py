@@ -2,6 +2,7 @@ import os
 import sys
 
 BASE = os.path.dirname(os.path.abspath(__file__))
+os.environ.setdefault("NAMASTE_BUDDHA_DATA_DIR", BASE)
 os.chdir(BASE)
 sys.path.insert(0, BASE)
 

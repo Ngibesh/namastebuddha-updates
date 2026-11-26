@@ -28,7 +28,6 @@ struct SettingsView: View {
                     LabeledContent(L10n.string("common.name", language: language), value: session.user.displayName)
                     LabeledContent(L10n.string("common.username", language: language), value: session.user.username)
                     LabeledContent(L10n.string("common.role", language: language), value: session.user.role)
-                    LabeledContent(L10n.string("common.server", language: language), value: ServerOrigin(session.origin)?.host ?? session.origin)
                     NavigationLink { ChangePasswordView(sessions: sessions) } label: {
                         Label(L10n.string("login.change_password", language: language), systemImage: "key")
                     }
