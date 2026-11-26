@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SKIP_DIRS = {
     "backups", "dist", "apk", "build_v13_21_work", "build_v13_21_out",
     "build_v13_21_out2", "__pycache__", ".git", "node_modules", "receipts",
-    "photos", "invoice", "admission_forms", "published",
+    "photos", "invoice", "admission_forms", "published", "qa_tmp", "logs",
+    "puppeteer_deploy", "ui_sections", "billing_admission_artifacts",
 }
 TEXT_EXTENSIONS = {
     ".py", ".html", ".js", ".md", ".json", ".ps1", ".spec", ".txt",
@@ -46,7 +47,10 @@ def main():
         if not path.is_file():
             continue
         rel_parts = path.relative_to(ROOT).parts
-        if any(part in SKIP_DIRS for part in rel_parts[:-1]):
+        if any(
+            part in SKIP_DIRS or part.startswith(("dist_", "build_", ".lane_", ".offline_"))
+            for part in rel_parts[:-1]
+        ):
             continue
         if path.suffix.lower() not in TEXT_EXTENSIONS and not path.name.startswith(".env"):
             continue
