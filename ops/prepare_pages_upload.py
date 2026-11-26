@@ -125,8 +125,9 @@ def main() -> int:
     for name in ASSETS:
         (out / name).write_bytes(payloads[name])
 
-    local_manifest = out.parent / "update_manifest.json"
-    local_manifest.write_bytes(payloads["update_manifest.json"])
+    # Only the Pages deployment folder owns the Pages manifest. The root
+    # update_manifest.json tracks the live tunnel and desktop update package;
+    # overwriting it here would drop those fields and desync the clients.
     zip_path = out.parent / "pages_upload.zip"
     write_package_zip(zip_path, payloads)
 

@@ -21,6 +21,7 @@ SITE = "https://namaste-buddha-updates.pages.dev"
 BACKEND = "https://current-backend.example.test"
 STALE_BACKEND = "https://stale-backend.example.test"
 PRIVATE_SENTINEL = "PRIVATE_CREDENTIAL_SENTINEL"
+LIVE_MANIFEST_SENTINEL = b'{"desktop_build": 52, "desktop_sha256": "SENTINEL"}\n'
 SYNTHETIC_APK = b"PK\x03\x04synthetic-apk\x00\xff" + bytes(range(256)) * 3
 EXPECTED_ASSETS = {
     "index.html",
@@ -58,6 +59,7 @@ class PagesUploadTests(unittest.TestCase):
 
         self.out = self.root / "ops" / "published" / "pages_upload"
         self.out.mkdir(parents=True)
+        (self.out.parent / "update_manifest.json").write_bytes(LIVE_MANIFEST_SENTINEL)
         (self.out / "keep.txt").write_bytes(b"preserve unrelated data")
         self.zip_path = self.out.parent / "pages_upload.zip"
         self.zip_path.write_bytes(b"previous archive")
@@ -122,7 +124,7 @@ class PagesUploadTests(unittest.TestCase):
         self.assertEqual(manifest["apk_sha256"], apk_hash.upper())
         self.assertEqual(manifest["apk_bytes"], len(self.apk))
         self.assert_urls_have_no_credentials(manifest)
-        self.assertEqual((self.out.parent / "update_manifest.json").read_bytes(), manifest_bytes)
+        self.assertEqual((self.out.parent / "update_manifest.json").read_bytes(), LIVE_MANIFEST_SENTINEL)
         self.assertEqual((self.out / "tunnel_url.txt").read_bytes(), (BACKEND + "\n").encode("ascii"))
 
         page = (self.out / "index.html").read_bytes()

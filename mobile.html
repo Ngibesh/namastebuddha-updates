@@ -3613,6 +3613,7 @@ $('#login-form').addEventListener('submit', async (e) => {
     toast('Signed in as ' + (state.user.full_name || state.user.username));
     applyUserScope();
     startReminderPoll();
+    setTimeout(() => nbStartEventStream(), 50);
     go('dashboard');
     setTimeout(() => checkUpdate(false), 1200);
   } catch (err) {
@@ -3951,6 +3952,62 @@ async function rtTick(){
 }
 setInterval(rtTick, RT_MS);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) rtTick(); });
+
+/* Real-time push: authenticating fetch stream (EventSource cannot send a Bearer
+   header). A change event triggers the same guarded replay as the 1s fallback. */
+let nbStreamController = null;
+let nbStreamRetryTimer = 0;
+let nbStreamLive = false;
+function nbStopEventStream(){
+  if (nbStreamRetryTimer) { clearTimeout(nbStreamRetryTimer); nbStreamRetryTimer = 0; }
+  if (nbStreamController) { try { nbStreamController.abort(); } catch (e) {} nbStreamController = null; }
+  nbStreamLive = false;
+}
+async function nbStartEventStream(){
+  nbStopEventStream();
+  if (nbLocalActive() || !state.token || !navigator.onLine || !nbScopeReady()) return;
+  let base = String(state.server || '').replace(/\/+$/, '');
+  try {
+    const target = new URL(base + '/api/stream');
+    const expected = NB_SCOPE_ORIGIN || (location.origin !== NB_BUNDLED_ORIGIN ? location.origin : '');
+    if (!expected || target.origin !== expected) return;
+  } catch (e) { return; }
+  const controller = new AbortController();
+  nbStreamController = controller;
+  try {
+    const response = await fetch(base + '/api/stream', {
+      headers: {'Accept': 'text/event-stream', 'Authorization': 'Bearer ' + state.token},
+      signal: controller.signal, cache: 'no-store'
+    });
+    if (!response.ok || !response.body) throw new Error('stream unavailable');
+    nbStreamLive = true;
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    while (nbStreamController === controller && state.token && navigator.onLine){
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      buffer += decoder.decode(chunk.value, {stream: true});
+      let split;
+      while ((split = buffer.indexOf('\n\n')) >= 0){
+        const frame = buffer.slice(0, split);
+        buffer = buffer.slice(split + 2);
+        if (frame.indexOf('event: sync') >= 0) { rtTick(); }
+      }
+    }
+  } catch (e) { /* transient: retry below */ }
+  finally {
+    if (nbStreamController === controller){ nbStreamController = null; nbStreamLive = false; }
+  }
+  if (nbStreamController === controller) nbStreamController = null;
+  if (state.token && !nbLocalActive() && navigator.onLine && nbScopeReady()){
+    nbStreamRetryTimer = setTimeout(nbStartEventStream, 3000);
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !nbStreamLive) nbStartEventStream();
+});
+window.NBStream = {start: nbStartEventStream, stop: nbStopEventStream, isLive: () => nbStreamLive};
 
 /* ============ DASHBOARD CHARTS (animated, no external deps) ============ */
 function renderCharts(d){
@@ -6945,6 +7002,7 @@ $('#backup-now').addEventListener('click', async () => {
 $('#logout').addEventListener('click', async () => {
   try { await api('/api/auth/logout', {method: 'POST'}); } catch (e) { /* best effort */ }
   state.token = ''; state.user = null;
+  nbStopEventStream();
   nbRelayStopPolling();
   nbRelayLastStatus = null; nbRelayMessage = null; nbRelayBusy = false;
   localStorage.removeItem('nb_token'); localStorage.removeItem('nb_user');
@@ -7874,6 +7932,7 @@ function startApp(){
       }).catch(() => {});
     }
     startReminderPoll();
+    setTimeout(() => nbStartEventStream(), 50);
     go(canPerm('dashboard') ? 'dashboard' : (anyModuleAllowed() ? 'more' : 'settings'));
   }
   setTimeout(() => checkUpdate(false), 1200);

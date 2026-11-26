@@ -6,10 +6,15 @@
   },
   "version_name": "13.39",
   "version_code": 52,
-  "android_apk": "https://extreme-launched-admit-coverage.trycloudflare.com/NamasteBuddha.apk",
-  "ios_pwa": "https://extreme-launched-admit-coverage.trycloudflare.com/mobile",
-  "universal_update": "https://extreme-launched-admit-coverage.trycloudflare.com/u",
-  "apk_sha256": "A4CA175E8FEC0463C56D293B24940730D3BD96B9EF44B2AE42129E9A3FA28E0B",
-  "apk_bytes": 779009,
-  "api_base": "https://extreme-launched-admit-coverage.trycloudflare.com"
+  "android_apk": "https://barriers-bind-namespace-idol.trycloudflare.com/NamasteBuddha.apk",
+  "ios_pwa": "https://barriers-bind-namespace-idol.trycloudflare.com/mobile",
+  "universal_update": "https://barriers-bind-namespace-idol.trycloudflare.com/u",
+  "apk_sha256": "C2492E1EAF12A60F333A7F1AC3ACC6E621155388AEF714D45617AF8C77593DE6",
+  "apk_bytes": 783105,
+  "api_base": "https://barriers-bind-namespace-idol.trycloudflare.com",
+  "desktop_version": "13.39",
+  "desktop_build": 52,
+  "desktop_zip_url": "/download_desktop",
+  "desktop_sha256": "73E10AB4CA9B76010C89873CA8AAB9D306F5F0AA3073630DAF944B09770A513E",
+  "desktop_bytes": 94969456
 }

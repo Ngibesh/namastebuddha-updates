@@ -242,7 +242,8 @@ def write_local_package(meta: dict, payloads: dict[str, bytes]) -> Path:
     package.mkdir(parents=True, exist_ok=True)
     for rel, data in payloads.items():
         (package / rel).write_bytes(data)
-    (published / "update_manifest.json").write_bytes(payloads["update_manifest.json"])
+    # The root manifest belongs to the live tunnel publisher; only the Pages
+    # deployment folder receives the Pages-specific manifest.
     (published / "PAGES_UPDATE_URL.txt").write_text(meta["universal_update"] + "\n", encoding="ascii")
     archive = published / f"PAGES-UPDATE-v{meta['version_name']}-build{meta['version_code']}.zip"
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zout:
@@ -449,8 +450,6 @@ def main() -> int:
 
     (ROOT / "ops" / "published").mkdir(parents=True, exist_ok=True)
     (ROOT / "ops" / "published" / "PAGES_UPDATE_URL.txt").write_text(meta["universal_update"] + "\n", encoding="ascii")
-    (ROOT / "ops" / "published" / "update_manifest.json").write_text(
-        json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     print("PAGES_UPDATE_URL=" + meta["universal_update"])
     print("APK_URL=" + meta["android_apk"])
     print("PWA_URL=" + meta["ios_pwa"])

@@ -65,8 +65,11 @@ def main() -> int:
                     cwd=str(ROOT), capture_output=True, text=True, timeout=120,
                 )
                 print((publish.stdout + publish.stderr).strip(), flush=True)
-                print("TUNNEL_READY=" + url)
-                return 0
+                if publish.returncode == 0 and healthy(url):
+                    print("TUNNEL_READY=" + url)
+                    return 0
+                print("TUNNEL_ATTEMPT=%d publish recheck failed: %s" % (attempt, url), flush=True)
+                break
             time.sleep(2)
         print("TUNNEL_ATTEMPT=%d not healthy: %s" % (attempt, url), flush=True)
     print("TUNNEL_READY=False")

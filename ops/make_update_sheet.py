@@ -88,6 +88,26 @@ def permanent_is_fresh(sha, code):
     return same_code and same_sha
 
 
+DESKTOP_MANIFEST_KEYS = (
+    "desktop_version", "desktop_build", "desktop_zip_url",
+    "desktop_sha256", "desktop_bytes",
+)
+
+
+def carry_desktop_metadata(manifest):
+    """Keep silent desktop-update fields when refreshing live-tunnel sheets."""
+    path = os.path.join(ROOT, "ops", "published", "update_manifest.json")
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            existing = json.load(fh)
+    except (OSError, ValueError):
+        return manifest
+    for key in DESKTOP_MANIFEST_KEYS:
+        if key in existing and key not in manifest:
+            manifest[key] = existing[key]
+    return manifest
+
+
 def apk_info():
     with open(os.path.join(ROOT, "android", "AndroidManifest.xml"), "r", encoding="utf-8") as fh:
         text = fh.read()
@@ -210,8 +230,9 @@ If scanning fails, open this exact link in Chrome/Safari:<br>
         "apk_bytes": size,
         "api_base": api,
     }
+    merged_manifest = carry_desktop_metadata(manifest)
     with open(os.path.join(published, "update_manifest.json"), "w", encoding="utf-8") as fh:
-        json.dump(manifest, fh, indent=2, ensure_ascii=False)
+        json.dump(merged_manifest, fh, indent=2, ensure_ascii=False)
         fh.write("\n")
     with open(os.path.join(ROOT, "universal_update_url.txt"), "w", encoding="ascii") as fh:
         fh.write(url + "\n")

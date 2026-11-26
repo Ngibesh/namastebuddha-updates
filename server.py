@@ -12,6 +12,7 @@ domain, TLS certificate and hosting, which are deployment concerns.
 import base64
 import csv
 import datetime
+import asyncio
 import hashlib
 import hmac
 import html
@@ -31,7 +32,7 @@ import uuid
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from PIL import Image
 
@@ -153,7 +154,7 @@ def _required_permission_for_api(path, method, query):
         return ("__admin__",)
     if path.startswith("/api/import"):
         return ("__admin__",)
-    if path in ("/api/auth/me", "/api/reminders/due", "/api/rt/events", "/api/events"):
+    if path in ("/api/auth/me", "/api/reminders/due", "/api/rt/events", "/api/events", "/api/stream"):
         return ()  # authenticated users only; feeds filter records by permission
     if path == "/api/relay/runtime" or path == "/api/reminders/config":
         return ("__admin__",)
@@ -3909,6 +3910,56 @@ def api_events(since: str = "", user=Depends(_current_user)):
         return result
     finally:
         conn.close()
+
+
+def _stream_signature() -> str:
+    """Cheap monotonically changing fingerprint used by the SSE feed."""
+    conn = get_db()
+    try:
+        outbox = conn.execute("SELECT COALESCE(MAX(id), 0) FROM sync_outbox").fetchone()[0]
+        audit = conn.execute("SELECT COALESCE(MAX(id), 0) FROM audit_log").fetchone()[0]
+        payments = conn.execute("SELECT COALESCE(MAX(id), 0) FROM payments").fetchone()[0]
+        return f"{outbox}:{audit}:{payments}"
+    finally:
+        conn.close()
+
+
+@app.get("/api/stream")
+async def api_stream(request: Request, user=Depends(_current_user)):
+    """Server-sent events push feed; HTTP polling remains the fallback."""
+    async def events():
+        last = _stream_signature()
+        yield "event: ready\ndata: " + json.dumps({"ok": True}) + "\n\n"
+        idle = 0
+        while not await request.is_disconnected():
+            try:
+                signature = _stream_signature()
+            except Exception:
+                signature = last
+            if signature != last:
+                last = signature
+                idle = 0
+                payload = json.dumps({
+                    "signature": signature,
+                    "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                }, separators=(",", ":"))
+                yield "event: sync\ndata: " + payload + "\n\n"
+            else:
+                idle += 1
+                if idle >= 15:
+                    idle = 0
+                    yield ": keepalive\n\n"
+            await asyncio.sleep(1)
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache, no-transform",
+            "X-Accel-Buffering": "no",
+            "Connection": "keep-alive",
+        },
+    )
 
 
 
