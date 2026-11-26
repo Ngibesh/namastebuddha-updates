@@ -1,7 +1,15 @@
 $ErrorActionPreference = 'SilentlyContinue'
-$ProjectDir = 'D:\NamasteBuddhaERP'
-$ExeDir = Join-Path $ProjectDir 'dist\NamasteBuddha'
+$ProjectDir = $PSScriptRoot
+$ExeDir = Join-Path $ProjectDir 'dist_v50\NamasteBuddha'
 $Exe = Join-Path $ExeDir 'NamasteBuddha.exe'
+if (-not (Test-Path $Exe)) {
+    $ExeDir = Join-Path $ProjectDir 'dist_v48\NamasteBuddha'
+    $Exe = Join-Path $ExeDir 'NamasteBuddha.exe'
+}
+if (-not (Test-Path $Exe)) {
+    $ExeDir = Join-Path $ProjectDir 'dist\NamasteBuddha'
+    $Exe = Join-Path $ExeDir 'NamasteBuddha.exe'
+}
 $Flag = Join-Path $ProjectDir 'normal_exit.flag'
 $Log = Join-Path $ProjectDir 'keepalive.log'
 $failures = 0
@@ -12,14 +20,17 @@ function Write-Log([string]$Message) {
 }
 
 function Launch-App {
-    # Prefer the signed Python interpreter: the unsigned frozen EXE is being
-    # terminated by the OS after a few minutes, while the identical source app
-    # launched through pythonw.exe stays running. Fall back to the EXE.
-    $pythonw = Get-Command pythonw.exe -ErrorAction SilentlyContinue
-    if ($pythonw) {
-        return Start-Process -FilePath $pythonw.Source -ArgumentList 'main.py' -WorkingDirectory $ProjectDir -PassThru
+    # Run the frozen desktop build. If it is missing, fall back to the known
+    # development interpreter rather than whatever pythonw.exe happens to be
+    # first on PATH (an unrelated program on some machines).
+    if (Test-Path $Exe) {
+        return Start-Process -FilePath $Exe -WorkingDirectory $ExeDir -PassThru
     }
-    return Start-Process -FilePath $Exe -WorkingDirectory $ExeDir -PassThru
+    $pythonw = Join-Path $ProjectDir 'apk\devtools\python\pythonw.exe'
+    if (Test-Path $pythonw) {
+        return Start-Process -FilePath $pythonw -ArgumentList 'main.py' -WorkingDirectory $ProjectDir -PassThru
+    }
+    throw "Namaste Buddha executable not found: $Exe"
 }
 
 Write-Log 'keepalive started'

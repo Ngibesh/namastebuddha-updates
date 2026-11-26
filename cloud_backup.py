@@ -17,8 +17,10 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import secrets
 import shutil
+import tempfile
 import threading
 import time
 import urllib.parse
@@ -28,6 +30,17 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import requests
 
 from database import DB_PATH, backup_database, get_db, record_audit, restore_database, validate_database
+
+try:
+    import onedrive_sync
+    from onedrive_sync import ROOT_FOLDER_NAME as ONEDRIVE_ROOT
+    OneDriveClient = onedrive_sync.OneDriveClient
+    ONEDRIVE_AVAILABLE = True
+except Exception:  # pragma: no cover - optional OneDrive backend
+    onedrive_sync = None
+    OneDriveClient = None
+    ONEDRIVE_ROOT = "Namaste Buddha ERP"
+    ONEDRIVE_AVAILABLE = False
 
 APP_DIR = os.path.dirname(DB_PATH)
 CONFIG_PATH = os.path.join(APP_DIR, "cloud_config.json")
@@ -85,6 +98,8 @@ def list_connected_account_labels():
     for name in sorted(os.listdir(TOKEN_DIR)):
         if name.startswith("token_") and name.endswith(".json"):
             labels.append(name[len("token_"):-len(".json")])
+        if name.startswith("onedrive_token_") and name.endswith(".dpapi"):
+            labels.append(name[len("onedrive_token_"):-len(".dpapi")])
     return labels
 
 
@@ -100,21 +115,26 @@ def storage_overview(accounts=None, timeout=30):
     combined_limit = 0
     combined_usage = 0
     for account in accounts:
-        client = GoogleDriveClient(account)
-        identity = client.verified_identity() if client.connected() else {}
-        quota = client.storage_quota() if client.connected() else {}
+        client = _storage_client(account)
+        connected = bool(client.connected())
+        provider = (_account_meta_from_config(account).get("provider") or "google").strip().lower()
+        if provider == "onedrive" and not client.configured():
+            connected = False
+        identity = client.verified_identity() if connected else {}
+        quota = client.storage_quota() if connected else {}
         limit = int(quota.get("limit") or 0) if quota else 0
         usage = int(quota.get("usage") or 0) if quota else 0
         combined_limit += limit
         combined_usage += usage
         overview.append({
             "account": account,
+            "provider": provider,
             "email": identity.get("email", ""),
-            "verified": bool(identity.get("email_verified")),
+            "verified": (bool(identity.get("email_verified")) if "email_verified" in identity else bool(identity.get("email"))),
             "limit_bytes": limit,
             "used_bytes": usage,
             "remaining_bytes": max(0, limit - usage) if limit else 0,
-            "connected": bool(client.connected()),
+            "connected": connected,
         })
     return {
         "accounts": overview,
@@ -125,6 +145,7 @@ def storage_overview(accounts=None, timeout=30):
 
 DEFAULT_THRESHOLDS = {"warning": 75, "critical": 90, "stop": 95}
 DEFAULT_ACCOUNT_META = {
+    "provider": "google",
     "role": "Secondary Storage",
     "priority": 99,
     "enabled": True,
@@ -136,6 +157,28 @@ DEFAULT_ACCOUNT_META = {
     "last_upload_at": "",
     "last_sync_at": "",
 }
+
+
+def normalize_storage_provider(value):
+    provider = str(value or "google").strip().lower()
+    if provider not in ("google", "onedrive"):
+        raise ValueError("Storage provider must be 'google' or 'onedrive'.")
+    return provider
+
+
+def storage_provider(label):
+    """Read an account's provider, retaining Google as the legacy default."""
+    return normalize_storage_provider(_account_meta_from_config(label).get("provider"))
+
+
+def _storage_client(label):
+    """Return the provider-specific client; never fall back to Google on error."""
+    provider = storage_provider(label)
+    if provider == "onedrive":
+        if not ONEDRIVE_AVAILABLE or OneDriveClient is None:
+            raise RuntimeError("OneDrive support is unavailable.")
+        return OneDriveClient(label)
+    return GoogleDriveClient(label)
 
 
 def _account_meta_from_config(label):
@@ -156,11 +199,70 @@ def save_account_meta(label, **updates):
     if isinstance(accounts.get(label), dict):
         current.update(accounts[label])
     current.update(updates)
+    current["provider"] = normalize_storage_provider(current.get("provider"))
     current["updated_at"] = datetime.datetime.now().isoformat(timespec="seconds")
     accounts[label] = current
     config["accounts"] = accounts
     _save_config(config)
     return current
+
+
+def add_storage_account(label, provider="google", **updates):
+    """Add an account label with an explicit provider without changing others."""
+    label = str(label or "").strip()
+    if not label:
+        raise ValueError("Account label is required.")
+    provider = normalize_storage_provider(provider)
+    defaults = {
+        "role": "Secondary Storage", "priority": 99, "enabled": True,
+        "auto_upload": True, "status": "Authorization Required",
+    }
+    defaults.update(updates)
+    return save_account_meta(label, provider=provider, **defaults)
+
+
+def disconnect_storage_account(label):
+    """Disconnect only the selected provider's local credentials."""
+    client = _storage_client(label)
+    client.disconnect()
+    save_account_meta(label, status="Not Connected", last_error="Disconnected by administrator")
+    return client
+
+
+def authorize_storage_account(label, on_code_callback=None, client_id=None):
+    """Connect/reauthorize using the account's provider-specific OAuth flow.
+
+    OneDrive uses the public-client device-code primitive in onedrive_sync and
+    requires no client secret. Google retains its existing installed-app flow.
+    """
+    provider = storage_provider(label)
+    try:
+        if provider == "onedrive":
+            if not ONEDRIVE_AVAILABLE or onedrive_sync is None:
+                raise RuntimeError("OneDrive support is unavailable.")
+            if client_id is not None:
+                onedrive_sync.save_client_id(client_id)
+            client = OneDriveClient(label)
+            if not client.configured():
+                raise RuntimeError("Enter a valid public Microsoft Application (client) ID first.")
+            onedrive_sync.authorize(
+                client.client_id, label=label, on_code_callback=on_code_callback,
+            )
+            identity = client.verified_identity()
+        else:
+            client = GoogleDriveClient(label)
+            client.authorize()
+            # GoogleDriveClient.authorize already verifies identity when online.
+            identity = {}
+        save_account_meta(
+            label, provider=provider, status="Connected", last_error="",
+            last_sync_at=datetime.datetime.now().isoformat(timespec="seconds"),
+        )
+        return {"label": label, "provider": provider, "identity": identity}
+    except Exception as exc:
+        save_account_meta(label, provider=provider, status="Authorization Required",
+                          last_error=_safe_cloud_error(exc))
+        raise
 
 
 def get_allocation_settings():
@@ -214,6 +316,7 @@ def list_storage_accounts(include_quota=True):
         overview = overview_map.get(label, {})
         accounts.append({
             "label": label,
+            "provider": normalize_storage_provider(meta.get("provider")),
             "email": overview.get("email", ""),
             "connected": bool(overview.get("connected")),
             "verified": bool(overview.get("verified")),
@@ -339,9 +442,15 @@ def process_drive_jobs_once(limit=10):
                 _set_drive_job(job_id, status="RETRY_SCHEDULED", last_error="No eligible connected Drive account.")
                 results.append({"id": job_id, "status": "RETRY_SCHEDULED"})
                 continue
-            client = GoogleDriveClient(label)
+            provider = (_account_meta_from_config(label).get("provider") or "google").strip().lower()
+            client = _storage_client(label)
             _set_drive_job(job_id, status="VERIFYING", account_label=label)
-            uploaded = client.upload_verified(job["file_path"])
+            if provider == "onedrive":
+                subfolder = job.get("category") or "DATABASE_BACKUPS"
+                remote = f"{ONEDRIVE_ROOT}/{subfolder}/{job.get('file_name') or os.path.basename(job['file_path'])}"
+                uploaded = client.upload_verified(job["file_path"], remote)
+            else:
+                uploaded = client.upload_verified(job["file_path"])
             _set_drive_job(job_id, status="SYNCHRONIZED", account_label=label, file_id=uploaded.get("id", ""))
             save_account_meta(label, status="Connected", last_error="", last_upload_at=now, last_sync_at=now)
             record_audit("system", "Drive upload verified", f"job={job_id} account={label}")
@@ -398,10 +507,20 @@ class FolderBackup:
     def available(self):
         return bool(self.folder) and os.path.isdir(self.folder)
 
+    def _snapshot_temp(self):
+        """Snapshot the DB outside backups/ so live sync never piles up files."""
+        path = os.path.join(tempfile.gettempdir(), "namaste_snapshot.db")
+        for suffix in ("", "-journal", "-wal", "-shm"):
+            try:
+                os.remove(path + suffix)
+            except OSError:
+                pass
+        return backup_database(destination=path)
+
     def backup(self):
         if not self.available():
             raise RuntimeError("Choose an existing backup folder first.")
-        source = backup_database(tag="cloud")
+        source = self._snapshot_temp()
         stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         destination = os.path.join(self.folder, f"namaste_buddha_{stamp}.db")
         shutil.copy2(source, destination)
@@ -413,6 +532,24 @@ class FolderBackup:
                 pass
             raise RuntimeError(f"Cloud copy failed verification: {message}")
         self._prune()
+        return destination
+
+    def backup_live(self):
+        """Overwrite one rolling snapshot so the cloud folder tracks the DB within seconds."""
+        if not self.available():
+            raise RuntimeError("Choose an existing backup folder first.")
+        source = self._snapshot_temp()
+        destination = os.path.join(self.folder, "namaste_buddha_live.db")
+        temp = destination + ".tmp"
+        shutil.copy2(source, temp)
+        ok, message = validate_database(temp)
+        if not ok:
+            try:
+                os.remove(temp)
+            except OSError:
+                pass
+            raise RuntimeError(f"Live cloud copy failed verification: {message}")
+        os.replace(temp, destination)
         return destination
 
     def list_backups(self):
@@ -443,6 +580,106 @@ class FolderBackup:
                 os.remove(os.path.join(self.folder, name))
             except OSError:
                 pass
+
+
+def _safe_cloud_error(exc):
+    """Return useful failure telemetry without URLs, tokens or response bodies."""
+    response = getattr(exc, "response", None)
+    status = getattr(response, "status_code", None)
+    if isinstance(exc, requests.RequestException):
+        return "OneDrive request failed" + (f" (HTTP {status})" if status else "")
+    message = str(exc).strip() or type(exc).__name__
+    message = re.sub(r"https?://[^\s'\"]+", "[remote URL]", message)
+    message = re.sub(r"(?i)\bBearer\s+[^\s,;]+", "Bearer [redacted]", message)
+    message = re.sub(
+        r"(?i)\b(access_token|refresh_token|authkey|sig|client_secret)=[^&\s,;]+",
+        r"\1=[redacted]", message,
+    )
+    return f"{type(exc).__name__}: {message[:300]}"
+
+
+def _onedrive_client_for_live_sync():
+    """Select an enabled OneDrive account without reading quota or changing tokens."""
+    if not ONEDRIVE_AVAILABLE or OneDriveClient is None:
+        raise RuntimeError("OneDrive support is unavailable.")
+    config = _load_config()
+    accounts = config.get("accounts", {})
+    allocation = config.get("allocation", {})
+    manual = (allocation.get("manual_account") or "") if isinstance(allocation, dict) else ""
+    candidates = []
+    if isinstance(accounts, dict):
+        for label, meta in accounts.items():
+            if not isinstance(meta, dict):
+                continue
+            if (meta.get("provider") or "google").strip().lower() != "onedrive":
+                continue
+            if manual and label != manual:
+                continue
+            if not meta.get("enabled", True) or (not manual and not meta.get("auto_upload", True)):
+                continue
+            categories = meta.get("categories") or []
+            if categories and "DATABASE_BACKUPS" not in categories:
+                continue
+            try:
+                priority = int(meta.get("priority", 99))
+            except (TypeError, ValueError):
+                priority = 99
+            candidates.append((priority, str(label)))
+    for _, label in sorted(candidates):
+        client = OneDriveClient(label)
+        try:
+            if client.configured() and client.connected():
+                return client
+        except Exception:
+            continue
+    raise RuntimeError("No connected OneDrive account is configured for automatic database backups.")
+
+
+def _onedrive_snapshot_remote_path(folder, filename="namaste_buddha_live.db"):
+    """Map a local OneDrive folder to the matching Graph drive path."""
+    folder_path = os.path.realpath(os.path.abspath(folder))
+    current = folder_path
+    while True:
+        name = os.path.basename(current).casefold()
+        if name == "onedrive" or name.startswith("onedrive - "):
+            try:
+                relative = os.path.relpath(folder_path, current)
+            except ValueError:
+                break
+            if relative != os.pardir and not relative.startswith(os.pardir + os.sep):
+                parts = [] if relative == os.curdir else relative.split(os.sep)
+                return "/".join(parts + [os.path.basename(filename)])
+            break
+        parent = os.path.dirname(current)
+        if parent == current:
+            break
+        current = parent
+    raise RuntimeError("The backup folder is not inside a local OneDrive directory.")
+
+
+class RemoteSnapshotMismatch(RuntimeError):
+    """OneDrive returned different bytes for the pending rolling snapshot."""
+
+
+def verify_onedrive_snapshot(folder, expected_sha256, filename="namaste_buddha_live.db"):
+    """Confirm that OneDrive holds the exact rolling snapshot bytes."""
+    if not expected_sha256:
+        raise RuntimeError("A local snapshot SHA-256 is required for remote verification.")
+    client = _onedrive_client_for_live_sync()
+    remote_path = _onedrive_snapshot_remote_path(folder, filename)
+    descriptor, roundtrip = tempfile.mkstemp(prefix="namaste_onedrive_verify_", suffix=".db")
+    os.close(descriptor)
+    try:
+        client.download_path_raw(remote_path, roundtrip)
+        actual = _sha256_file(roundtrip)
+        if actual != expected_sha256:
+            raise RemoteSnapshotMismatch("OneDrive remote snapshot SHA-256 mismatch.")
+        return {"sha256": actual, "verified": True, "remote_path": remote_path}
+    finally:
+        try:
+            os.remove(roundtrip)
+        except OSError:
+            pass
 
 
 class _OAuthCatcher(BaseHTTPRequestHandler):

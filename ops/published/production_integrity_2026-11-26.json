@@ -1,0 +1,225 @@
+{
+  "checked_at_utc": "2026-11-25T23:34:38.050998+00:00",
+  "database": "D:\\NamasteBuddhaERP\\erp.db",
+  "integrity": "ok",
+  "schema_version_pragma": 108,
+  "user_version_pragma": 0,
+  "counts": {
+    "students": 1389,
+    "enrollments": 1382,
+    "payments": 1637,
+    "receipts": 1637,
+    "billing": 1388,
+    "attendance": 14330,
+    "admission_forms": 2,
+    "audit_log": 1780,
+    "courses": 58,
+    "expenses": 793,
+    "incomes": 2,
+    "instructors": 4,
+    "employees": 0,
+    "vehicles": 0,
+    "inventory": 1,
+    "notifications": 600
+  },
+  "qa_tombstones": [
+    {
+      "id": 3337,
+      "table": "courses",
+      "row": {
+        "id": 3337,
+        "name": "QA DELETE ME duration probe",
+        "type": "",
+        "duration_days": 45,
+        "fee": 15000.0,
+        "description": "",
+        "active": 0,
+        "issued_by": "Krishna Kunwar",
+        "deleted": 1
+      }
+    },
+    {
+      "id": 3338,
+      "table": "courses",
+      "row": {
+        "id": 3338,
+        "name": "QA DELETE ME duration probe a985bd",
+        "type": "",
+        "duration_days": 63,
+        "fee": 15000.0,
+        "description": "custom length",
+        "active": 0,
+        "issued_by": "Krishna Kunwar",
+        "deleted": 1
+      }
+    },
+    {
+      "id": 3339,
+      "table": "courses",
+      "row": {
+        "id": 3339,
+        "name": "QA DELETE ME duration probe a61822",
+        "type": "",
+        "duration_days": 63,
+        "fee": 15000.0,
+        "description": "custom length",
+        "active": 0,
+        "issued_by": "Krishna Kunwar",
+        "deleted": 1
+      }
+    }
+  ],
+  "totals": {
+    "payments": {
+      "amount": 6738905.0
+    },
+    "billing": {
+      "total": 8533855.0,
+      "paid": 6694405.0,
+      "due": 1839450.0
+    },
+    "student_courses": {
+      "fee": 8423855.0,
+      "discount": 1174850.0,
+      "total_fee": 8423855.0,
+      "deposit": 6670405.0,
+      "balance": 1771450.0
+    }
+  },
+  "tables": {
+    "admission_forms": {
+      "rows": 2,
+      "sha256": "5486a8ac0572d72775f81e1f91c98bdebf2bc464d74b3528ca1fadd9e19df47c"
+    },
+    "api_sessions": {
+      "rows": 17,
+      "sha256": "bd491889f16885e1c2d80ed02a532e710e4dd1952973cf5d6802839450a04831"
+    },
+    "app_meta": {
+      "rows": 1,
+      "sha256": "365983a6b589a1ddeda18c0a54be00ae82db6b624d818f5127ea9ae6e042c780"
+    },
+    "assets": {
+      "rows": 3,
+      "sha256": "6dc587809f484464153660c8bc9dfe3dd881ca52a768e29d5797e4f69fe1d5bd"
+    },
+    "audit_log": {
+      "rows": 1780,
+      "sha256": "ea8eed2ef7836f56a4fd770080a03f7fb17af0c58029f3e4a32767bd4db903a8"
+    },
+    "billing": {
+      "rows": 1388,
+      "sha256": "ec93142ab49628f3c1a495da1b031397956b1669e82919ef43a7e228f23edea2"
+    },
+    "certificates": {
+      "rows": 0,
+      "sha256": "ebce325a95588ce919b728f30800007f3a0eb1e53c954c35000096ae043a5933"
+    },
+    "courses": {
+      "rows": 58,
+      "sha256": "1ea1ca8c741ee4ebd22f02da974119f0eaae295b8e3f604a42c8c95b17bcee67"
+    },
+    "daily_attendance": {
+      "rows": 14330,
+      "sha256": "5de11601c4651418534a88b91209e5dd1acb282e6c2cbfcf7b5102097d2783cc"
+    },
+    "drive_jobs": {
+      "rows": 0,
+      "sha256": "91c024b02cc7a6fa128e43be5b8f1f43e9b113da34e71d0652c400c8b4f8b61e"
+    },
+    "employees": {
+      "rows": 0,
+      "sha256": "44c60968990d437af9f19a4b16951b36f9fb8b599450e97cfd5be1f4f7199940"
+    },
+    "expense_categories": {
+      "rows": 23,
+      "sha256": "792fee0aa40ee970277affe7dc7872802e49db898f8ec0b786e84cfb4da3b346"
+    },
+    "expenses": {
+      "rows": 793,
+      "sha256": "04e0b5c32929d93c021c9efa1f4c3125e8b8a49ee8e958cd9566bc7e916b9648"
+    },
+    "income_categories": {
+      "rows": 9,
+      "sha256": "da1aeab2ab2f74016111e28af7dcc1cb9d58e64d02b4b03b5ba891eba5dadc10"
+    },
+    "incomes": {
+      "rows": 2,
+      "sha256": "171feb243c9bd1bd49519ae18e4b6e7a66b845374dae6e1aa00df14af6aec944"
+    },
+    "inquiries": {
+      "rows": 2,
+      "sha256": "c5cec342c7148d52edc8925c12327cbd65d857fe4dc16d9cc44a910c76aebec7"
+    },
+    "instructors": {
+      "rows": 4,
+      "sha256": "a0c69eb7820194c78f1e23b2d0438a345ad06fb3c1757a816e40fa7426a29073"
+    },
+    "inventory": {
+      "rows": 1,
+      "sha256": "6d7e62084b5f9dafd5c538f392687eb1660ecda3f8b8628bb0bf762ab1810e1e"
+    },
+    "license_tests": {
+      "rows": 0,
+      "sha256": "8f46838aac713f5caa076b7460dfed4d508cdf2faca97a749f4c9f5b5c6c15ac"
+    },
+    "mero_archive": {
+      "rows": 21277,
+      "sha256": "e51767d3f74e196826219846cc966f8eb99ce042e138f55eeb7546a2ed77d6da"
+    },
+    "notifications": {
+      "rows": 600,
+      "sha256": "f518dfe643543cd411c0052a6037532c65a7b18ad4c8fa1403b9fbfe21e45878"
+    },
+    "payments": {
+      "rows": 1637,
+      "sha256": "1b4073280be123361bd96ee9a7f07e8004b98249a4a7ba2b2e8d0fb681ff4df6"
+    },
+    "receipts": {
+      "rows": 1637,
+      "sha256": "5442593ed82c241077cfbf4399248465b659d664e152e72ee1af17927161e862"
+    },
+    "scheduling": {
+      "rows": 0,
+      "sha256": "6f1b3d71675f71997808fb7732e6c8620c6c9a87715c09e2b2242cc1e9753002"
+    },
+    "services": {
+      "rows": 3,
+      "sha256": "dac3a6860a1bcebbcfaee54e68857e5d35cecaabfd67e4703b4f123c81e3ecae"
+    },
+    "settings": {
+      "rows": 29,
+      "sha256": "9ca02fe2535270a8ab528208d600c6729ee732d01429065591ccc11d489d49df"
+    },
+    "staff_attendance": {
+      "rows": 0,
+      "sha256": "89e7b10f856517f43620fc5692ec9a27c9e735aaa47f93a4a0918a621848bb4b"
+    },
+    "storage_accounts": {
+      "rows": 0,
+      "sha256": "8dd0c9faa52a99216870667296414fbb35fdc777f489e259cc83bd74619ab776"
+    },
+    "student_courses": {
+      "rows": 1382,
+      "sha256": "d1386e81c1dab7ec6fd2554a52580c900c83a786aa767b327aeade57bf8415e9"
+    },
+    "students": {
+      "rows": 1389,
+      "sha256": "b5469b220a127e33cef48657a7ca8033272bca92cdacc5a64672bc24c9b8d29c"
+    },
+    "sync_outbox": {
+      "rows": 25412,
+      "sha256": "84c599ce0330a30f3fa163f6714e02627cdd488761fae301633056f9a3dd4404"
+    },
+    "users": {
+      "rows": 3,
+      "sha256": "c22ca39634f0d580f7fb76d69455bfc84445dbf1b74f936964eca6fd8ed2885e"
+    },
+    "vehicles": {
+      "rows": 0,
+      "sha256": "65a9c6adb5606d8f9b6bdd4846175a3bf95563073ba7c8a79b61274b3f3bcf78"
+    }
+  },
+  "logical_all_table_sha256": "56860dd5bdf209e9b74db44286a79e06a34979a03bac4079842f90957a86c31b",
+  "hash_algorithm": "sorted table names; per-table SHA-256(table NUL, column names NUL-separated, each rowid-ordered row as compact JSON + LF); aggregate SHA-256(table NUL, per-table hex digest + LF)"
+}

@@ -1,0 +1,17 @@
+ls -ld "C:/Users/acer/AppData/Local/Temp/opencode/cf-puppeteer-profile" "D:/NamasteBuddhaERP/ops/puppeteer_deploy/node_modules/puppeteer-core" 2>/dev/null || true; ls "D:/NamasteBuddhaERP/ops/puppeteer_deploy"
+
+---
+
+"D:/NamasteBuddhaERP/apk/devtools/python/python.exe" -c "import json; from pathlib import Path; p=Path('C:/Users/acer/.qoder/projects/C--Users-acer-Documents-Qoder-2026-11-17-7ac6d7ba/7ac6d7ba-ce19-4007-b432-098a3b5933ae.jsonl'); found=[]
+for line in p.open(encoding='utf-8',errors='ignore'):
+ try:o=json.loads(line)
+ except Exception:continue
+ def walk(v):
+  if isinstance(v,dict):
+   c=v.get('command')
+   if isinstance(c,str) and 'cf-puppeteer-profile' in c:found.append(c)
+   for z in v.values():walk(z)
+  elif isinstance(v,list):
+   for z in v:walk(z)
+ walk(o)
+out=Path('D:/NamasteBuddhaERP/ops/published/recovered_cf_profile_commands.txt'); out.write_text('\n\n---\n\n'.join(dict.fromkeys(found)),encoding='utf-8'); print('FOUND',len(set(found)),'WROTE',out)"

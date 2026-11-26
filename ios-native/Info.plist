@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDisplayName</key><string>Namaste Buddha</string>
+    <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
+    <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>13.37</string>
+    <key>CFBundleVersion</key><string>50</string>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleTypeRole</key><string>Editor</string>
+            <key>CFBundleURLName</key><string>com.namastebuddha.ios.receipt</string>
+            <key>CFBundleURLSchemes</key><array><string>namastebuddha</string></array>
+        </dict>
+    </array>
+    <key>BGTaskSchedulerPermittedIdentifiers</key>
+    <array><string>com.namastebuddha.ios.replay</string></array>
+    <key>NSCameraUsageDescription</key><string>Scan Namaste Buddha receipt QR codes. Camera images are processed on this device and are not uploaded.</string>
+    <key>NSPhotoLibraryUsageDescription</key><string>Choose a student photo for an admission. The selected photo is included only when you save the admission.</string>
+    <key>NSLocalNetworkUsageDescription</key><string>Discover a Namaste Buddha ERP server on your local network. A private HTTP server requires your explicit confirmation.</string>
+    <key>UILaunchScreen</key><dict/>
+    <key>UISupportedInterfaceOrientations</key>
+    <array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+    <key>UISupportedInterfaceOrientations~ipad</key>
+    <array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+    <key>LSRequiresIPhoneOS</key><true/>
+    <key>MinimumOSVersion</key><string>16.0</string>
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <!-- The native origin gate permits public HTTPS only. This ATS setting is needed
+             for dynamically discovered private IPv4 HTTP origins after explicit trust;
+             every request still passes OriginPolicy and no TLS challenge is bypassed. -->
+        <key>NSAllowsArbitraryLoads</key><true/>
+        <key>NSAllowsLocalNetworking</key><true/>
+    </dict>
+</dict>
+</plist>

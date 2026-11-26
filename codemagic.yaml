@@ -1,0 +1,119 @@
+# Real native SwiftUI iOS app (ios-native/NamasteBuddha.xcodeproj), signed on Codemagic macOS.
+# Requires the "NAMASTE_ASC" App Store Connect API key integration plus a distribution
+# certificate/profile for com.namastebuddha.ios in Codemagic Code Signing identities.
+workflows:
+  namaste-ios-signed:
+    name: Namaste Buddha iOS - native signed IPA
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: NAMASTE_ASC
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.namastebuddha.ios
+      vars:
+        IOS_PROJECT: ios-native/NamasteBuddha.xcodeproj
+        IOS_SCHEME: NamasteBuddha
+        IOS_BUNDLE_ID: com.namastebuddha.ios
+        ARCHIVE_PATH: build/NamasteBuddha.xcarchive
+        EXPORT_PATH: build/export
+        LOG_DIR: build/logs
+      xcode: latest
+    scripts:
+      - name: Verify native project and read release metadata from Info.plist
+        script: |
+          set -euo pipefail
+          test -f "$CM_BUILD_DIR/$IOS_PROJECT/project.pbxproj"
+          test -f "$CM_BUILD_DIR/ios-native/Info.plist"
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import plistlib
+
+          info_path = pathlib.Path(os.environ['CM_BUILD_DIR']) / 'ios-native' / 'Info.plist'
+          with info_path.open('rb') as handle:
+              info = plistlib.load(handle)
+          version = str(info['CFBundleShortVersionString'])
+          build = str(info['CFBundleVersion'])
+          if version != '13.37' or build != '50':
+              raise SystemExit(
+                  f'Unexpected native version/build in {info_path}: {version}/{build}; expected 13.37/50'
+              )
+          with pathlib.Path(os.environ['CM_ENV']).open('a', encoding='utf-8') as output:
+              output.write(f'IOS_VERSION={version}\nIOS_BUILD={build}\n')
+          print(f'Native release: {version} ({build}); plist id: {info["CFBundleIdentifier"]}')
+          PY
+      - name: Configure Apple code signing for the native Xcode project
+        script: |
+          set -euo pipefail
+          # Missing certificate/profile must fail the build; never warn and continue.
+          xcode-project use-profiles \
+            --project "$CM_BUILD_DIR/$IOS_PROJECT" \
+            --archive-method app-store
+          test -s "$HOME/export_options.plist"
+      - name: Archive the native SwiftUI app
+        script: |
+          set -euo pipefail
+          mkdir -p "$CM_BUILD_DIR/$LOG_DIR"
+          xcodebuild \
+            -project "$CM_BUILD_DIR/$IOS_PROJECT" \
+            -scheme "$IOS_SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$CM_BUILD_DIR/$ARCHIVE_PATH" \
+            -allowProvisioningUpdates \
+            MARKETING_VERSION="$IOS_VERSION" \
+            CURRENT_PROJECT_VERSION="$IOS_BUILD" \
+            PRODUCT_BUNDLE_IDENTIFIER="$IOS_BUNDLE_ID" \
+            archive 2>&1 | tee "$CM_BUILD_DIR/$LOG_DIR/xcodebuild-archive.log"
+      - name: Verify the archive metadata before export
+        script: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import plistlib
+
+          root = pathlib.Path(os.environ['CM_BUILD_DIR'])
+          app = root / os.environ['ARCHIVE_PATH'] / 'Products' / 'Applications' / 'NamasteBuddha.app'
+          info_path = app / 'Info.plist'
+          if not info_path.is_file():
+              raise SystemExit(f'Missing archive app Info.plist: {info_path}')
+          with info_path.open('rb') as handle:
+              info = plistlib.load(handle)
+          expected = {
+              'CFBundleIdentifier': os.environ['IOS_BUNDLE_ID'],
+              'CFBundleShortVersionString': os.environ['IOS_VERSION'],
+              'CFBundleVersion': os.environ['IOS_BUILD'],
+          }
+          for key, wanted in expected.items():
+              actual = info.get(key)
+              if actual != wanted:
+                  raise SystemExit(f'Archive {key} is {actual!r}, expected {wanted!r}')
+          print(f'Verified archive metadata: {expected}')
+          PY
+      - name: Export the signed IPA
+        script: |
+          set -euo pipefail
+          mkdir -p "$CM_BUILD_DIR/$EXPORT_PATH"
+          xcodebuild -exportArchive \
+            -archivePath "$CM_BUILD_DIR/$ARCHIVE_PATH" \
+            -exportOptionsPlist "$HOME/export_options.plist" \
+            -exportPath "$CM_BUILD_DIR/$EXPORT_PATH" \
+            -allowProvisioningUpdates 2>&1 | tee "$CM_BUILD_DIR/$LOG_DIR/xcodebuild-export.log"
+          test -n "$(find "$CM_BUILD_DIR/$EXPORT_PATH" -maxdepth 1 -name '*.ipa' -print -quit)"
+      - name: Publish IPA metadata and checksum
+        script: |
+          set -euo pipefail
+          IPA="$(find "$CM_BUILD_DIR/$EXPORT_PATH" -maxdepth 1 -name '*.ipa' -print -quit)"
+          test -n "$IPA"
+          shasum -a 256 "$IPA"
+          echo "Signed native IPA: $IPA"
+          echo "Version=$IOS_VERSION build=$IOS_BUILD bundle=$IOS_BUNDLE_ID"
+    artifacts:
+      - build/export/*.ipa
+      - build/logs/*.log
+      - build/NamasteBuddha.xcarchive/Products/Applications/NamasteBuddha.app
+      - build/NamasteBuddha.xcarchive/dSYMs/**/*.dSYM

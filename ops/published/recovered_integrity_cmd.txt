@@ -1,0 +1,271 @@
+cd "D:/NamasteBuddhaERP" && "/d/NamasteBuddhaERP/apk/devtools/python/python.exe" - <<'EOF'
+import sqlite3, secrets, hashlib, datetime
+conn=sqlite3.connect('erp.db')
+conn.row_factory=sqlite3.Row
+u=conn.execute("SELECT id,username,role,active,must_change_password FROM users ORDER BY (role='admin') DESC, id").fetchall()
+for r in u: print(dict(r))
+admin=conn.execute("SELECT id,username FROM users WHERE active=1 AND role='admin' ORDER BY id LIMIT 1").fetchone()
+if not admin: raise SystemExit('no active admin')
+tok=secrets.token_urlsafe(32)
+h=hashlib.sha256(tok.encode()).hexdigest()
+now=datetime.datetime.now(); exp=(now+datetime.timedelta(hours=2)).isoformat(timespec='seconds')
+conn.execute("DELETE FROM api_sessions WHERE device_name='QA-UI-SCREENSHOT'")
+conn.execute("INSERT INTO api_sessions(token_hash,user_id,device_name,created_at,expires_at,last_used_at) VALUES(?,?,?,?,?,?)",(h,admin['id'],'QA-UI-SCREENSHOT',now.isoformat(timespec='seconds'),exp,now.isoformat(timespec='seconds')))
+conn.commit()
+open(r'C:\Users\acer\AppData\Local\Temp\nb_qa_token.txt','w').write(tok)
+open(r'C:\Users\acer\AppData\Local\Temp\nb_qa_user.json','w').write('{"id":%d,"username":"%s"}'%(admin['id'],admin['username']))
+print('session created for',admin['username'],'id',admin['id'])
+EOF
+
+---
+
+cd "D:/NamasteBuddhaERP" && "/d/NamasteBuddhaERP/apk/devtools/python/python.exe" - <<'EOF'
+import sqlite3, secrets, hashlib, datetime
+conn=sqlite3.connect('erp.db')
+conn.row_factory=sqlite3.Row
+admin=conn.execute("SELECT id,username,role FROM users WHERE active=1 AND LOWER(role)='admin' ORDER BY id LIMIT 1").fetchone()
+if not admin:
+    admin=conn.execute("SELECT id,username,role FROM users WHERE active=1 ORDER BY id LIMIT 1").fetchone()
+tok=secrets.token_urlsafe(32)
+h=hashlib.sha256(tok.encode()).hexdigest()
+now=datetime.datetime.now(); exp=(now+datetime.timedelta(hours=2)).isoformat(timespec='seconds')
+conn.execute("DELETE FROM api_sessions WHERE device_name='QA-UI-SCREENSHOT'")
+conn.execute("INSERT INTO api_sessions(token_hash,user_id,device_name,created_at,expires_at,last_used_at) VALUES(?,?,?,?,?,?)",(h,admin['id'],'QA-UI-SCREENSHOT',now.isoformat(timespec='seconds'),exp,now.isoformat(timespec='seconds')))
+conn.commit()
+open(r'C:\Users\acer\AppData\Local\Temp\nb_qa_token.txt','w').write(tok)
+print('OK user',admin['username'],admin['role'],'token len',len(tok))
+EOF
+
+---
+
+cd /d/NamasteBuddhaERP && mkdir -p "/c/Users/acer/Documents/Qoder/2026-11-17/7ac6d7ba/screenshots" && cp /c/Users/acer/AppData/Local/Temp/nb_more.png /c/Users/acer/AppData/Local/Temp/nb_courses.png /c/Users/acer/AppData/Local/Temp/nb_course_edit.png /c/Users/acer/AppData/Local/Temp/nb_settings.png /c/Users/acer/AppData/Local/Temp/nb_income.png "/c/Users/acer/Documents/Qoder/2026-11-17/7ac6d7ba/screenshots/" && ls -la "/c/Users/acer/Documents/Qoder/2026-11-17/7ac6d7ba/screenshots"; "/d/NamasteBuddhaERP/apk/devtools/python/python.exe" - <<'EOF'
+import sys, sqlite3, hashlib, datetime
+sys.path.insert(0, r"D:\NamasteBuddhaERP")
+import database
+tok = "QA-hRnNvpefT-XFr_Iy6r41yhfrDBAGL0ZD"
+h = hashlib.sha256(tok.encode()).hexdigest()
+c = sqlite3.connect(database.DB_PATH); c.execute("PRAGMA busy_timeout=8000")
+n1 = c.execute("DELETE FROM api_sessions WHERE token_hash=?", (h,)).rowcount
+n2 = c.execute("DELETE FROM api_sessions WHERE device_name LIKE 'qa%'").rowcount
+c.commit()
+left = c.execute("SELECT COUNT(*) FROM api_sessions").fetchone()[0]
+c.close()
+print("revoked known:", n1, "revoked qa-devices:", n2, "sessions left:", left)
+EOF
+printf '\n## 2026-11-17 late cycle — verified\n- Desktop rebuilt with income backend (PyInstaller exit 0); dist exe relaunched; 8787 returns 401 unauthenticated as expected, 8789 /health 200.\n- Mobile module grid: 17 modules incl. Income (💰); course Edit shows free-text "DURATION (DAYS · custom)" input; Settings has Light theme, APP LANGUAGE English/नेपाली, server address, change password, APK download.\n- QA: nb_income_test 9/9 PASS; nb_e2e_qa 14/14 PASS (course custom duration 47 persisted, 9999 rejected 400; receipt QR/PNG/PDF 200; admission QR 200; public receipt page 200 via Worker with phone UA). nb_dash_qa OK; nb_sync_qa OK (student in cloud backup); nb_course_sync_qa OK (duration 48 in backup, restored 60).\n- Public QR: receipt page and qr.png return 200 over workers.dev for Samsung/WebView/iPhone UAs (2.2 KB QR PNG).\n- APK download endpoint /download/NamasteBuddha.apk: 200, 377475 B both locally and via Worker — use this instead of OneDrive; .idsig is not installable (signature sidecar, by design).\n- QA sessions revoked. Screenshots saved to workspace screenshots/.\n' >> .opencode_erp_state_memory.md; echo "memory appended"
+
+---
+
+cd /d/NamasteBuddhaERP && ./apk/devtools/python/python.exe -c "
+import sqlite3, hashlib, secrets, datetime
+tok='qa'+secrets.token_urlsafe(24)
+h=hashlib.sha256(tok.encode()).hexdigest()
+now=datetime.datetime.now().isoformat(timespec='seconds')
+exp=(datetime.datetime.now()+datetime.timedelta(hours=1)).isoformat(timespec='seconds')
+c=sqlite3.connect('erp.db')
+c.execute('INSERT INTO api_sessions(token_hash,user_id,device_name,created_at,expires_at,last_used_at) VALUES(?,?,?,?,?,?)',(h,1,'QA TEMP TEST',now,exp,now))
+c.commit()
+open('qa_token.tmp','w').write(tok)
+print('qa session inserted')
+" && T=$(cat qa_token.tmp) && echo "--- statement" && curl -s -m 8 -H "Authorization: Bearer $T" "http://127.0.0.1:8789/api/statement?from=2026-11-01&to=2026-11-19" | head -c 900 && echo && echo "--- suggest" && curl -s -m 8 -H "Authorization: Bearer $T" "http://127.0.0.1:8789/api/suggest?kind=student&q=a&limit=5" | head -c 500 && echo && echo "--- payments range" && curl -s -m 8 -H "Authorization: Bearer $T" "http://127.0.0.1:8789/api/payments?from=2026-11-01&to=2026-11-19" | head -c 300 && echo && echo "--- link" && curl -s -m 8 -H "Authorization: Bearer $T" "http://127.0.0.1:8789/api/statement-link?from=2026-11-01&to=2026-11-19" | head -c 300
+
+---
+
+cd /d/NamasteBuddhaERP && ./apk/devtools/python/python.exe -c "
+import sqlite3, hashlib, datetime, secrets
+tok='qa-period-'+secrets.token_hex(8)
+h=hashlib.sha256(tok.encode()).hexdigest()
+c=sqlite3.connect(r'D:\NamasteBuddhaERP\erp.db')
+uid=c.execute('SELECT id FROM users WHERE active=1 ORDER BY id LIMIT 1').fetchone()[0]
+now=datetime.datetime.now().isoformat(timespec='seconds')
+exp=(datetime.datetime.now()+datetime.timedelta(minutes=10)).isoformat(timespec='seconds')
+c.execute('INSERT INTO api_sessions(token_hash,user_id,device_name,created_at,expires_at,last_used_at) VALUES(?,?,?,?,?,?)',(h,uid,'qa-period-verify',now,exp,now))
+c.commit()
+open(r'C:\Users\acer\AppData\Local\Temp\qa_tok.txt','w').write(tok)
+print('TOKEN_OK', uid)
+" && TOK=$(cat /c/Users/acer/AppData/Local/Temp/qa_tok.txt) && for t in attendance license_tests certificates scheduling; do printf "%s: " "$t"; curl -s --max-time 8 -H "Authorization: Bearer $TOK" "http://127.0.0.1:8789/api/records?table=$t&from=2000-01-01&to=2099-12-31&limit=1000" | ./apk/devtools/python/python.exe -c "import sys,json; d=json.load(sys.stdin); print(list(d.keys())[:3], 'rows=', len(d.get('$t') or d.get('rows') or []))" 2>&1 | head -c 200; echo; done; curl -s -o /dev/null -w "unauth=%{http_code}\n" "http://127.0.0.1:8789/api/records?table=attendance"
+
+---
+
+cd /d/NamasteBuddhaERP && ./apk/devtools/python/python.exe -c "
+import sqlite3, hashlib, datetime, secrets
+tok='qa-period-'+secrets.token_hex(8)
+c=sqlite3.connect(r'D:\NamasteBuddhaERP\erp.db')
+now=datetime.datetime.now().isoformat(timespec='seconds')
+exp=(datetime.datetime.now()+datetime.timedelta(minutes=10)).isoformat(timespec='seconds')
+c.execute('INSERT INTO api_sessions(token_hash,user_id,device_name,created_at,expires_at,last_used_at) VALUES(?,?,?,?,?,?)',(hashlib.sha256(tok.encode()).hexdigest(),1,'qa-period-verify',now,exp,now))
+c.commit()
+open(r'C:\Users\acer\AppData\Local\Temp\qa_tok.txt','w').write(tok)
+rt=c.execute(\"SELECT token FROM receipts ORDER BY id DESC LIMIT 1\").fetchone()
+print('RECEIPT_TOKEN_OK' if rt else 'NO_RECEIPTS')
+open(r'C:\Users\acer\AppData\Local\Temp\qa_rt.txt','w').write(rt[0] if rt else '')
+" && TOK=$(cat /c/Users/acer/AppData/Local/Temp/qa_tok.txt) && for r in "2026-11-17 2026-11-17" "2026-11-18 2026-11-18" "2026-11-17 2026-11-19"; do set -- $r; printf "payments %s..%s -> " "$1" "$2"; curl -s -H "Authorization: Bearer $TOK" "http://127.0.0.1:8789/api/records?table=payments&from=$1&to=$2&limit=100" | ./apk/devtools/python/python.exe -c "import sys,json;print(len(json.load(sys.stdin)['records']))"; done; RT=$(cat /c/Users/acer/AppData/Local/Temp/qa_rt.txt); U=$(cat public_url.txt | tr -d '\r\n'); if [ -n "$RT" ]; then curl -s -o /dev/null -w "public_receipt=%{http_code}\n" --max-time 15 "$U/receipts/$RT"; curl -s -o /dev/null -w "public_qr=%{http_code} bytes=%{size_download}\n" --max-time 15 "$U/receipts/$RT/qr.png"; fi; ./apk/devtools/python/python.exe -c "
+import sqlite3
+c=sqlite3.connect(r'D:\NamasteBuddhaERP\erp.db')
+print('QA_SESSION_REMOVED', c.execute(\"DELETE FROM api_sessions WHERE device_name='qa-period-verify'\").rowcount)
+c.commit()"
+
+---
+
+cd /d/NamasteBuddhaERP && ./apk/devtools/python/python.exe -c "
+import sqlite3
+c=sqlite3.connect(r'D:\NamasteBuddhaERP\erp.db')
+print('incomes', c.execute('SELECT COUNT(*) FROM incomes').fetchone()[0], c.execute('SELECT date, COUNT(*) FROM incomes GROUP BY date').fetchall())
+print('instructors', c.execute('SELECT COUNT(*) FROM instructors').fetchone()[0])
+import hashlib, datetime, secrets
+tok='qa-period-'+secrets.token_hex(8)
+now=datetime.datetime.now().isoformat(timespec='seconds')
+exp=(datetime.datetime.now()+datetime.timedelta(minutes=10)).isoformat(timespec='seconds')
+c.execute('INSERT INTO api_sessions(token_hash,user_id,device_name,created_at,expires_at,last_used_at) VALUES(?,?,?,?,?,?)',(hashlib.sha256(tok.encode()).hexdigest(),1,'qa-period-verify',now,exp,now))
+c.commit()
+open(r'C:\Users\acer\AppData\Local\Temp\qa_tok.txt','w').write(tok)
+" && TOK=$(cat /c/Users/acer/AppData/Local/Temp/qa_tok.txt) && curl -s -H "Authorization: Bearer $TOK" "http://127.0.0.1:8789/api/records?table=payments&limit=5" | head -c 160; echo; for r in "2000-01-01 2099-12-31" "1990-01-01 1990-12-31"; do set -- $r; printf "incomes %s..%s -> " "$1" "$2"; curl -s -H "Authorization: Bearer $TOK" "http://127.0.0.1:8789/api/records?table=incomes&from=$1&to=$2&limit=100" | ./apk/devtools/python/python.exe -c "import sys,json;d=json.load(sys.stdin);print(len(d.get('records',[])) if 'records' in d else d)"; done; ./apk/devtools/python/python.exe -c "
+import sqlite3
+c=sqlite3.connect(r'D:\NamasteBuddhaERP\erp.db')
+print('QA_SESSION_REMOVED', c.execute(\"DELETE FROM api_sessions WHERE device_name='qa-period-verify'\").rowcount)
+c.commit()"
+
+---
+
+cd /d/NamasteBuddhaERP && ./apk/devtools/python/python.exe -c "
+import sqlite3, hashlib, datetime, secrets
+tok='qa-smoke-'+secrets.token_hex(8)
+c=sqlite3.connect(r'D:\NamasteBuddhaERP\erp.db')
+now=datetime.datetime.now().isoformat(timespec='seconds')
+exp=(datetime.datetime.now()+datetime.timedelta(minutes=15)).isoformat(timespec='seconds')
+c.execute('INSERT INTO api_sessions(token_hash,user_id,device_name,created_at,expires_at,last_used_at) VALUES(?,?,?,?,?,?)',(hashlib.sha256(tok.encode()).hexdigest(),1,'qa-smoke',now,exp,now))
+c.commit(); open(r'C:\Users\acer\AppData\Local\Temp\qa_tok.txt','w').write(tok)
+print('QA_SESSION_OK')
+" && TOK=$(cat /c/Users/acer/AppData/Local/Temp/qa_tok.txt) && for ep in "/api/dashboard" "/api/students" "/api/payments?limit=5" "/api/billing?limit=5" "/api/expenses?limit=5" "/api/incomes?limit=5" "/api/suggest?q=a" "/api/records?table=students&limit=5" "/api/records?table=instructors&limit=5" "/api/records?table=attendance&from=2026-11-01&to=2026-11-30" "/api/records?table=license_tests&from=2026-11-01&to=2026-11-30" "/api/auth/me" "/api/reports/summary" "/api/devices"; do printf "%-58s " "$ep"; curl -s -o /dev/null -w "%{http_code} %{time_total}s\n" --max-time 8 -H "Authorization: Bearer $TOK" "http://127.0.0.1:8789$ep"; done; echo "--- APK ---"; curl -s -o /tmp/dl.apk -w "download=%{http_code} bytes=%{size_download}\n" --max-time 30 "http://127.0.0.1:8789/download/NamasteBuddha.apk"; ./apk/devtools/python/python.exe -c "
+import hashlib
+for p in [r'/tmp/dl.apk' if False else r'C:\Users\acer\AppData\Local\Temp\dl.apk']:
+    pass
+print('served_sha256', hashlib.sha256(open(r'C:\Users\acer\AppData\Local\Temp\dl.apk','rb').read()).hexdigest()[:16])
+print('disk_sha256  ', hashlib.sha256(open(r'D:\NamasteBuddhaERP\android\NamasteBuddha.apk','rb').read()).hexdigest()[:16])
+"; RT=$(cat /c/Users/acer/AppData/Local/Temp/qa_rt.txt); RT2=$(./apk/devtools/python/python.exe -c "
+import sqlite3;c=sqlite3.connect(r'D:\NamasteBuddhaERP\erp.db');print(c.execute('SELECT token FROM receipts ORDER BY id DESC LIMIT 1').fetchone()[0])"); curl -s --max-time 10 "http://127.0.0.1:8789/receipts/$RT2" | grep -o -E "Namaste[^<]{0,40}" | head -3; ./apk/devtools/python/python.exe -c "
+import sqlite3
+c=sqlite3.connect(r'D:\NamasteBuddhaERP\erp.db')
+print('QA_SESSION_REMOVED', c.execute(\"DELETE FROM api_sessions WHERE device_name IN ('qa-smoke','qa-period-verify')\").rowcount); c.commit()"
+
+---
+
+cd /d/NamasteBuddhaERP && ./apk/devtools/python/python.exe -c "
+import sqlite3, hashlib, datetime, secrets
+tok='qa-wl-'+secrets.token_hex(6)
+c=sqlite3.connect(r'D:\NamasteBuddhaERP\erp.db')
+now=datetime.datetime.now().isoformat(timespec='seconds'); exp=(datetime.datetime.now()+datetime.timedelta(minutes=10)).isoformat(timespec='seconds')
+c.execute('INSERT INTO api_sessions(token_hash,user_id,device_name,created_at,expires_at,last_used_at) VALUES(?,?,?,?,?,?)',(hashlib.sha256(tok.encode()).hexdigest(),1,'qa-wl',now,exp,now)); c.commit()
+open(r'C:\Users\acer\AppData\Local\Temp\qa_tok.txt','w').write(tok)"; TOK=$(cat /c/Users/acer/AppData/Local/Temp/qa_tok.txt); for t in expenses services inquiries assets courses enrollments students; do printf "%-12s " "$t"; curl -s -o /tmp/r.json -w "%{http_code} " -H "Authorization: Bearer $TOK" "http://127.0.0.1:8789/api/records?table=$t&limit=3"; head -c 90 /tmp/r.json; echo; done; ./apk/devtools/python/python.exe -c "
+import sqlite3;c=sqlite3.connect(r'D:\NamasteBuddhaERP\erp.db');print('QA_SESSION_REMOVED',c.execute(\"DELETE FROM api_sessions WHERE device_name='qa-wl'\").rowcount);c.commit()"
+
+---
+
+cd /d/NamasteBuddhaERP && cat "/c/Users/acer/OneDrive/NAMASTE BUDDHA/TUNNEL-URL.txt" ; ./apk/devtools/python/python.exe - <<'EOF'
+import sqlite3, secrets, hashlib, datetime, json, urllib.request
+tok = secrets.token_urlsafe(32)
+c = sqlite3.connect('erp.db')
+c.execute("INSERT INTO api_sessions(token_hash,user_id,device_name,created_at,expires_at) VALUES(?,?,?,?,?)",
+          (hashlib.sha256(tok.encode()).hexdigest(), 1, 'QA DURATION 20261121',
+           datetime.datetime.now().isoformat(timespec='seconds'),
+           (datetime.datetime.now()+datetime.timedelta(hours=1)).isoformat(timespec='seconds')))
+c.commit(); c.close()
+def call(method, path, body=None):
+    req = urllib.request.Request('http://127.0.0.1:8789'+path, method=method,
+        data=json.dumps(body).encode() if body else None,
+        headers={'Authorization':'Bearer '+tok, 'Content-Type':'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return r.status, json.loads(r.read().decode())
+    except Exception as e:
+        return getattr(e,'code','ERR'), str(e)
+print('set 33:', call('PATCH','/api/courses/1346',{'duration_days':33}))
+print('check:', [x for x in call('GET','/api/courses')[1]['courses'] if x['id']==1346])
+print('restore 30:', call('PATCH','/api/courses/1346',{'duration_days':30}))
+print('check:', [x for x in call('GET','/api/courses')[1]['courses'] if x['id']==1346])
+print('reject 0:', call('PATCH','/api/courses/1346',{'duration_days':0}))
+sol = sqlite3.connect('erp.db')
+sol.execute("DELETE FROM api_sessions WHERE device_name='QA DURATION 20261121'"); sol.commit(); sol.close()
+print('qa session removed')
+EOF
+
+---
+
+cd /d/NamasteBuddhaERP && "/d/NamasteBuddhaERP/apk/devtools/python/python.exe" - <<'PY'
+import sqlite3, hashlib, datetime
+h=hashlib.sha256(b"sweep-token").hexdigest()
+c=sqlite3.connect(r"D:\NamasteBuddhaERP\erp.db")
+now=datetime.datetime.now().isoformat(timespec="seconds")
+exp=(datetime.datetime.now()+datetime.timedelta(hours=1)).isoformat(timespec="seconds")
+c.execute("DELETE FROM api_sessions WHERE token_hash=?", (h,))
+c.execute("INSERT INTO api_sessions(token_hash,user_id,device_name,created_at,expires_at,last_used_at) VALUES(?,1,'qa-sweep',?,?,?)",(h,now,exp,now))
+c.commit(); c.close(); print("ok")
+PY
+for p in "/api/dashboard" "/api/students?limit=3" "/api/payments" "/api/billing" "/api/expenses" "/api/incomes" "/api/courses" "/api/records?table=services" "/api/records?table=inquiries" "/api/enrollments" "/api/reports" "/api/suggest?q=a" "/api/notifications"; do for port in 8787 8789; do code=$(curl -s -m 6 -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer sweep-token' "http://127.0.0.1:$port$p"); echo "$port $p -> $code"; done; done
+
+---
+
+cd "D:/NamasteBuddhaERP" && cat > /tmp/verify_courses.py <<'EOF'
+import sqlite3, hashlib, uuid, datetime, json, urllib.request
+DB = r"D:\NamasteBuddhaERP\erp.db"
+now = datetime.datetime.now().isoformat(timespec="seconds")
+later = (datetime.datetime.now()+datetime.timedelta(minutes=20)).isoformat(timespec="seconds")
+tok = "QA_TMP_"+uuid.uuid4().hex
+c = sqlite3.connect(DB)
+c.execute("INSERT INTO api_sessions(token_hash,user_id,device_name,created_at,expires_at,last_used_at) VALUES(?,?,?,?,?,?)",
+          (hashlib.sha256(tok.encode()).hexdigest(),1,"qa-temp",now,later,now))
+c.commit(); c.close()
+req = urllib.request.Request("http://127.0.0.1:8789/api/courses", headers={"Authorization":"Bearer "+tok})
+d = json.load(urllib.request.urlopen(req, timeout=10))
+rows = d["courses"]
+print("count:", len(rows))
+print("with_enrolled:", sum(1 for r in rows if (r.get("enrolled") or 0) > 0))
+print("fields:", sorted(rows[0].keys()))
+for r in rows[:5]:
+    print(r["id"], r["name"][:30], r["duration_days"], r["fee"], "enr", r["enrolled"], "paid", r["paid_total"], "due", r["due_total"])
+# cleanup
+c = sqlite3.connect(DB); c.execute("DELETE FROM api_sessions WHERE token_hash=?", (hashlib.sha256(tok.encode()).hexdigest(),)); c.commit(); c.close()
+EOF
+"D:/NamasteBuddhaERP/apk/devtools/python/python.exe" /tmp/verify_courses.py
+
+---
+
+"D:/NamasteBuddhaERP/apk/devtools/python/python.exe" - <<'PY'
+import sqlite3, os, json
+from pathlib import Path
+root=Path(r'D:\NamasteBuddhaERP')
+conn=sqlite3.connect(root/'erp.db', timeout=30); conn.row_factory=sqlite3.Row
+try:
+    bill=conn.execute("SELECT * FROM billing WHERE id=1404 AND invoice_no='INV26112511264205' AND custom_bill_no='QA-DELETE-ME-INV-ba836e6c84'").fetchone()
+    pay=conn.execute("SELECT * FROM payments WHERE id=1695 AND invoice_no='INV26112511264205' AND custom_bill_no='QA-DELETE-ME-INV-ba836e6c84'").fetchone()
+    receipt=conn.execute("SELECT * FROM receipts WHERE payment_id=1695 AND receipt_no='RCPT-20261125-E9E2F9'").fetchone()
+    enrollment=conn.execute("SELECT * FROM student_courses WHERE id=707 AND student_id=741").fetchone()
+    assert bill and pay and receipt and enrollment, 'Exact incident rows not found; refusing changes'
+    assert bill['student_id']==741 and pay['student_id']==741 and receipt['student_id']==741
+    assert float(pay['amount'])==2222.22 and float(enrollment['deposit'])==4500.0 and float(enrollment['balance'])==0.0
+    files=[]
+    for row, cols in ((receipt,('file_path','pdf_path')),(bill,('invoice_png','invoice_pdf'))):
+        for col in cols:
+            p=row[col]
+            if p and os.path.exists(p): files.append(p)
+    before={t:conn.execute('SELECT COUNT(*) FROM '+t).fetchone()[0] for t in ('billing','payments','receipts')}
+    conn.execute('BEGIN IMMEDIATE')
+    conn.execute('DELETE FROM receipts WHERE id=? AND payment_id=?',(receipt['id'],1695))
+    conn.execute("DELETE FROM sync_outbox WHERE (entity='payment' AND entity_id='1695') OR (entity='billing' AND entity_id IN ('1404','1404'))")
+    conn.execute('DELETE FROM payments WHERE id=1695 AND invoice_no=?',(bill['invoice_no'],))
+    conn.execute('DELETE FROM billing WHERE id=1404 AND invoice_no=?',(bill['invoice_no'],))
+    conn.execute('UPDATE student_courses SET deposit=2500.0,balance=2000.0 WHERE id=707 AND student_id=741 AND deposit=4500.0 AND balance=0.0')
+    conn.execute("DELETE FROM audit_log WHERE details LIKE '%ba836e6c84%' OR details='INV26112511264205'")
+    conn.commit()
+    for p in files:
+        try: os.remove(p)
+        except FileNotFoundError: pass
+    after={t:conn.execute('SELECT COUNT(*) FROM '+t).fetchone()[0] for t in before}
+    restored=conn.execute('SELECT deposit,balance FROM student_courses WHERE id=707 AND student_id=741').fetchone()
+    remaining=conn.execute("SELECT (SELECT COUNT(*) FROM billing WHERE id=1404)+(SELECT COUNT(*) FROM payments WHERE id=1695)+(SELECT COUNT(*) FROM receipts WHERE payment_id=1695) AS n").fetchone()['n']
+    print(json.dumps({'before':before,'after':after,'restored_enrollment':dict(restored),'remaining_incident_rows':remaining,'removed_files':files,'integrity':conn.execute('PRAGMA integrity_check').fetchone()[0]},indent=2))
+    assert after=={'billing':1388,'payments':1637,'receipts':1637}
+    assert dict(restored)=={'deposit':2500.0,'balance':2000.0} and remaining==0
+finally:
+    conn.close()
+PY

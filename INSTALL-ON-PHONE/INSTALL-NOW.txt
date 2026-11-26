@@ -1,0 +1,61 @@
+NAMASTE BUDDHA ERP - PHONE INSTALL / UPDATE (v13.34 build 47)
+================================================================
+
+THE ONE APK TO INSTALL
+  File      : NamasteBuddha.apk
+  Version   : 13.34 (versionCode 47)
+  Size      : 774,913 bytes
+  SHA-256   : 3843DBB5E043708B3B4BE1F6304DA4D33C4B9BB3578661576DB12FD05F0E243C
+  Signed    : v2 + v3 (android\namaste-debug.keystore), verified by apksigner
+
+NEVER copy or install NamasteBuddha.apk.idsig - it is only a signature
+sidecar made by the signing tool, an .idsig is not an app and Android will
+say "App not installed". Install the file ending in .apk only.
+
+WHY ONE DRIVE DOWNLOAD FAILED BEFORE
+  The old sheet named "NamasteBuddha-v25.apk" (529,027 bytes) which does
+  not exist. The real file in this folder is NamasteBuddha.apk, 774,913
+  bytes, hash above. If OneDrive still offers an old file, right-click
+  > Download (do not "Open in app"), or use method A below.
+
+METHOD A - SAME WI-FI, NO INTERNET NEEDED (recommended, fastest)
+  1. Phone Wi-Fi must be on the same router as this PC.
+  2. Phone browser -> http://192.168.1.196:8789/NamasteBuddha.apk
+  3. After download, open it -> allow install from this source -> Install.
+  This link is served by the phone server on this PC and always gives the
+  exact APK above (checked byte-for-byte).
+
+METHOD B - MOBILE DATA / ANY NETWORK
+  1. Open the app (or a browser) and use: https://inputs-missile-flows-weight.trycloudflare.com
+     Install page: https://inputs-missile-flows-weight.trycloudflare.com/install
+  2. The tunnel address changes when the PC restarts; the app finds the new
+     one by itself within a minute.
+     The permanent backup link is currently BEHIND this build - do
+     NOT install from it, Android will say "App not installed".
+     Use Method A or Method B above instead:
+     https://namaste-buddha-updates.pages.dev/
+
+OR FROM ONE DRIVE
+  1. Open folder: NAMASTE BUDDHA
+  2. Download: NamasteBuddha.apk (774,913 bytes)
+  3. If Chrome says "File may be harmful" -> tap "Download anyway".
+  4. Tap the finished download -> Allow install from this source -> Install.
+
+IF IT SAYS "APP NOT INSTALLED"
+  1. Allow unknown apps: Settings > Apps > Special access > Install unknown
+     apps > allow Chrome and Files.
+  2. An old copy with a different signature is installed: uninstall
+     "Namaste Buddha" once, then install this APK. All data is on the server,
+     nothing is lost.
+  3. Download again and wait for "Download complete" before tapping.
+
+INSIDE THE APP
+  Every desktop section is on the phone: dashboard, students, digital
+  admission form (amount / discount / automatic final / advance pay /
+  custom bill no), courses with free-typed custom duration, enrollments,
+  payments, receipts (PNG/PDF with scan-to-open QR), invoices, vehicles,
+  attendance, staff, expenses, incomes, instructors, tests, scheduling,
+  certificates, employees, inventory, reports, statement, settings
+  (light/dark theme, English/Nepali, admin permissions).
+  Offline: the app keeps a local copy and queues new entries, then syncs
+  automatically when the server is reachable again.

@@ -18,6 +18,7 @@ import qrcode
 from database import DB_PATH, get_db, get_setting
 from receipts import receipt_base_url
 from money import fmt
+from branding import clean_custom_bill_no
 
 APP_DIR = os.path.dirname(DB_PATH)
 FORM_DIR = os.path.join(APP_DIR, "admission_forms")
@@ -85,6 +86,14 @@ TEXT_FIELDS = [
     ("trainer_signature", "Trainer Signature"),
 ]
 
+# Office-controlled values are displayed and retained in the form snapshot, but
+# are not editable on the scanned learner form. Notes/description are
+# deliberately excluded from both storage here and rendered output.
+OFFICE_DATA_FIELDS = (
+    "package_name", "admission_amount", "discount_amount", "final_amount",
+    "advance_amount",
+)
+
 
 def resource_path(name):
     base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
@@ -121,6 +130,8 @@ class AdmissionFormWindow(tk.Toplevel):
         except Exception:
             pass
         self.photo_path = ""
+        self.issued_by = ""
+        self.document_data = {}
         self.entries = {}
         self.check_vars = {}
 
@@ -136,6 +147,8 @@ class AdmissionFormWindow(tk.Toplevel):
                        fg=theme["highlight"], bg=theme["card"]).pack(side="left", padx=16, pady=10)
         self.app.button(toolbar, "Save", self.save, bg="#27ae60",
                         font=("Segoe UI", 10, "bold")).pack(side="right", padx=5, pady=8, ipadx=14)
+        self.app.button(toolbar, "Save & Record Payment", self.save_and_record_payment, bg="#16a085",
+                        font=("Segoe UI", 10, "bold")).pack(side="right", padx=5, pady=8, ipadx=14)
         self.app.button(toolbar, "Export PNG", self.export_png, bg="#2980b9").pack(side="right", padx=5, pady=8, ipadx=10)
         self.app.button(toolbar, "Export PDF", self.export_pdf, bg="#8e44ad").pack(side="right", padx=5, pady=8, ipadx=10)
         self.app.button(toolbar, "Print", self.print_form, bg="#e67e22").pack(side="right", padx=5, pady=8, ipadx=10)
@@ -147,6 +160,12 @@ class AdmissionFormWindow(tk.Toplevel):
             self.app.button(zoom_bar, label, lambda v=value: self.set_zoom(v), font=("Segoe UI", 8)).pack(side="left", padx=3, pady=4, ipadx=8)
         self.zoom_label = self.app.label(zoom_bar, "Fit width", font=("Segoe UI", 9), bg=theme["card"])
         self.zoom_label.pack(side="left", padx=10)
+
+        bill_bar = tk.Frame(self, bg=theme["card"])
+        bill_bar.pack(fill="x")
+        self.app.label(bill_bar, "CUSTOM BILL NO (OPTIONAL)", font=("Segoe UI", 9, "bold"), bg=theme["card"]).pack(side="left", padx=(16, 6), pady=4)
+        self.custom_bill_entry = tk.Entry(bill_bar, font=("Segoe UI", 10), width=28)
+        self.custom_bill_entry.pack(side="left", padx=4, pady=4)
 
         body = tk.Frame(self, bg=theme["bg"])
         body.pack(fill="both", expand=True)
@@ -288,6 +307,15 @@ class AdmissionFormWindow(tk.Toplevel):
         data["dob"] = dob
         data["contact"] = data.get("contact1", "")
         data["admission_date"] = data.get("admission_date") or datetime.date.today().isoformat()
+        document_data = getattr(self, "document_data", {}) or {}
+        for key in OFFICE_DATA_FIELDS:
+            if key not in data and key in document_data:
+                data[key] = document_data[key]
+        if hasattr(self, "custom_bill_entry"):
+            custom_bill_no = self.custom_bill_entry.get()
+        else:
+            custom_bill_no = document_data.get("custom_bill_no", "")
+        data["custom_bill_no"] = clean_custom_bill_no(custom_bill_no)
         return data
 
     def _load(self, student_id):
@@ -305,6 +333,12 @@ class AdmissionFormWindow(tk.Toplevel):
             return
         student = dict(row)
         data = json.loads(form["data_json"]) if form and form["data_json"] else {}
+        self.issued_by = str(
+            (form["issued_by"] if form else "")
+            or student.get("issued_by")
+            or data.get("issued_by")
+            or get_setting("company_name", "Namaste Buddha Driving Training Center")
+        )
         mapping = {
             "name": student.get("name"), "father_name": student.get("father_name"),
             "address": student.get("address"), "temporary_address": student.get("temporary_address"),
@@ -328,6 +362,21 @@ class AdmissionFormWindow(tk.Toplevel):
                 self.entries[key].insert(0, value)
         for key, var in self.check_vars.items():
             var.set(1 if data.get(key) else 0)
+        self.document_data = {}
+        for key in OFFICE_DATA_FIELDS:
+            value = student.get(key)
+            if value is None or value == "":
+                value = data.get(key)
+            if value is not None:
+                self.document_data[key] = value
+        custom_bill_no = student.get("custom_bill_no")
+        if custom_bill_no is None or custom_bill_no == "":
+            custom_bill_no = data.get("custom_bill_no")
+        self.document_data["custom_bill_no"] = clean_custom_bill_no(custom_bill_no)
+        if hasattr(self, "custom_bill_entry"):
+            self.custom_bill_entry.delete(0, "end")
+            if self.document_data["custom_bill_no"]:
+                self.custom_bill_entry.insert(0, self.document_data["custom_bill_no"])
         self.photo_path = student.get("photo_path") or data.get("photo_path") or ""
         if self.photo_path and os.path.exists(self.photo_path):
             try:
@@ -338,41 +387,56 @@ class AdmissionFormWindow(tk.Toplevel):
             except Exception:
                 pass
 
-    def save(self):
+    def save_and_record_payment(self):
+        """Save the admission form, then open the payment form for this student."""
+        if self.save(then_payment=True):
+            try:
+                self.app._payment_form(student_id=self.student_id)
+            except Exception as exc:
+                messagebox.showerror("Payment", str(exc), parent=self)
+
+    def save(self, then_payment=False):
         data = self._values()
         if not data.get("name"):
             messagebox.showwarning("Required", "Full name is required.", parent=self)
-            return
+            return False
         if not data.get("father_name"):
             messagebox.showwarning("Required", "Father name is required.", parent=self)
-            return
+            return False
         if not data.get("contact1"):
             messagebox.showwarning("Required", "Contact number is required.", parent=self)
-            return
+            return False
         now = datetime.datetime.now().isoformat(timespec="seconds")
+        user = self.app.user or {}
+        self.issued_by = str(
+            user.get("full_name") or user.get("username")
+            or get_setting("company_name", "Namaste Buddha Driving Training Center")
+        )
+        data["issued_by"] = self.issued_by
         conn = get_db()
         try:
             if self.student_id:
                 conn.execute(
                     """UPDATE students SET name=?, father_name=?, address=?, temporary_address=?,
                        citizenship=?, phone=?, email=?, blood_group=?, dob=?, admission_date=?,
-                       photo_path=?, updated_at=?, version=COALESCE(version,1)+1 WHERE id=?""",
+                       custom_bill_no=?, photo_path=?, updated_at=?, version=COALESCE(version,1)+1 WHERE id=?""",
                     (
                         data["name"], data["father_name"], data["address"], data["temporary_address"],
                         data["citizenship"], data["contact1"], data["email"], data["blood_group"],
-                        data["dob"], data["admission_date"], self.photo_path, now, self.student_id,
+                        data["dob"], data["admission_date"], data.get("custom_bill_no", ""),
+                        self.photo_path, now, self.student_id,
                     ),
                 )
             else:
                 admission_no = "ADM-" + datetime.datetime.now().strftime("%Y%m%d") + "-" + secrets.token_hex(2).upper()
                 cur = conn.execute(
-                    """INSERT INTO students(admission_no,name,father_name,mother_name,address,
+                    """INSERT INTO students(admission_no,custom_bill_no,name,father_name,mother_name,address,
                        temporary_address,phone,email,citizenship,dob,blood_group,license_category,
                        package_name,admission_date,guardian,emergency_contact,instructor_id,notes,
                        medical_notes,photo_path,status,created_at,updated_at)
-                       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                     (
-                        admission_no, data["name"], data["father_name"], "", data["address"],
+                        admission_no, data.get("custom_bill_no", ""), data["name"], data["father_name"], "", data["address"],
                         data["temporary_address"], data["contact1"], data["email"],
                         data["citizenship"], data["dob"], data["blood_group"], "",
                         "", data["admission_date"], "", "", None, "",
@@ -393,19 +457,19 @@ class AdmissionFormWindow(tk.Toplevel):
             data["qr_path"] = qr_path
             if existing:
                 conn.execute(
-                    "UPDATE admission_forms SET token=?, data_json=?, image_path=?, updated_at=? WHERE id=?",
-                    (qr_token, json.dumps(data, ensure_ascii=False), qr_path, now, existing["id"]),
+                    "UPDATE admission_forms SET token=?, data_json=?, image_path=?, issued_by=?, updated_at=? WHERE id=?",
+                    (qr_token, json.dumps(data, ensure_ascii=False), qr_path, self.issued_by, now, existing["id"]),
                 )
             else:
                 conn.execute(
-                    "INSERT INTO admission_forms(student_id,form_no,token,data_json,image_path,created_at,updated_at) VALUES(?,?,?,?,?,?,?)",
-                    (self.student_id, form_no, qr_token, json.dumps(data, ensure_ascii=False), qr_path, now, now),
+                    "INSERT INTO admission_forms(student_id,form_no,token,data_json,image_path,issued_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)",
+                    (self.student_id, form_no, qr_token, json.dumps(data, ensure_ascii=False), qr_path, self.issued_by, now, now),
                 )
             conn.commit()
         except Exception as exc:
             conn.rollback()
             messagebox.showerror("Save failed", str(exc), parent=self)
-            return
+            return False
         finally:
             conn.close()
         try:
@@ -414,6 +478,7 @@ class AdmissionFormWindow(tk.Toplevel):
         except Exception as exc:
             messagebox.showerror("QR failed", str(exc), parent=self)
         messagebox.showinfo("Saved", "Admission form saved and QR generated.", parent=self)
+        return True
 
     def _make_admission_qr(self, qr_url, qr_path):
         qr = qrcode.QRCode(version=None, box_size=8, border=2)
@@ -473,6 +538,38 @@ class AdmissionFormWindow(tk.Toplevel):
                 img.paste(photo, (x + 3, y + 3))
             except Exception:
                 pass
+        # The scanned template has no boxes for the office billing values.
+        # Render a compact summary in the otherwise unused notes area, without
+        # copying any stored notes or description onto the document.
+        summary_lines = []
+        package_name = str(data.get("package_name") or "").strip()
+        if package_name:
+            summary_lines.append(f"Package: {package_name}")
+        custom_bill_no = clean_custom_bill_no(data.get("custom_bill_no"))
+        if custom_bill_no:
+            summary_lines.append(f"Custom bill no: {custom_bill_no}")
+        amount_parts = []
+        for key, label in (
+            ("admission_amount", "Amount"),
+            ("discount_amount", "Discount"),
+            ("final_amount", "Final amount"),
+            ("advance_amount", "Advance"),
+        ):
+            value = data.get(key)
+            if value is not None and str(value).strip() != "":
+                amount_parts.append(f"{label}: {fmt(value)}")
+        if amount_parts:
+            summary_lines.append("    ".join(amount_parts))
+        if summary_lines:
+            top = 1482
+            line_height = 26
+            bottom = top + 14 + line_height * len(summary_lines)
+            draw.rectangle((55, top, 1050, bottom), fill="white", outline="#d9d9d9", width=1)
+            y = top + 7
+            for line in summary_lines:
+                draw.text((70, y), line, font=_font(14), fill="#111111")
+                y += line_height
+
         qr_path = data.get("qr_path")
         if qr_path and os.path.exists(qr_path):
             try:
@@ -481,6 +578,11 @@ class AdmissionFormWindow(tk.Toplevel):
                 img.paste(qr_img, (ORIGINAL_W - 205, ORIGINAL_H - 205))
             except Exception:
                 pass
+        issued_by = self.issued_by or str(data.get("issued_by") or "").strip()
+        if not issued_by:
+            issued_by = str(get_setting("company_name", "Namaste Buddha Driving Training Center"))
+        draw.text((70, 1702), "Issued by: " + issued_by[:90],
+                  font=_font(14, bold=True), fill="#111111")
         img.save(path, "PNG")
 
     def export_png(self):

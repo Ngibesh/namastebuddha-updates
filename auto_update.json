@@ -1,16 +1,17 @@
 {
-  "version": "1.0.0",
-  "update_url": "https://namastebuddha.com/erp/update.json",
+  "version": "13.37",
+  "version_code": 50,
+  "update_url": "https://namaste-buddha-updates.pages.dev/",
+  "manifest_url": "https://namaste-buddha-updates.pages.dev/update_manifest.json",
   "check_on_startup": true,
   "auto_download": true,
   "release_notes": [
-    "v1.0.0 - Initial release",
-    "  - Complete driving school management system",
-    "  - 20+ integrated modules",
-    "  - SQLite database with backup/restore",
-    "  - Thermal & A4 printer support",
-    "  - Dark/Light theme"
+    "v13.37 - Portable F: drive build with reliable service recovery",
+    "  - APK, desktop and watchdog paths resolve from the script location",
+    "  - Server bind failures are detected instead of reported as success",
+    "  - Relay startup and polling loops contain exceptions",
+    "  - Rebuilt and signature-verified signed APK (v2 + v3)"
   ],
-  "minimum_version": "1.0.0",
-  "changelog_url": "https://namastebuddha.com/erp/changelog"
+  "minimum_version": "13.29",
+  "changelog_url": "https://namaste-buddha-updates.pages.dev/"
 }

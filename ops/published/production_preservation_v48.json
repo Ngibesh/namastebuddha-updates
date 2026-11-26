@@ -1,0 +1,113 @@
+{
+  "checked_at_utc": "2026-11-26T01:28:14+00:00",
+  "database": "D:\\NamasteBuddhaERP\\erp.db",
+  "mode": "read-only",
+  "integrity": "ok",
+  "baseline": "D:\\NamasteBuddhaERP\\ops\\published\\production_integrity_2026-11-26.json",
+  "business_tables": {
+    "students": {
+      "rows": 1389,
+      "sha256": "b5469b220a127e33cef48657a7ca8033272bca92cdacc5a64672bc24c9b8d29c"
+    },
+    "student_courses": {
+      "rows": 1382,
+      "sha256": "d1386e81c1dab7ec6fd2554a52580c900c83a786aa767b327aeade57bf8415e9"
+    },
+    "payments": {
+      "rows": 1637,
+      "sha256": "1b4073280be123361bd96ee9a7f07e8004b98249a4a7ba2b2e8d0fb681ff4df6"
+    },
+    "receipts": {
+      "rows": 1637,
+      "sha256": "5442593ed82c241077cfbf4399248465b659d664e152e72ee1af17927161e862"
+    },
+    "billing": {
+      "rows": 1388,
+      "sha256": "ec93142ab49628f3c1a495da1b031397956b1669e82919ef43a7e228f23edea2"
+    },
+    "daily_attendance": {
+      "rows": 14330,
+      "sha256": "5de11601c4651418534a88b91209e5dd1acb282e6c2cbfcf7b5102097d2783cc"
+    },
+    "admission_forms": {
+      "rows": 2,
+      "sha256": "5486a8ac0572d72775f81e1f91c98bdebf2bc464d74b3528ca1fadd9e19df47c"
+    },
+    "audit_log": {
+      "rows": 1780,
+      "sha256": "ea8eed2ef7836f56a4fd770080a03f7fb17af0c58029f3e4a32767bd4db903a8"
+    },
+    "expenses": {
+      "rows": 793,
+      "sha256": "04e0b5c32929d93c021c9efa1f4c3125e8b8a49ee8e958cd9566bc7e916b9648"
+    },
+    "incomes": {
+      "rows": 2,
+      "sha256": "171feb243c9bd1bd49519ae18e4b6e7a66b845374dae6e1aa00df14af6aec944"
+    },
+    "instructors": {
+      "rows": 4,
+      "sha256": "a0c69eb7820194c78f1e23b2d0438a345ad06fb3c1757a816e40fa7426a29073"
+    },
+    "employees": {
+      "rows": 0,
+      "sha256": "44c60968990d437af9f19a4b16951b36f9fb8b599450e97cfd5be1f4f7199940"
+    },
+    "vehicles": {
+      "rows": 0,
+      "sha256": "65a9c6adb5606d8f9b6bdd4846175a3bf95563073ba7c8a79b61274b3f3bcf78"
+    },
+    "inventory": {
+      "rows": 1,
+      "sha256": "6d7e62084b5f9dafd5c538f392687eb1660ecda3f8b8628bb0bf762ab1810e1e"
+    },
+    "courses": {
+      "rows": 58,
+      "sha256": "1ea1ca8c741ee4ebd22f02da974119f0eaae295b8e3f604a42c8c95b17bcee67"
+    }
+  },
+  "business_tables_match_baseline": {
+    "students": true,
+    "student_courses": true,
+    "payments": true,
+    "receipts": true,
+    "billing": true,
+    "daily_attendance": true,
+    "admission_forms": true,
+    "audit_log": true,
+    "expenses": true,
+    "incomes": true,
+    "instructors": true,
+    "employees": true,
+    "vehicles": true,
+    "inventory": true,
+    "courses": true
+  },
+  "all_business_tables_match": true,
+  "financial_totals": {
+    "payments": {
+      "amount": 6738905.0
+    },
+    "billing": {
+      "total": 8533855.0,
+      "paid": 6694405.0,
+      "due": 1839450.0
+    },
+    "student_courses": {
+      "fee": 8423855.0,
+      "discount": 1174850.0,
+      "total_fee": 8423855.0,
+      "deposit": 6670405.0,
+      "balance": 1771450.0
+    }
+  },
+  "financial_totals_match_baseline": true,
+  "qa_tombstone_ids": [
+    3337,
+    3338,
+    3339
+  ],
+  "qa_tombstones_match_baseline": true,
+  "active_non_deleted_courses": 29,
+  "preserved": true
+}

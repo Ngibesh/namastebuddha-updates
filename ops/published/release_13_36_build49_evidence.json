@@ -1,0 +1,42 @@
+{
+  "release": "13.36",
+  "version_code": 49,
+  "apk": "android/NamasteBuddha.apk",
+  "bytes": 779009,
+  "sha256": "B3F5D08F1962EEC41D49F805B92C82A25E039630D1DB0F0F655B0DCC89BCC80E",
+  "signed": "v2+v3 verified by apksigner",
+  "bundled_mobile_html_sha256": "70de0fad1a68ea0ff29c8817abdfd87ba3ff3e69960e57e3852e4bc4e9fe1ebd",
+  "bundled_matches_workspace": true,
+  "built_at": "2026-11-26",
+  "gates": {
+    "lane_e2e": "RESULT PASS failures=0",
+    "mobile_sections_ui": "203/203 PASS",
+    "course_package_fixes": "20/20 OK",
+    "mobile_permission_matrix": "74/74 PASS",
+    "final_regression": "TOTAL 325 FAILURES 0",
+    "reliability": "TOTAL 8 FAILURES 0",
+    "sync_worker": "TOTAL 3 FAILURES 0",
+    "backend_consistency": "Ran 6 tests ... OK",
+    "ios_shell": "Ran 25 tests ... OK",
+    "ios_relay_wire": "Ran 8 tests ... OK",
+    "secret_scan": "1,187 files scanned, 0 hits",
+    "mobile_js_syntax": "BLOCKS=1 FAILURES=0",
+    "apk_build": "exit 0, DEX coverage verified, v2+v3 signed"
+  },
+  "delivery": {
+    "public_tunnel": "https://inputs-missile-flows-weight.trycloudflare.com",
+    "public_checks": "/health 200, /install 200, /u 200, /download/NamasteBuddha.apk 200 (779009 b)",
+    "lan_version_endpoint": "49 / 13.36, push_token B3F5D08F1962EEC4",
+    "onedrive_folder": "C:\\Users\\acer\\OneDrive\\NAMASTE BUDDHA",
+    "onedrive_copies": [
+      "NamasteBuddha.apk",
+      "Namaste Buddha.apk",
+      "NamasteBuddha-v49.apk",
+      "INSTALL-ON-PHONE\\NamasteBuddha.apk"
+    ],
+    "onedrive_all_sha256_match": true,
+    "archived_previous": "OLD-BUILDS\\NamasteBuddha-build48.apk",
+    "update_sheet": "LIVE-UPDATE*.html/png regenerated for v13.36 build 49"
+  },
+  "notes": "11 initial final_regression failures were stale source needles; each feature was verified present under the current scoped API before the needles were updated. No product code was changed to satisfy a test."
+}

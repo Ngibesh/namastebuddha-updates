@@ -1,0 +1,53 @@
+{
+  "version_name": "13.35",
+  "version_code": 48,
+  "windows_zip_entries": 1093,
+  "windows_zip_crc": "pass",
+  "apk_idsig_present": false,
+  "artifacts": {
+    "android/NamasteBuddha.apk": {
+      "bytes": 774913,
+      "sha256": "96A3ED1CF222CB4C0476770B72FD5CB75F792AE92D3CD359A549ACD3CD2C9A0D"
+    },
+    "NamasteBuddha-v13.35-build48.apk": {
+      "bytes": 774913,
+      "sha256": "96A3ED1CF222CB4C0476770B72FD5CB75F792AE92D3CD359A549ACD3CD2C9A0D"
+    },
+    "NamasteBuddha.apk": {
+      "bytes": 774913,
+      "sha256": "96A3ED1CF222CB4C0476770B72FD5CB75F792AE92D3CD359A549ACD3CD2C9A0D"
+    },
+    "NamasteBuddha-v13.35-build48-Windows.zip": {
+      "bytes": 94915025,
+      "sha256": "A2FA81E7FF35B798FB6525822A846960E94BF0EF8FD7C754E0F45D8C98A7FDE2"
+    },
+    "dist_v48/NamasteBuddha/NamasteBuddha.exe": {
+      "bytes": 13258281,
+      "sha256": "A8A5C0B522F01DD861CAFF2C060BA6CE1C6D33568E2DCD4020DFFCD1F2DA93E8"
+    },
+    "mobile.html": {
+      "bytes": 461982,
+      "sha256": "49C1D09BDC5FEF09B96F1B1F04860DBAC404E4622496550BAAF90D64C2BF069F"
+    },
+    "dist_v48/NamasteBuddha/_internal/mobile.html": {
+      "bytes": 461982,
+      "sha256": "49C1D09BDC5FEF09B96F1B1F04860DBAC404E4622496550BAAF90D64C2BF069F"
+    },
+    "lang/en.json": {
+      "bytes": 10311,
+      "sha256": "5FFC619B79C549A695A0FF273A2F570D3BF24F12590961F76F37FF899391FD02"
+    },
+    "dist_v48/NamasteBuddha/_internal/lang/en.json": {
+      "bytes": 10311,
+      "sha256": "5FFC619B79C549A695A0FF273A2F570D3BF24F12590961F76F37FF899391FD02"
+    },
+    "lang/np.json": {
+      "bytes": 17815,
+      "sha256": "99E4A3C059E57892D618C871D3AB8F4B62C1134FCA55090F28341EFD459B1B48"
+    },
+    "dist_v48/NamasteBuddha/_internal/lang/np.json": {
+      "bytes": 17815,
+      "sha256": "99E4A3C059E57892D618C871D3AB8F4B62C1134FCA55090F28341EFD459B1B48"
+    }
+  }
+}

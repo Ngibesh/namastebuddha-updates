@@ -1,7 +1,7 @@
 @echo off
 title Namaste Buddha Installer
 setlocal
-set "SOURCE=%~dp0dist\NamasteBuddha"
+set "SOURCE=%~dp0dist_v48\NamasteBuddha"
 set "DEST=C:\Namaste Buddha\NamasteBuddha"
 if not exist "%SOURCE%\NamasteBuddha.exe" (
     echo Application files not found next to this installer.

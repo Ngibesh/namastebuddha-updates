@@ -10,6 +10,11 @@ if %ERRORLEVEL%==0 (
     start "" pythonw.exe main.py
     exit /b 0
 )
+if exist "%~dp0dist_v48\NamasteBuddha\NamasteBuddha.exe" (
+    cd /d "%~dp0dist_v48\NamasteBuddha"
+    start "" "NamasteBuddha.exe"
+    exit /b 0
+)
 if exist "%~dp0dist\NamasteBuddha\NamasteBuddha.exe" (
     cd /d "%~dp0dist\NamasteBuddha"
     start "" "NamasteBuddha.exe"

@@ -1,0 +1,15 @@
+{
+  "app": "Namaste Buddha ERP",
+  "version": {
+    "version_name": "13.23",
+    "version_code": 36
+  },
+  "version_name": "13.23",
+  "version_code": 36,
+  "android_apk": "https://namaste-buddha-updates.pages.dev/NamasteBuddha.apk",
+  "ios_pwa": "https://developer-steal-drawing-answering.trycloudflare.com/mobile",
+  "universal_update": "https://namaste-buddha-updates.pages.dev/",
+  "apk_sha256": "E5312DE31532B9C30DEC5BD7FB3EE5D02B0F7E15F907D25010B1E10E01E1F8A3",
+  "apk_bytes": 533123,
+  "api_base": "https://developer-steal-drawing-answering.trycloudflare.com"
+}

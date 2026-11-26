@@ -1,0 +1,310 @@
+{
+  "timestamp": "20261122_191238",
+  "backup": "D:\\NamasteBuddhaERP\\backups\\before_mero_course_alignment_20261122_191238.db",
+  "backup_sha256": "68eb1141bb9b7dab80b200b0d43a7980bdcc99b2ed966c77eedb0f27d8efcb85",
+  "authoritative_count": 29,
+  "active_count": 29,
+  "changed": [
+    {
+      "id": 1373,
+      "from": "Bike - 5 days",
+      "to": "Bike - 5 days",
+      "fee": 2000.0
+    },
+    {
+      "id": 1374,
+      "from": "Bike - 7 days",
+      "to": "Bike - 7 days",
+      "fee": 3000.0
+    },
+    {
+      "id": 1375,
+      "from": "Bike - 10 days",
+      "to": "Bike - 10 days",
+      "fee": 4000.0
+    },
+    {
+      "id": 1376,
+      "from": "Bike - 15 days",
+      "to": "Bike - 15 days",
+      "fee": 5000.0
+    },
+    {
+      "id": 1377,
+      "from": "Bike - 20 days",
+      "to": "Bike - 20 days",
+      "fee": 7500.0
+    },
+    {
+      "id": 1378,
+      "from": "Bike - 30 days",
+      "to": "Bike - 30 days",
+      "fee": 9500.0
+    },
+    {
+      "id": 1379,
+      "from": "Car - 5 days",
+      "to": "Car - 5 days",
+      "fee": 3500.0
+    },
+    {
+      "id": 1380,
+      "from": "Car - 7 days",
+      "to": "Car - 7 days",
+      "fee": 5000.0
+    },
+    {
+      "id": 1381,
+      "from": "Car - 10 days",
+      "to": "Car - 10 days",
+      "fee": 7000.0
+    },
+    {
+      "id": 1382,
+      "from": "Car - 15 days",
+      "to": "Car - 15 days",
+      "fee": 9500.0
+    },
+    {
+      "id": 1383,
+      "from": "Car - 20 days",
+      "to": "Car - 20 days",
+      "fee": 13000.0
+    },
+    {
+      "id": 1384,
+      "from": "Car - 30 days",
+      "to": "Car - 30 days",
+      "fee": 19500.0
+    },
+    {
+      "id": 1385,
+      "from": "Car vehicle Parking - single day",
+      "to": "Car vehicle Parking - single day",
+      "fee": 100.0
+    },
+    {
+      "id": 1386,
+      "from": "Car vehicle Parking - 2 days",
+      "to": "Car vehicle Parking - 2 days",
+      "fee": 2000.0
+    },
+    {
+      "id": 1388,
+      "from": "EV New Car Parking - 2 days",
+      "to": "EV New Car Parking - 2 days",
+      "fee": 2500.0
+    },
+    {
+      "id": 1389,
+      "from": "EV Rickshaw Parking - single day",
+      "to": "EV Rickshaw Parking - single day",
+      "fee": 50.0
+    },
+    {
+      "id": 1390,
+      "from": "EV Rickshaw Parking - 2 days",
+      "to": "EV Rickshaw Parking - 2 days",
+      "fee": 1500.0
+    },
+    {
+      "id": 1392,
+      "from": "Field cash bill pad Car Bike Scooter - 1 days",
+      "to": "Field cash bill pad Car Bike Scooter - single day",
+      "fee": 75.0
+    },
+    {
+      "id": 1394,
+      "from": "scooter - 5 days",
+      "to": "scooter - 5 days",
+      "fee": 2000.0
+    },
+    {
+      "id": 1395,
+      "from": "scooter - 7 days",
+      "to": "scooter - 7 days",
+      "fee": 3000.0
+    },
+    {
+      "id": 1396,
+      "from": "scooter - 10 days",
+      "to": "scooter - 10 days",
+      "fee": 4000.0
+    },
+    {
+      "id": 1397,
+      "from": "scooter - 15 days",
+      "to": "scooter - 15 days",
+      "fee": 5000.0
+    },
+    {
+      "id": 1398,
+      "from": "scooter - 20 days",
+      "to": "scooter - 20 days",
+      "fee": 7500.0
+    },
+    {
+      "id": 1399,
+      "from": "scooter - 30 days",
+      "to": "scooter - 30 days",
+      "fee": 9500.0
+    }
+  ],
+  "inserted": [
+    {
+      "id": 2948,
+      "name": "Car - 1 days",
+      "fee": 800.0
+    },
+    {
+      "id": 2949,
+      "name": "Bike - 1 days",
+      "fee": 400.0
+    },
+    {
+      "id": 2950,
+      "name": "scooter - 1 days",
+      "fee": 400.0
+    },
+    {
+      "id": 2951,
+      "name": "scooter - 3 days",
+      "fee": 1200.0
+    },
+    {
+      "id": 2952,
+      "name": "EV New Car Parking - single day",
+      "fee": 100.0
+    }
+  ],
+  "deactivated": [
+    {
+      "id": 1107,
+      "name": "Basic Bike coursh"
+    },
+    {
+      "id": 1108,
+      "name": "Bike"
+    },
+    {
+      "id": 1109,
+      "name": "Motorcycel"
+    },
+    {
+      "id": 1110,
+      "name": "Car Basic coursh Road & Trail"
+    },
+    {
+      "id": 1111,
+      "name": "Car Road & Trail"
+    },
+    {
+      "id": 1112,
+      "name": "Car Trail & Road"
+    },
+    {
+      "id": 1113,
+      "name": "Scooter basic Coursh"
+    },
+    {
+      "id": 1114,
+      "name": "Scooter Trail Coursh"
+    },
+    {
+      "id": 1115,
+      "name": "Scooter Trail practise"
+    },
+    {
+      "id": 1152,
+      "name": "Car Trail & Road ADD"
+    },
+    {
+      "id": 1274,
+      "name": "Per Day 30 minete"
+    },
+    {
+      "id": 1335,
+      "name": "Motorcycle (Basic)"
+    },
+    {
+      "id": 1336,
+      "name": "Motorcycle (Standard)"
+    },
+    {
+      "id": 1337,
+      "name": "Scooter (Basic)"
+    },
+    {
+      "id": 1338,
+      "name": "Scooter (Standard)"
+    },
+    {
+      "id": 1339,
+      "name": "Car (Basic)"
+    },
+    {
+      "id": 1340,
+      "name": "Car (Standard)"
+    },
+    {
+      "id": 1341,
+      "name": "Car (Premium)"
+    },
+    {
+      "id": 1342,
+      "name": "Jeep Training"
+    },
+    {
+      "id": 1343,
+      "name": "Bus Training"
+    },
+    {
+      "id": 1344,
+      "name": "Truck Training"
+    },
+    {
+      "id": 1345,
+      "name": "Rapid Course (7 days)"
+    },
+    {
+      "id": 1346,
+      "name": "Custom Course"
+    },
+    {
+      "id": 1387,
+      "name": "Car vehicle Parking - 30 days"
+    },
+    {
+      "id": 1391,
+      "name": "EV Rickshaw Parking - 30 days"
+    },
+    {
+      "id": 1393,
+      "name": "Field cash bill pad Car Bike Scooter - 30 days"
+    }
+  ],
+  "before": {
+    "students": 1389,
+    "student_courses": 1382,
+    "payments": 1637,
+    "payments_total": 6738905.0,
+    "billing": 1388,
+    "billing_total": 8533855.0,
+    "receipts": 1637,
+    "attendance": 14330,
+    "courses": 50
+  },
+  "after": {
+    "students": 1389,
+    "student_courses": 1382,
+    "payments": 1637,
+    "payments_total": 6738905.0,
+    "billing": 1388,
+    "billing_total": 8533855.0,
+    "receipts": 1637,
+    "attendance": 14330,
+    "courses": 55
+  },
+  "integrity_check": "ok",
+  "result": "PASS"
+}

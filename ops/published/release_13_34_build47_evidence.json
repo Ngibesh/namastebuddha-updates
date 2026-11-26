@@ -1,0 +1,223 @@
+{
+  "artifacts": {
+    "android/NamasteBuddha.apk": {
+      "bytes": 774913,
+      "sha256": "3843dbb5e043708b3b4be1f6304da4d33c4b9bb3578661576db12fd05f0e243c"
+    },
+    "NamasteBuddha.apk": {
+      "bytes": 774913,
+      "sha256": "3843dbb5e043708b3b4be1f6304da4d33c4b9bb3578661576db12fd05f0e243c"
+    },
+    "NamasteBuddha-v13.34-build47.apk": {
+      "bytes": 774913,
+      "sha256": "3843dbb5e043708b3b4be1f6304da4d33c4b9bb3578661576db12fd05f0e243c"
+    },
+    "INSTALL-ON-PHONE/NamasteBuddha.apk": {
+      "bytes": 774913,
+      "sha256": "3843dbb5e043708b3b4be1f6304da4d33c4b9bb3578661576db12fd05f0e243c"
+    },
+    "INSTALL-ON-PHONE/NamasteBuddha-v13.34-build47.apk": {
+      "bytes": 774913,
+      "sha256": "3843dbb5e043708b3b4be1f6304da4d33c4b9bb3578661576db12fd05f0e243c"
+    },
+    "dist_v47/NamasteBuddha/NamasteBuddha.exe": {
+      "bytes": 13258279,
+      "sha256": "9dcdf5e1c877c1108a60d45b5125ca92aa490fd2e7548c59ad4cd6cc33179815"
+    },
+    "NamasteBuddha-v13.34-build47-Windows.zip": {
+      "bytes": 94910843,
+      "sha256": "5866140236829df6b9c5c34d33440fce01bdeebd450ed459d5a613f15f762811"
+    },
+    "dist_v47/NamasteBuddha/_internal/mobile.html": {
+      "bytes": 454841,
+      "sha256": "85c6270eda06ed29bd77bdf486cbebc55a6aafe317097b8568dd83d5d9bd25b4"
+    },
+    "mobile.html": {
+      "bytes": 454841,
+      "sha256": "85c6270eda06ed29bd77bdf486cbebc55a6aafe317097b8568dd83d5d9bd25b4"
+    },
+    "dist_v47/NamasteBuddha/_internal/lang/en.json": {
+      "bytes": 10311,
+      "sha256": "5ffc619b79c549a695a0ff273a2f570d3bf24f12590961f76f37ff899391fd02"
+    },
+    "lang/en.json": {
+      "bytes": 10311,
+      "sha256": "5ffc619b79c549a695a0ff273a2f570d3bf24f12590961f76f37ff899391fd02"
+    },
+    "dist_v47/NamasteBuddha/_internal/lang/np.json": {
+      "bytes": 17815,
+      "sha256": "99e4a3c059e57892d618c871d3ab8f4b62c1134fca55090f28341efd459b1b48"
+    },
+    "lang/np.json": {
+      "bytes": 17815,
+      "sha256": "99e4a3c059e57892d618c871d3ab8f4b62c1134fca55090f28341efd459b1b48"
+    },
+    "ops/published/pages_upload.zip": {
+      "bytes": 776662,
+      "sha256": "ef963b0b9df220205d958ce168ec314a7310b1cf2d49daaa809f5588e48e0edc"
+    },
+    "ops/published/pages_upload/update_manifest.json": {
+      "bytes": 556,
+      "sha256": "ded7f238e95597162548c67144b03a2947b5387a5d7f64f104cbc7d2a2345658"
+    },
+    "ops/published/pages_upload/discovery.json": {
+      "bytes": 222,
+      "sha256": "40b9816006a60819d5a59f0dffee32ca091c7b832ca8aa73e6b5e561db491a65"
+    },
+    "ops/published/production_integrity_2026-11-26.json": {
+      "bytes": 6730,
+      "sha256": "3ec53e797d50c7c6daa8cf37ce404a18798d8c847a9ff159619d1b507076264e"
+    },
+    "ops/published/desktop_v47_smoke.png": {
+      "bytes": 39164,
+      "sha256": "bf9c62dca81075971e57d0afcfe58057d75f72cdca435f768c3ff78ece0d5487"
+    },
+    "main.py": {
+      "bytes": 459802,
+      "sha256": "800955635b8569bba808c3d2e0579e5d5578818e55cc772d0b79c9f3d6f6729a"
+    },
+    "server.py": {
+      "bytes": 315411,
+      "sha256": "2927a590b89d632d600893e2573acf480d6cb8cfa4ea861875e8cf5f1f7c7936"
+    },
+    "database.py": {
+      "bytes": 65583,
+      "sha256": "45904566951a365450ae54dd4d7e4e0b4cfa72384b01797fc3143e3445326785"
+    },
+    "invoices.py": {
+      "bytes": 14659,
+      "sha256": "3b2089016f71e98fe4623072b28b67e66ecbf8887fd31edc41f36a4cb6b25ab7"
+    },
+    "receipts.py": {
+      "bytes": 26575,
+      "sha256": "db9de5cf6874fb09e43b9650d6adbdbca313e2e52771087fb9a3b5a1dfc74cb8"
+    },
+    "admission_form.py": {
+      "bytes": 29245,
+      "sha256": "2a8814a2b120808ecb9a8432380670517c5f4bf3de25884c63433380aff02c36"
+    },
+    "NamasteBuddha.spec": {
+      "bytes": 3028,
+      "sha256": "51e270d550dc62419d379771e58738f02e70b73ffc4d1e32780c717958de72b4"
+    },
+    "build.bat": {
+      "bytes": 1160,
+      "sha256": "4f916ad9451d3c72a51e20482d3c17bb309974d1cf7f3c935833455f17581075"
+    },
+    "auto_update.json": {
+      "bytes": 739,
+      "sha256": "88a1f6f95cb229fc281909188d12e2b3dcfb17fc881edd22835cf2cb34de38bd"
+    },
+    "android/AndroidManifest.xml": {
+      "bytes": 2031,
+      "sha256": "31ceac009759cc4b4415c6f747a5dc00221c5840d709ce587612fa30affb660c"
+    },
+    "android/build_apk.py": {
+      "bytes": 6631,
+      "sha256": "c17fa7463ad64cbb10042879c743789dce3806025b0bc4e06ce436713137b565"
+    },
+    "android/src/com/namastebuddha/app/MainActivity.java": {
+      "bytes": 148316,
+      "sha256": "a6e781ebe09c68f7fa37199402bddbdc445fddee6aa229086e385501b559feec"
+    },
+    "ios-native/Info.plist": {
+      "bytes": 2706,
+      "sha256": "17bb43db3698b9f856627c734425c1053253ac93a4371196478a47876d74185c"
+    },
+    "ios-native/NamasteBuddha.xcodeproj/project.pbxproj": {
+      "bytes": 6968,
+      "sha256": "d0b5bfff48069ab62e6913139abb8992a1ae086c4b3766b5456727f666b6f5a0"
+    },
+    "ios-native/App/UI/SettingsView.swift": {
+      "bytes": 11416,
+      "sha256": "58d694fa202c660b503d0921470333eb2f7de80f0f202edc52c13c61e9c619f5"
+    },
+    "ios-native/App/Networking/SecureAPIClient.swift": {
+      "bytes": 14476,
+      "sha256": "5cc2ccef203e7e56483b17e14d2aae45dbeb816a32b4098950dc5131b88a20e0"
+    },
+    "ops/test_financial_edit_integrity.py": {
+      "bytes": 38454,
+      "sha256": "0f5f6f24e52cf7eac10e10620c848b8a50272e35ec3a1d028896a9f4cd556aeb"
+    },
+    "ops/test_mobile_permission_matrix.py": {
+      "bytes": 83180,
+      "sha256": "db0509257feab7974f430b65b889ac185a372ae2f7e76df1f6e690b8424917d5"
+    },
+    "ops/test_mobile_sections_ui.py": {
+      "bytes": 73457,
+      "sha256": "d661c65b3fd880202d9b73f525eca0c2c30b5e8370aafc648c4d9b9db404b9c0"
+    },
+    "ops/make_install_sheet.py": {
+      "bytes": 7915,
+      "sha256": "8f2f036ac99b810fbeffe3b35dbf4f3ef383ed474c2c3604555660b9d7de9537"
+    },
+    "ops/prepare_pages_upload.py": {
+      "bytes": 4934,
+      "sha256": "83224e51ae1ffb191f327830c19412aeea40e4898e31f8090018de60bda07cd3"
+    },
+    "ops/watchdog_v2.ps1": {
+      "bytes": 8802,
+      "sha256": "a21ced25f1db25c1b21894b2a2da5794c07f96f0b6a87dc97e489773121c2220"
+    },
+    "keepalive.ps1": {
+      "bytes": 1783,
+      "sha256": "88706368d55f4954cad9c69ab95721aa1c3ac00325a5ecacd7f4d7e897d936a1"
+    },
+    "Start Namaste Buddha.bat": {
+      "bytes": 639,
+      "sha256": "721076e0a7ade83382b8fe501223a5704c6cb09c0a51d0982d63c05935a31ae5"
+    },
+    "Install Namaste Buddha.bat": {
+      "bytes": 827,
+      "sha256": "6004e9aadc766a9510ba9c561e781ef48a8238d3cf5ae0e58570c9671f1bc34b"
+    },
+    "ARTIFACT_HASHES.md": {
+      "bytes": 14177,
+      "sha256": "8e8666d592cfa8f4559e4c06d4dea0a752fad62e90ace0308a451dac87ab2730"
+    }
+  },
+  "live_pages_manifest": {
+    "http_status": 200,
+    "bytes": 583,
+    "sha256": "719ee867a1e21da396342a97194eba3185fd96dbd6b26ac4636e6bfd1107f0d1",
+    "manifest": {
+      "app": "Namaste Buddha ERP",
+      "version": {
+        "version_name": "13.23",
+        "version_code": 36
+      },
+      "version_name": "13.23",
+      "version_code": 36,
+      "android_apk": "https://namaste-buddha-updates.pages.dev/NamasteBuddha.apk",
+      "ios_pwa": "https://developer-steal-drawing-answering.trycloudflare.com/mobile",
+      "universal_update": "https://namaste-buddha-updates.pages.dev/",
+      "apk_sha256": "E5312DE31532B9C30DEC5BD7FB3EE5D02B0F7E15F907D25010B1E10E01E1F8A3",
+      "apk_bytes": 533123,
+      "api_base": "https://developer-steal-drawing-answering.trycloudflare.com"
+    },
+    "matches_local_release": false
+  },
+  "verified_at_utc": "2026-11-25T23:43:57.252371+00:00",
+  "release_status": "local_build_verified_live_deployment_pending",
+  "test_evidence": {
+    "mobile_sections_ui": {
+      "total": 185,
+      "pass": 185,
+      "fail": 0
+    },
+    "mobile_permission_matrix": {
+      "total": 74,
+      "pass": 74,
+      "fail": 0
+    },
+    "ota_discovery": {
+      "pass": 12,
+      "total": 12
+    },
+    "desktop_smoke": {
+      "rendered": true,
+      "exited_cleanly": true
+    }
+  }
+}
