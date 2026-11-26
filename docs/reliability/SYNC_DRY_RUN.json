@@ -1,0 +1,16 @@
+{
+  "generated_at": "2026-11-22T07:15:47+00:00",
+  "source": "erp.db sync_outbox (read-only)",
+  "limit": 50,
+  "result": {
+    "scanned": 0,
+    "published": 0,
+    "duplicate_keys_skipped": 0,
+    "blocked_by_circuit": 0,
+    "failed": 0,
+    "retry_delays": [],
+    "notifications": [],
+    "side_effects": "none (dry run)"
+  },
+  "note": "Dry run only. No event was marked delivered and no network call was made."
+}

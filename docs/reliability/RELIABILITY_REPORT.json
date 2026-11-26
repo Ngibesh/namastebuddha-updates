@@ -1,0 +1,751 @@
+{
+  "generated_at": "2026-11-25T03:31:39+00:00",
+  "target": "Namaste Buddha ERP",
+  "mode": "OBSERVE",
+  "score": {
+    "score": 100,
+    "status": "VERIFIED_HEALTHY",
+    "verified_healthy": true,
+    "critical_failure": false,
+    "components": {
+      "availability": 25,
+      "integrity": 25,
+      "sync": 20,
+      "recovery": 15,
+      "security": 10,
+      "learning": 5
+    },
+    "weights": {
+      "availability": 25,
+      "integrity": 25,
+      "sync": 20,
+      "recovery": 15,
+      "security": 10,
+      "learning": 5
+    },
+    "scored_at": "2026-11-25T03:31:39+00:00"
+  },
+  "outbox_diagnosis": {
+    "total": 25076,
+    "pending": 0,
+    "synced": 25076,
+    "by_entity": [],
+    "by_operation": [],
+    "with_errors": 0,
+    "with_attempts": 0,
+    "oldest_pending": null,
+    "newest_pending": null,
+    "action": "events preserved; investigate before any replay or dismissal"
+  },
+  "health_checks": [
+    {
+      "name": "health:local:8787",
+      "status": "HEALTHY",
+      "latency_ms": 46.0,
+      "evidence": [
+        "status=200",
+        "bytes=226",
+        "content_type="
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:37+00:00"
+    },
+    {
+      "name": "health:local:8789",
+      "status": "HEALTHY",
+      "latency_ms": 32.0,
+      "evidence": [
+        "status=200",
+        "bytes=226",
+        "content_type="
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:37+00:00"
+    },
+    {
+      "name": "health:public",
+      "status": "HEALTHY",
+      "latency_ms": 93.0,
+      "evidence": [
+        "status=200",
+        "bytes=226",
+        "content_type=application/json"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:37+00:00"
+    },
+    {
+      "name": "db:integrity_check",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "result=ok"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:38+00:00"
+    },
+    {
+      "name": "db:schema_version",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "version=10"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:38+00:00"
+    },
+    {
+      "name": "sync:outbox",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "pending=0",
+        "failed=0",
+        "oldest_pending=none"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:38+00:00"
+    },
+    {
+      "name": "integrity:payment_idempotency",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "duplicate_keys=0"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:38+00:00"
+    },
+    {
+      "name": "integrity:record_counts",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "students=1389",
+        "payments=1637"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:38+00:00"
+    },
+    {
+      "name": "backup:rollback_snapshot",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "sha256=DEDC2D2981A32AC2B0DB818D10F5F7348538F6CB0A966639A6C27B328A4C9B09",
+        "expected=DEDC2D2981A32AC2B0DB818D10F5F7348538F6CB0A966639A6C27B328A4C9B09",
+        "size=32673792"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:38+00:00"
+    },
+    {
+      "name": "backup:sqlite_integrity",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "result=ok"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:38+00:00"
+    },
+    {
+      "name": "source:main.py",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "bytes=417630",
+        "compile=ok"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "name": "source:server.py",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "bytes=250903",
+        "compile=ok"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "name": "source:database.py",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "bytes=43170",
+        "compile=ok"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "name": "source:mobile.html",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "bytes=346475",
+        "read=ok"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "name": "source:nepali_calendar.py",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "bytes=9415",
+        "compile=ok"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "name": "source:reliability.py",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "bytes=13251",
+        "compile=ok"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "name": "source:sync_worker.py",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "bytes=4412",
+        "compile=ok"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "name": "source:ops/reliability_check.py",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "bytes=17927",
+        "compile=ok"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "name": "source:ops/sync_dry_run.py",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "bytes=1631",
+        "compile=ok"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "name": "source:ops/test_reliability.py",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "bytes=4468",
+        "compile=ok"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "name": "source:ops/test_sync_worker.py",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "bytes=3125",
+        "compile=ok"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "name": "security:env_credential_hygiene",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "credential_env_present=none"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "name": "security:token_found_absent",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "exists=False"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "name": "security:permission_gate",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "middleware=_api_permission_gate"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "name": "backup:onedrive_link",
+      "status": "UNKNOWN",
+      "latency_ms": null,
+      "evidence": [
+        "configured=False",
+        "token_present=False",
+        "token_values=never-read"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "name": "learning:incident_kb",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "exists=True"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "name": "learning:task_ledger",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "exists=True"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "name": "sync:dry_run_report",
+      "status": "HEALTHY",
+      "latency_ms": null,
+      "evidence": [
+        "exists=True",
+        "read-only dry run; no events marked delivered"
+      ],
+      "critical_failure": false,
+      "checked_at": "2026-11-25T03:31:39+00:00"
+    }
+  ],
+  "agent_reports": [
+    {
+      "agent_id": "guardian",
+      "component": "health",
+      "mode": "OBSERVE",
+      "status": "HEALTHY",
+      "checks": [
+        {
+          "name": "health:local:8787",
+          "status": "HEALTHY",
+          "latency_ms": 46.0,
+          "evidence": [
+            "status=200",
+            "bytes=226",
+            "content_type="
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:37+00:00"
+        },
+        {
+          "name": "health:local:8789",
+          "status": "HEALTHY",
+          "latency_ms": 32.0,
+          "evidence": [
+            "status=200",
+            "bytes=226",
+            "content_type="
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:37+00:00"
+        },
+        {
+          "name": "health:public",
+          "status": "HEALTHY",
+          "latency_ms": 93.0,
+          "evidence": [
+            "status=200",
+            "bytes=226",
+            "content_type=application/json"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:37+00:00"
+        }
+      ],
+      "recommendations": [],
+      "timestamp": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "agent_id": "pipeline",
+      "component": "api/database",
+      "mode": "OBSERVE",
+      "status": "HEALTHY",
+      "checks": [
+        {
+          "name": "health:public",
+          "status": "HEALTHY",
+          "latency_ms": 93.0,
+          "evidence": [
+            "status=200",
+            "bytes=226",
+            "content_type=application/json"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:37+00:00"
+        },
+        {
+          "name": "db:integrity_check",
+          "status": "HEALTHY",
+          "latency_ms": null,
+          "evidence": [
+            "result=ok"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:38+00:00"
+        },
+        {
+          "name": "db:schema_version",
+          "status": "HEALTHY",
+          "latency_ms": null,
+          "evidence": [
+            "version=10"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:38+00:00"
+        }
+      ],
+      "recommendations": [],
+      "timestamp": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "agent_id": "live_sync",
+      "component": "outbox",
+      "mode": "OBSERVE",
+      "status": "HEALTHY",
+      "checks": [
+        {
+          "name": "sync:outbox",
+          "status": "HEALTHY",
+          "latency_ms": null,
+          "evidence": [
+            "pending=0",
+            "failed=0",
+            "oldest_pending=none"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:38+00:00"
+        },
+        {
+          "name": "sync:dry_run_report",
+          "status": "HEALTHY",
+          "latency_ms": null,
+          "evidence": [
+            "exists=True",
+            "read-only dry run; no events marked delivered"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:39+00:00"
+        }
+      ],
+      "recommendations": [],
+      "timestamp": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "agent_id": "mobile",
+      "component": "android/ios/web clients",
+      "mode": "OBSERVE",
+      "status": "UNKNOWN",
+      "checks": [
+        {
+          "name": "role:mobile",
+          "status": "UNKNOWN",
+          "latency_ms": null,
+          "evidence": [
+            "no physical-device evidence in this environment"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:39+00:00"
+        }
+      ],
+      "recommendations": [
+        "Review role:mobile: no physical-device evidence in this environment"
+      ],
+      "timestamp": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "agent_id": "security",
+      "component": "auth/credentials",
+      "mode": "OBSERVE",
+      "status": "HEALTHY",
+      "checks": [
+        {
+          "name": "security:env_credential_hygiene",
+          "status": "HEALTHY",
+          "latency_ms": null,
+          "evidence": [
+            "credential_env_present=none"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:39+00:00"
+        },
+        {
+          "name": "security:token_found_absent",
+          "status": "HEALTHY",
+          "latency_ms": null,
+          "evidence": [
+            "exists=False"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:39+00:00"
+        },
+        {
+          "name": "security:permission_gate",
+          "status": "HEALTHY",
+          "latency_ms": null,
+          "evidence": [
+            "middleware=_api_permission_gate"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:39+00:00"
+        }
+      ],
+      "recommendations": [],
+      "timestamp": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "agent_id": "repair_qa",
+      "component": "source/test gates",
+      "mode": "OBSERVE",
+      "status": "HEALTHY",
+      "checks": [
+        {
+          "name": "source:main.py",
+          "status": "HEALTHY",
+          "latency_ms": null,
+          "evidence": [
+            "bytes=417630",
+            "compile=ok"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:39+00:00"
+        },
+        {
+          "name": "source:server.py",
+          "status": "HEALTHY",
+          "latency_ms": null,
+          "evidence": [
+            "bytes=250903",
+            "compile=ok"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:39+00:00"
+        },
+        {
+          "name": "source:database.py",
+          "status": "HEALTHY",
+          "latency_ms": null,
+          "evidence": [
+            "bytes=43170",
+            "compile=ok"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:39+00:00"
+        },
+        {
+          "name": "source:mobile.html",
+          "status": "HEALTHY",
+          "latency_ms": null,
+          "evidence": [
+            "bytes=346475",
+            "read=ok"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:39+00:00"
+        },
+        {
+          "name": "source:nepali_calendar.py",
+          "status": "HEALTHY",
+          "latency_ms": null,
+          "evidence": [
+            "bytes=9415",
+            "compile=ok"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:39+00:00"
+        },
+        {
+          "name": "source:reliability.py",
+          "status": "HEALTHY",
+          "latency_ms": null,
+          "evidence": [
+            "bytes=13251",
+            "compile=ok"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:39+00:00"
+        },
+        {
+          "name": "source:sync_worker.py",
+          "status": "HEALTHY",
+          "latency_ms": null,
+          "evidence": [
+            "bytes=4412",
+            "compile=ok"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:39+00:00"
+        },
+        {
+          "name": "source:ops/reliability_check.py",
+          "status": "HEALTHY",
+          "latency_ms": null,
+          "evidence": [
+            "bytes=17927",
+            "compile=ok"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:39+00:00"
+        },
+        {
+          "name": "source:ops/sync_dry_run.py",
+          "status": "HEALTHY",
+          "latency_ms": null,
+          "evidence": [
+            "bytes=1631",
+            "compile=ok"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:39+00:00"
+        },
+        {
+          "name": "source:ops/test_reliability.py",
+          "status": "HEALTHY",
+          "latency_ms": null,
+          "evidence": [
+            "bytes=4468",
+            "compile=ok"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:39+00:00"
+        },
+        {
+          "name": "source:ops/test_sync_worker.py",
+          "status": "HEALTHY",
+          "latency_ms": null,
+          "evidence": [
+            "bytes=3125",
+            "compile=ok"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:39+00:00"
+        }
+      ],
+      "recommendations": [],
+      "timestamp": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "agent_id": "backup",
+      "component": "snapshots/OneDrive",
+      "mode": "OBSERVE",
+      "status": "UNKNOWN",
+      "checks": [
+        {
+          "name": "backup:rollback_snapshot",
+          "status": "HEALTHY",
+          "latency_ms": null,
+          "evidence": [
+            "sha256=DEDC2D2981A32AC2B0DB818D10F5F7348538F6CB0A966639A6C27B328A4C9B09",
+            "expected=DEDC2D2981A32AC2B0DB818D10F5F7348538F6CB0A966639A6C27B328A4C9B09",
+            "size=32673792"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:38+00:00"
+        },
+        {
+          "name": "backup:sqlite_integrity",
+          "status": "HEALTHY",
+          "latency_ms": null,
+          "evidence": [
+            "result=ok"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:38+00:00"
+        },
+        {
+          "name": "backup:onedrive_link",
+          "status": "UNKNOWN",
+          "latency_ms": null,
+          "evidence": [
+            "configured=False",
+            "token_present=False",
+            "token_values=never-read"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:39+00:00"
+        }
+      ],
+      "recommendations": [
+        "Review backup:onedrive_link: configured=False"
+      ],
+      "timestamp": "2026-11-25T03:31:39+00:00"
+    },
+    {
+      "agent_id": "learning",
+      "component": "incident history",
+      "mode": "OBSERVE",
+      "status": "HEALTHY",
+      "checks": [
+        {
+          "name": "learning:incident_kb",
+          "status": "HEALTHY",
+          "latency_ms": null,
+          "evidence": [
+            "exists=True"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:39+00:00"
+        },
+        {
+          "name": "learning:task_ledger",
+          "status": "HEALTHY",
+          "latency_ms": null,
+          "evidence": [
+            "exists=True"
+          ],
+          "critical_failure": false,
+          "checked_at": "2026-11-25T03:31:39+00:00"
+        }
+      ],
+      "recommendations": [],
+      "timestamp": "2026-11-25T03:31:39+00:00"
+    }
+  ],
+  "unverified": [
+    "Physical-device install, camera, QR, push notification and offline behaviour",
+    "Native signed IPA (Windows cannot build/sign with Xcode)",
+    "OneDrive end-to-end upload/restore (credentials not available here)",
+    "Seconds-level live delivery on every Wi-Fi/data network",
+    "Release artifacts for the current uncommitted source (version decision pending)"
+  ],
+  "blocked": [
+    "Publishing needs fresh rotated Cloudflare credentials as transient env vars",
+    "R2 direct publish remains mirror-only; Pages Direct Upload is canonical"
+  ],
+  "note": "Scores are evidence-based snapshots, not guarantees of zero failures."
+}
