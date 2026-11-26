@@ -1,7 +1,7 @@
 # Namaste Buddha ERP - finalize iOS cloud build on Windows
 # Run in PowerShell after installing Git and logging into GitHub (git credential manager/browser).
 $ErrorActionPreference = "Stop"
-$root = "D:\NamasteBuddhaERP"
+$root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
@@ -12,14 +12,14 @@ Write-Host "== Git status =="
 git status
 
 $files = @(
+  ".github/workflows/build-ios.yml",
   ".github/workflows/ios-build.yml",
-  "ios-app/WINDOWS_BUILD_INSTALL.md",
-  "ios-app/patch_info_plist.py",
-  "ios-app/capacitor.config.json",
-  "ios-app/package.json",
-  "ios-app/www/index.html",
-  "ops/FINALIZE_IOS_WINDOWS.ps1",
-  "IOS_READY_TO_FINALIZE.md"
+  "ios-native/NamasteBuddha.xcodeproj/project.pbxproj",
+  "ios-native/Info.plist",
+  "ios-native/NamasteBuddha.entitlements",
+  "ios-native/Package.swift",
+  "ops/test_release_pipeline.py",
+  "ops/FINALIZE_IOS_WINDOWS.ps1"
 )
 $existing = @()
 foreach ($f in $files) { if (Test-Path (Join-Path $root $f)) { $existing += $f } }

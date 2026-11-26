@@ -1,0 +1,327 @@
+PASS source:main.py:Invoice number (optional) 
+PASS source:main.py:_view_statement_pdf 
+PASS source:main.py:_stmt_data(self, d1, d2, category 
+PASS source:main.py:autologin.flag 
+PASS source:main.py:"LOGIN" 
+PASS source:main.py:reminder_enabled 
+PASS source:main.py:???? ????? 
+PASS source:main.py:Namaste Accounting 
+PASS source:main.py:3650 
+PASS source:server.py:@app.get("/update" 
+PASS source:server.py:_api_permission_gate 
+PASS source:server.py:/api/reminders/config 
+PASS source:server.py:IdempotencyConflict, backup_database, ca 
+PASS source:server.py:reminder_days 
+PASS source:server.py:category=None 
+PASS source:server.py:_stmt_kind(d1, d2, category 
+PASS source:server.py:BUSINESS_NAME 
+PASS source:server.py:s.name AS student_name 
+PASS source:server.py:/receipts/{token}/view.pdf 
+PASS source:server.py:X-Frame-Options"] = "SAMEORIGIN 
+PASS source:server.py:"X-Frame-Options": "SAMEORIGIN" 
+PASS source:server.py:"X-Content-Type-Options": "nosniff" 
+PASS source:server.py:"apk_url": f"{base}/NamasteBuddha.apk" 
+PASS source:server.py:/api/audit/export.csv 
+PASS source:invoices.py:BUSINESS_NAME = "Namaste Buddha Driving  
+PASS source:invoices.py:_logo_path() 
+PASS source:invoices.py:custom_bill_no 
+PASS source:invoices.py:Bill No 
+PASS source:receipts.py:BUSINESS_NAME = "Namaste Buddha Driving  
+PASS source:receipts.py:_logo_path() 
+PASS source:receipts.py:qrcode.QRCode 
+PASS source:receipts.py:custom_bill_no 
+PASS source:receipts.py:Bill No 
+PASS source:mobile.html:id="add-receipt-amount" 
+PASS source:mobile.html:maxlength="10" pattern="[0-9]{10}" 
+PASS source:mobile.html:INVOICE NUMBER (OPTIONAL) 
+PASS source:mobile.html:max="3650" 
+PASS source:mobile.html:openPdfViewer 
+PASS source:mobile.html:openQrScanner 
+PASS source:mobile.html:NamasteNative.openExternal 
+PASS source:mobile.html:All Students 
+PASS source:mobile.html:Namaste Accounting 
+PASS source:mobile.html:stmt-category 
+PASS source:mobile.html:???? ????? 
+PASS source:mobile.html:PERMANENT_MANIFEST_URL 
+PASS source:mobile.html:normalizeUpdateCandidate 
+PASS source:mobile.html:selectUpdateCandidate 
+PASS source:mobile.html:updateAppVerified 
+PASS source:mobile.html:report-xlsx 
+PASS source:mobile.html:audit-xlsx 
+PASS source:mobile.html:module-student-suggest 
+PASS source:mobile.html:SEARCH STUDENT (type a name / phone / ad 
+PASS source:mobile.html:id="st-list" class="list" 
+PASS source:mobile.html:class="card list" id="rep-period-daily" 
+PASS source:mobile.html:/api/audit/export.csv?from= 
+PASS source:mobile.html:function escAttr( 
+PASS source:mobile.html:have >= latest 
+PASS source:mobile.html:window.NamasteNative.updateAppVerified | 
+PASS source:mobile.html:if (backup) backup.style.display 
+PASS source:mobile.html:data-id="${escAttr(s.id)}" 
+PASS source:android/AndroidManifest.xml:android.permission.CAMERA 
+PASS legacy-name absent:main.py 
+PASS legacy-name absent:server.py 
+PASS legacy-name absent:mobile.html 
+PASS file:pdfjs/pdf.min.js 
+PASS file:pdfjs/pdf.worker.min.js 
+PASS file:pdfjs/LICENSE 
+PASS visible-version:desktop/mobile labels removed 
+PASS feature:main.py:"Show password" 
+PASS feature:main.py:nepali_calendar.format_bs 
+PASS feature:main.py:def show_calendar_dialog 
+PASS feature:main.py:Driving packages 
+PASS feature:main.py:Enable / Disable 
+PASS feature:main.py:Student section is gallery-only 
+PASS feature:main.py:issued_by 
+PASS feature:main.py:def _view_pdf( 
+PASS feature:main.py:pypdfium2 
+PASS feature:main.py:Pick any date 
+PASS feature:main.py:Choose any date 
+PASS feature:main.py:Theme and logout stay at the very bottom 
+PASS feature:main.py:HAS_PDFIUM 
+PASS feature:main.py:def date_entry( 
+PASS feature:main.py:Sort: Newest first 
+PASS feature:main.py:CASE WHEN LOWER(TRIM(a.status)) LIKE 'pres 
+PASS feature:main.py:display_label( 
+PASS feature:main.py:CUSTOM BILL NO (OPTIONAL) 
+PASS feature:main.py:clean_custom_bill_no 
+PASS feature:server.py:active: int | None = 1 
+PASS feature:server.py:INSERT INTO courses(name,type,duration_day 
+PASS feature:server.py:values["issued_by"] = user.get("full_name" 
+PASS feature:server.py:INSERT INTO expenses(category, amount, dat 
+PASS feature:server.py:INSERT INTO incomes(category, amount, date 
+PASS feature:server.py:INSERT INTO daily_attendance(student_id, c 
+PASS feature:server.py:INSERT INTO scheduling(student_id, instruc 
+PASS feature:server.py:INSERT INTO license_tests(student_id, test 
+PASS feature:server.py:INSERT INTO vehicles(reg_no, type, model,  
+PASS feature:server.py:INSERT INTO inventory(item, category, quan 
+PASS feature:server.py:WHERE active=1 AND COALESCE(deleted,0)=0 A 
+PASS feature:server.py:@app.get("/api/reliability/status") 
+PASS feature:server.py:if path.startswith("/api/reliability") 
+PASS feature:server.py:const CACHE = 'namaste-shell-v4' 
+PASS feature:server.py:SHELL.has(url.pathname) 
+PASS feature:server.py:@app.get("/pdfjs/{filename}") 
+PASS feature:server.py:pdfjs/pdf.min.js 
+PASS feature:server.py:sort == "date" 
+PASS feature:server.py:from branding import 
+PASS feature:server.py:clean_custom_bill_no 
+PASS feature:server.py:custom_bill_no: str = "" 
+PASS feature:server.py:COALESCE(b.custom_bill_no,'') AS custom_bi 
+PASS feature:mobile.html:data-pw-toggle="st-pass" 
+PASS feature:mobile.html:data-perm= 
+PASS feature:mobile.html:function applyUserScope 
+PASS feature:mobile.html:function routeAllowed 
+PASS feature:mobile.html:id="date-lang-ne" 
+PASS feature:mobile.html:id="cal-lang-ne" 
+PASS feature:mobile.html:const NP_MONTH_DAYS 
+PASS feature:mobile.html:????? 
+PASS feature:mobile.html:??? 
+PASS feature:mobile.html:function npNum 
+PASS feature:mobile.html:list="module-package-list" 
+PASS feature:mobile.html:c.active !== 0 
+PASS feature:mobile.html:function refreshPackageSuggestions 
+PASS feature:mobile.html:data-course-active= 
+PASS feature:mobile.html:['issued_by','ISSUED BY','static'] 
+PASS feature:mobile.html:['Issued by', full.issued_by] 
+PASS feature:mobile.html:id="edit-photo" type="file" accept="image/ 
+PASS feature:mobile.html:capture="environment" 
+PASS feature:mobile.html:photo_base64: state.studentEditPhoto || un 
+PASS feature:mobile.html:id="dash-reliability-card" data-perm="__ad 
+PASS feature:mobile.html:async function loadReliabilityCard 
+PASS feature:mobile.html:id="a-custom-bill" 
+PASS feature:mobile.html:id="pay-custom-bill" 
+PASS feature:mobile.html:id="bill-custom-bill" 
+PASS feature:mobile.html:cleanCustomBillNo 
+PASS feature:mobile.html:custom_bill_no: cleanCustomBillNo 
+PASS feature:mobile.html:const NB_QUEUE_KEY = 'nb_offline_queue' 
+PASS feature:mobile.html:function nbQueueAdd 
+PASS feature:mobile.html:async function nbQueueDrain 
+PASS feature:mobile.html:function nbCachePut 
+PASS feature:mobile.html:'Idempotency-Key': item.key 
+PASS feature:mobile.html:window.addEventListener('online' 
+PASS feature:mobile.html:?OFFLINE:Saved on this device 
+PASS feature:mobile.html:nb-offline-badge 
+PASS feature:mobile.html:const NB_HEALTH_MS = 5 * 60 * 1000 
+PASS feature:mobile.html:async function nbCheckServerHealth 
+PASS feature:mobile.html:id="nb-server-notice" 
+PASS feature:mobile.html:Server is not working right now 
+PASS feature:mobile.html:window.NBHealth 
+PASS feature:mobile.html:setInterval(() => { nbCheckServerHealth(fa 
+PASS feature:mobile.html:????? ????? ??? ???????? ??? 
+PASS feature:mobile.html:Continue offline 
+PASS feature:mobile.html:src="/pdfjs/pdf.min.js" 
+PASS feature:mobile.html:function _nbPdfRenderPage 
+PASS feature:mobile.html:pdfjsLib.getDocument 
+PASS feature:mobile.html:id="pdf-prev" 
+PASS feature:mobile.html:id="pdf-next" 
+PASS feature:mobile.html:id="pdf-pages" 
+PASS feature:mobile.html:id="dtp-overlay" 
+PASS feature:mobile.html:function brandNumber 
+PASS feature:mobile.html:const isPresent 
+PASS feature:mobile.html:studentSort: 'date' 
+PASS feature:mobile.html:studentsSortBtn 
+PASS feature:mobile.html:function nbQueueMirror 
+PASS feature:mobile.html:nbQueueMirror(item) 
+PASS feature:mobile.html:queueId: item.id 
+PASS feature:mobile.html:const visible = nbLocalApplyOverlay(path,  
+PASS feature:mobile.html:nbCachePut(path, data);
+    data = nbLocal 
+PASS feature:mobile.html:if (state.token === NB_LOCAL_TOKEN) 
+PASS feature:mobile.html:setInterval(() => { if (!document.hidden)  
+PASS feature:mobile.html:setInterval(() => { if (navigator.onLine)  
+PASS feature:android/src/com/namastebuddha/app/OfflineStore.java:extends SQLiteOpenHelper 
+PASS feature:android/src/com/namastebuddha/app/OfflineStore.java:DB_NAME = "namaste_offline.db" 
+PASS feature:android/src/com/namastebuddha/app/OfflineStore.java:PRAGMA journal_mode=WAL 
+PASS feature:android/src/com/namastebuddha/app/OfflineStore.java:CREATE TABLE offline_records 
+PASS feature:android/src/com/namastebuddha/app/OfflineStore.java:adoptLegacy 
+PASS feature:android/src/com/namastebuddha/app/MainActivity.java:OfflineStore.get(MainActivity.this).putCac 
+PASS feature:android/src/com/namastebuddha/app/MainActivity.java:OfflineStore.get(MainActivity.this).put(sc 
+PASS feature:android/src/com/namastebuddha/app/MainActivity.java:OfflineStore.get(MainActivity.this).put(sc 
+PASS feature:android/src/com/namastebuddha/app/MainActivity.java:private List<String> scanLocalSubnet( 
+PASS feature:ops/make_apk_seed.py:PUBLIC_COURSE_KEYS = ("id", "name", "durat 
+PASS feature:ops/make_apk_seed.py:conn.execute("PRAGMA query_only = ON") 
+PASS feature:ops/make_apk_seed.py:os.replace(temporary, path) 
+PASS feature:ops/watchdog_v2.ps1:$GuardianIntervalSec = 300 
+PASS feature:ops/watchdog_v2.ps1:function Test-PublicHealth 
+PASS feature:ops/watchdog_v2.ps1:function Publish-AgentStatus 
+PASS feature:ops/watchdog_v2.ps1:SERVER_OK 
+PASS feature:ops/watchdog_v2.ps1:guardian_5m.log 
+PASS feature:ops/watchdog_v2.ps1:make_update_sheet.py 
+PASS feature:ops/make_update_sheet.py:args = sys.argv[1:] 
+PASS feature:ops/make_update_sheet.py:main("--live" in args, "--force-permanent" 
+PASS feature:ops/make_update_sheet.py:LIVE_UPDATE_URL.txt 
+PASS feature:ops/make_update_sheet.py:base + "/u" 
+PASS feature:ops/make_update_sheet.py:def permanent_is_fresh 
+PASS feature:sync_worker.py:class DryRunTransport 
+PASS feature:sync_worker.py:def dry_run 
+PASS feature:sync_worker.py:def load_pending 
+PASS feature:sync_worker.py:"side_effects": "none (dry run)" 
+PASS feature:ops/sync_dry_run.py:No database writes, no network 
+PASS feature:ops/sync_dry_run.py:SYNC_DRY_RUN.json 
+PASS feature:database.py:v9 -> v10: attribution on every notes/desc 
+PASS feature:database.py:"courses", "daily_attendance", "expenses", 
+PASS feature:database.py:SCHEMA_VERSION = 12 
+PASS feature:database.py:custom_bill_no TEXT DEFAULT '' 
+PASS feature:database.py:_add_column(conn, _table, "custom_bill_no" 
+PASS feature:nepali_calendar.py:BS_MONTHS_NP = ( 
+PASS feature:nepali_calendar.py:????? 
+PASS feature:nepali_calendar.py:??? 
+PASS feature:nepali_calendar.py:NP_DIGIT_MAP 
+PASS feature:nepali_calendar.py:def ad_to_bs 
+PASS feature:nepali_calendar.py:def bs_to_ad 
+PASS feature:branding.py:def display_number 
+PASS feature:branding.py:def display_label 
+PASS feature:branding.py:def display_filename 
+PASS feature:branding.py:def clean_custom_bill_no 
+PASS feature:NamasteBuddha.spec:pypdfium2 
+PASS feature:NamasteBuddha.spec:pdfium.dll 
+PASS feature:NamasteBuddha.spec:pdfjs/pdf.min.js 
+PASS feature:NamasteBuddha.spec:pdfjs/pdf.worker.min.js 
+PASS feature:NamasteBuddha.spec:branding 
+PASS feature:main.py:gallery-only student photo admission_camera=1, student_camera=0
+PASS mobile:inline JavaScript parses scripts=1 chars=371300
+PASS calendar:BS 2000-01-01 anchor 
+PASS calendar:AD 2024-01-27 to BS 
+PASS calendar:Nepali format 
+PASS calendar:Nepali digits and month names 
+PASS schema:courses active column 
+PASS schema:issued_by on attribution tables missing=
+PASS http:local:/health status=200 bytes=454
+PASS http:local:/login status=200 bytes=2397
+PASS http:local:/mobile status=200 bytes=473431
+PASS http:local:/dashboard status=200 bytes=473431
+PASS http:local:/tunnel_url.txt status=200 bytes=60
+PASS http:local:/install status=200 bytes=9219
+PASS http:local:/update status=200 bytes=8392
+PASS http:local:/u status=200 bytes=8392
+PASS http:local:/api/app/version status=200 bytes=493
+PASS http:local:/health status=200 bytes=517
+PASS http:local:/login status=200 bytes=2397
+PASS http:local:/mobile status=200 bytes=473431
+PASS http:local:/dashboard status=200 bytes=473431
+PASS http:local:/tunnel_url.txt status=200 bytes=60
+PASS http:local:/install status=200 bytes=9219
+PASS http:local:/update status=200 bytes=8392
+PASS http:local:/u status=200 bytes=8392
+PASS http:local:/api/app/version status=200 bytes=493
+PASS http:public:/health status=200 bytes=517
+PASS http:public:/login status=200 bytes=2397
+PASS http:public:/mobile status=200 bytes=473431
+PASS http:public:/dashboard status=200 bytes=473431
+PASS http:public:/tunnel_url.txt status=200 bytes=60
+PASS http:public:/install status=200 bytes=9219
+PASS http:public:/update status=200 bytes=8392
+PASS http:public:/u status=200 bytes=8392
+PASS http:public:/api/app/version status=200 bytes=607
+PASS login:visible LOGIN button 
+PASS mobile: All Students / Namaste Accounting 
+PASS version:code/name code=52 name=13.39 expected=52/13.39
+PASS version:apk metadata size=783105 bytes
+PASS update:device routing page 
+PASS apk:public download hash bytes=783105 sha256=C2492E1EAF12A60F333A7F1AC3ACC6E621155388AEF714D45617AF8C77593DE6
+PASS perm:8787:admin:GET:/api/users expected=200 got=200
+PASS perm:8787:admin:GET:/api/audit/export.csv expected=200 got=200
+PASS perm:8787:admin:GET:/api/reminders/config expected=200 got=200
+PASS perm:8787:admin:GET:/api/dashboard expected=200 got=200
+PASS perm:8787:admin:GET:/api/reliability/status expected=200 got=200
+PASS perm:8787:staff:GET:/api/students?limit=1 expected=200 got=200
+PASS perm:8787:staff:GET:/api/payments expected=200 got=200
+PASS perm:8787:staff:GET:/api/records?table=billing&limit=1 expected=200 got=200
+PASS perm:8787:staff:GET:/api/reminders/due expected=200 got=200
+PASS perm:8787:staff:GET:/api/users expected=403 got=403
+PASS perm:8787:staff:GET:/api/audit/export.csv expected=403 got=403
+PASS perm:8787:staff:GET:/api/reminders/config expected=403 got=403
+PASS perm:8787:staff:GET:/api/reliability/status expected=403 got=403
+PASS perm:8787:staff:GET:/api/courses expected=200 got=200
+PASS perm:8787:staff:GET:/api/records?table=audit_log expected=403 got=403
+PASS perm:8787:staff:POST:/api/records/users expected=403 got=403
+PASS perm:8787:staff:PATCH:/api/payments/1 expected=403 got=403
+PASS perm:8787:staff:PATCH:/api/billing/7 expected=403 got=403
+PASS perm:8787:staff:DELETE:/api/billing/7 expected=403 got=403
+PASS perm:8787:staff:POST:/api/payments/1/reverse expected=403 got=403
+PASS perm:8787:anon:GET:/api/users expected=401 got=401
+PASS perm:8787:anon:GET:/api/reliability/status expected=401 got=401
+PASS perm:8789:admin:GET:/api/users expected=200 got=200
+PASS perm:8789:admin:GET:/api/audit/export.csv expected=200 got=200
+PASS perm:8789:admin:GET:/api/reminders/config expected=200 got=200
+PASS perm:8789:admin:GET:/api/dashboard expected=200 got=200
+PASS perm:8789:admin:GET:/api/reliability/status expected=200 got=200
+PASS perm:8789:staff:GET:/api/students?limit=1 expected=200 got=200
+PASS perm:8789:staff:GET:/api/payments expected=200 got=200
+PASS perm:8789:staff:GET:/api/records?table=billing&limit=1 expected=200 got=200
+PASS perm:8789:staff:GET:/api/reminders/due expected=200 got=200
+PASS perm:8789:staff:GET:/api/users expected=403 got=403
+PASS perm:8789:staff:GET:/api/audit/export.csv expected=403 got=403
+PASS perm:8789:staff:GET:/api/reminders/config expected=403 got=403
+PASS perm:8789:staff:GET:/api/reliability/status expected=403 got=403
+PASS perm:8789:staff:GET:/api/courses expected=200 got=200
+PASS perm:8789:staff:GET:/api/records?table=audit_log expected=403 got=403
+PASS perm:8789:staff:POST:/api/records/users expected=403 got=403
+PASS perm:8789:staff:PATCH:/api/payments/1 expected=403 got=403
+PASS perm:8789:staff:PATCH:/api/billing/7 expected=403 got=403
+PASS perm:8789:staff:DELETE:/api/billing/7 expected=403 got=403
+PASS perm:8789:staff:POST:/api/payments/1/reverse expected=403 got=403
+PASS perm:8789:anon:GET:/api/users expected=401 got=401
+PASS perm:8789:anon:GET:/api/reliability/status expected=401 got=401
+PASS api:functional:/api/dashboard status=200 bytes=1215
+PASS api:functional:/api/debtors status=200 bytes=158165
+PASS api:functional:/api/students status=200 bytes=461
+PASS api:functional:/api/payments status=200 bytes=173688
+PASS api:functional:/api/billing status=200 bytes=109969
+PASS api:functional:/api/reminders/due status=200 bytes=59374
+PASS api:functional:/api/suggest status=200 bytes=1346
+PASS api:functional:/api/receipts/by-payment/1668 status=200 bytes=309
+PASS api:statement pdf status=200 bytes=3829 inline_headers=True
+PASS api:report pdf status=200 bytes=2589 inline_headers=True
+PASS api:xlsx:/api/reports/summary.xlsx status=200 bytes=3078 zip=True
+PASS api:xlsx:/api/statement.xlsx status=200 bytes=8293 zip=True
+PASS api:xlsx:/api/audit/export.xlsx status=200 bytes=61338 zip=True
+PASS api:receipt page status=200 bytes=10268
+PASS api:receipt inline pdf status=200 bytes=125208 inline=True
+PASS api:receipt qr decodes to public receipt or admission status=200 bytes=4195 decoded=https://penalties-thanks-offset-examining.trycloudflare.com/receipts/cT_CCO7Kj1S4YB5FyzY2g
+PASS api:neural voice reachable or clean fallback status=200 type=audio/mpeg bytes=11232
+PASS qa:sessions cleaned remaining=0
+PASS qr:live sheet decodes decoded=https://penalties-thanks-offset-examining.trycloudflare.com/u expected=https://penalties-thanks-offset-examining.trycloudflare.com/u
+PASS qr:permanent sheet decodes decoded=https://penalties-thanks-offset-examining.trycloudflare.com/u expected=https://penalties-thanks-offset-examining.trycloudflare.com/u
+PASS qr:manifest apk hash manifest must identify the shipped APK
+TOTAL 325 FAILURES 0

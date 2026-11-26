@@ -15,9 +15,10 @@
 param([switch]$SkipCheck)
 
 $ErrorActionPreference = 'Stop'
-$Base = 'D:\NamasteBuddhaERP'
+$Base = Split-Path -Parent $PSScriptRoot
 $Py = Join-Path $Base 'apk\devtools\python\python.exe'
-$Account = '093cdc024c746a2b6505f5720dbd7840'
+$Account = $env:CF_ACCOUNT_ID
+if (-not $Account) { $Account = Read-Host 'Cloudflare account ID' }
 
 $sec = Read-Host 'Cloudflare API token (input hidden)' -AsSecureString
 $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec)
@@ -42,8 +43,8 @@ try {
 
     Write-Host '--- Step 3: verify the live release ---'
     Write-Host 'curl https://namaste-buddha-updates.pages.dev/update_manifest.json'
-    Write-Host 'Expected version_name 13.23, version_code 36.'
-    Write-Host 'Expected apk_sha256 EF2BDC5BC7BD7DE7F6CF511FBB57CD8CCF317FC5795AF8B55E09B858DD939E32'
+    Write-Host 'Expected version_name 13.39, version_code 52.'
+    Write-Host 'Expected apk_sha256 C2492E1EAF12A60F333A7F1AC3ACC6E621155388AEF714D45617AF8C77593DE6'
 }
 finally {
     $plain = $null

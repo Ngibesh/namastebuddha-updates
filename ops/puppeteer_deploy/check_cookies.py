@@ -1,8 +1,10 @@
+import os
 import sqlite3
 
+local_appdata = os.environ.get('LOCALAPPDATA', os.path.join(os.path.expanduser('~'), 'AppData', 'Local'))
 paths = [
-    r'C:\Users\acer\AppData\Local\Google\Chrome\User Data\Default\Network\Cookies',
-    r'C:\Users\acer\AppData\Local\Temp\opencode\cf-puppeteer-profile\Default\Network\Cookies',
+    os.path.join(local_appdata, 'Google', 'Chrome', 'User Data', 'Default', 'Network', 'Cookies'),
+    os.path.join(local_appdata, 'Temp', 'opencode', 'cf-puppeteer-profile', 'Default', 'Network', 'Cookies'),
 ]
 query = ("select host_key,name from cookies where host_key like '%cloudflare%' "
          "or host_key like '%google.com%' order by host_key,name limit 80")

@@ -2,7 +2,7 @@
 # side by side, so the owner only has to drag the folder into the upload box.
 $ErrorActionPreference = 'Stop'
 
-$folder = 'D:\NamasteBuddhaERP\ops\published\pages_upload'
+$folder = Join-Path (Split-Path -Parent $PSScriptRoot) 'ops\published\pages_upload'
 $url = 'https://dash.cloudflare.com/?to=/:account/pages/view/namaste-buddha-updates/deployments/new'
 
 if (-not (Test-Path -LiteralPath $folder)) {

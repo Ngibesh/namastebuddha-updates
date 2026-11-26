@@ -2,10 +2,12 @@
 Prints only masked fingerprints and verification results — never the values."""
 import glob
 import json
+import os
 import re
 import urllib.request
 
-PATHS = glob.glob(r"C:\Users\acer\.qoder\projects\C--Users-acer-Documents-Qoder-2026-11-17-7ac6d7ba\*.jsonl")
+HOME = os.environ.get("USERPROFILE", os.path.expanduser("~"))
+PATHS = glob.glob(os.path.join(HOME, ".qoder", "projects", "*", "*.jsonl"))
 cand = set()
 line_re = re.compile(r"(?i)cloudflare[^\n]{0,200}?([A-Za-z0-9_-]{40,64})")
 tok_re = re.compile(r"\b[A-Za-z0-9_-]{53}\b")
@@ -50,8 +52,6 @@ for tok in cand:
         good.append(tok)
 
 if good:
-    with open(r"D:\NamasteBuddhaERP\ops\token_found.txt", "w", encoding="utf-8") as fh:
-        fh.write(good[0])
-    print("VALID TOKEN FOUND and stored in ops/token_found.txt")
+    print("VALID TOKEN FOUND (not persisted); pass it via CF_API_TOKEN to the publisher")
 else:
     print("NO valid token found")

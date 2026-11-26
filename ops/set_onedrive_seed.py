@@ -1,7 +1,7 @@
 """Point the app at the owner's OneDrive copy of seed.json.
 
 Steps (one time):
-  1. In File Explorer open  C:\\Users\\acer\\OneDrive\\NAMASTE BUDDHA
+  1. In File Explorer open your OneDrive folder containing NAMASTE BUDDHA
   2. Right-click seed.json -> Share -> "Anyone with the link" -> Copy link
   3. Run:  apk/devtools/python/python.exe ops/set_onedrive_seed.py "PASTE_LINK"
 
