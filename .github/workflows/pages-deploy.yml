@@ -1,0 +1,83 @@
+name: Deploy update site to Cloudflare Pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PROJECT: namaste-buddha-updates
+      UPLOAD_DIR: ops/published/pages_upload
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fail clearly if rotated deployment secrets are absent
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Create a NEW Cloudflare Pages Edit token and add CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID as repository secrets. Pasted/expired tokens are not reused."
+            exit 1
+          fi
+
+      - name: Verify local release package before upload
+        run: |
+          python - <<'PY'
+          import hashlib, json, pathlib, sys
+          root = pathlib.Path('.')
+          upload = root / 'ops/published/pages_upload'
+          expected = {'index.html', 'universal_update.html', 'NamasteBuddha.apk',
+                      'update_manifest.json', 'discovery.json', 'tunnel_url.txt'}
+          actual = {p.name for p in upload.iterdir() if p.is_file()}
+          if actual != expected:
+              raise SystemExit(f'Upload root mismatch: missing={expected-actual} extra={actual-expected}')
+          apk = (upload / 'NamasteBuddha.apk').read_bytes()
+          digest = hashlib.sha256(apk).hexdigest().upper()
+          manifest = json.loads((upload / 'update_manifest.json').read_text(encoding='utf-8'))
+          if manifest['apk_sha256'].upper() != digest:
+              raise SystemExit(f'Manifest APK hash mismatch: {manifest["apk_sha256"]} != {digest}')
+          if manifest['version_code'] != 51 or manifest['version_name'] != '13.38':
+              raise SystemExit(f'Unexpected release identifiers: {manifest["version_name"]}/{manifest["version_code"]}')
+          print(f'LOCAL_PACKAGE_OK {manifest["version_name"]}/{manifest["version_code"]} {digest} {len(apk)}')
+          PY
+
+      - name: Deploy six-file package to Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy ${{ env.UPLOAD_DIR }} --project-name=${{ env.PROJECT }} --branch=main
+
+      - name: Verify live manifest and APK hash
+        run: |
+          python - <<'PY'
+          import hashlib, json, pathlib, time, urllib.request
+          local = json.loads(pathlib.Path('ops/published/pages_upload/update_manifest.json').read_text(encoding='utf-8'))
+          live_url = 'https://namaste-buddha-updates.pages.dev/update_manifest.json'
+          for attempt in range(12):
+              try:
+                  with urllib.request.urlopen(live_url, timeout=20) as response:
+                      live = json.loads(response.read().decode('utf-8'))
+                  break
+              except Exception:
+                  time.sleep(10)
+          else:
+              raise SystemExit('Live manifest was not reachable after deployment')
+          if live.get('apk_sha256', '').upper() != local['apk_sha256'].upper():
+              raise SystemExit(f'Live APK hash mismatch: {live.get("apk_sha256")} != {local["apk_sha256"]}')
+          if live.get('version_code') != local['version_code'] or live.get('version_name') != local['version_name']:
+              raise SystemExit(f'Live version mismatch: {live.get("version_name")}/{live.get("version_code")}')
+          apk_url = 'https://namaste-buddha-updates.pages.dev/NamasteBuddha.apk'
+          with urllib.request.urlopen(apk_url, timeout=60) as response:
+              payload = response.read()
+          digest = hashlib.sha256(payload).hexdigest().upper()
+          if digest != local['apk_sha256'].upper():
+              raise SystemExit(f'Live APK download hash mismatch: {digest}')
+          print(f'LIVE_RELEASE_VERIFIED={live["version_name"]}/{live["version_code"]} sha256={digest} bytes={len(payload)}')
+          PY
