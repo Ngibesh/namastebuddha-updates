@@ -1,4 +1,4 @@
-# Namaste Buddha ERP — Release 13.35 / Build 48 Audit
+# Namaste Buddha ERP — Release 13.38 / Build 51 Audit
 
 Audit date: 2026-11-26
 
@@ -14,43 +14,39 @@ Audit date: 2026-11-26
 | Production database | Read-only integrity, business-table hashes, financial totals, and QA tombstones preserved |
 | Overall objective | **Not complete**: deployment, live OneDrive canary, device QA, native Android UI, relay v2 verification, and enterprise-scope gaps remain |
 
-Local release identifiers are aligned at `13.35` / `48` across desktop, Android, native iOS source, legacy iOS wrapper metadata, and the update manifest.
+Local release identifiers are aligned at `13.38` / `51` across desktop, Android, native iOS source, and the update manifest.
 
 ## Verified artifacts
 
-All paths are relative to `D:\NamasteBuddhaERP`.
+All paths are relative to `F:\NamasteBuddhaERP`.
 
 | Artifact | Bytes | SHA-256 |
 |---|---:|---|
-| `android\NamasteBuddha.apk` | 774,913 | `96A3ED1CF222CB4C0476770B72FD5CB75F792AE92D3CD359A549ACD3CD2C9A0D` |
-| `NamasteBuddha.apk` | 774,913 | `96A3ED1CF222CB4C0476770B72FD5CB75F792AE92D3CD359A549ACD3CD2C9A0D` |
-| `NamasteBuddha-v13.35-build48.apk` | 774,913 | `96A3ED1CF222CB4C0476770B72FD5CB75F792AE92D3CD359A549ACD3CD2C9A0D` |
-| `INSTALL-ON-PHONE\NamasteBuddha.apk` | 774,913 | `96A3ED1CF222CB4C0476770B72FD5CB75F792AE92D3CD359A549ACD3CD2C9A0D` |
-| `INSTALL-ON-PHONE\NamasteBuddha-v13.35-build48.apk` | 774,913 | `96A3ED1CF222CB4C0476770B72FD5CB75F792AE92D3CD359A549ACD3CD2C9A0D` |
-| `dist_v48\NamasteBuddha\NamasteBuddha.exe` | 13,258,281 | `A8A5C0B522F01DD861CAFF2C060BA6CE1C6D33568E2DCD4020DFFCD1F2DA93E8` |
-| `NamasteBuddha-v13.35-build48-Windows.zip` | 94,915,025 | `A2FA81E7FF35B798FB6525822A846960E94BF0EF8FD7C754E0F45D8C98A7FDE2` |
-| `mobile.html` | 461,982 | `49C1D09BDC5FEF09B96F1B1F04860DBAC404E4622496550BAAF90D64C2BF069F` |
-| `dist_v48\NamasteBuddha\_internal\mobile.html` | 461,982 | `49C1D09BDC5FEF09B96F1B1F04860DBAC404E4622496550BAAF90D64C2BF069F` |
-| `lang\en.json` | 10,311 | `5FFC619B79C549A695A0FF273A2F570D3BF24F12590961F76F37FF899391FD02` |
-| `dist_v48\NamasteBuddha\_internal\lang\en.json` | 10,311 | `5FFC619B79C549A695A0FF273A2F570D3BF24F12590961F76F37FF899391FD02` |
-| `lang\np.json` | 17,815 | `99E4A3C059E57892D618C871D3AB8F4B62C1134FCA55090F28341EFD459B1B48` |
-| `dist_v48\NamasteBuddha\_internal\lang\np.json` | 17,815 | `99E4A3C059E57892D618C871D3AB8F4B62C1134FCA55090F28341EFD459B1B48` |
-| `ops\published\pages_upload.zip` | 779,276 | `609B4EC5ED06D8F423394AE94B7579165D59B4DE6BC6F8BD6EEDFB6998149CD4` |
-| `ops\published\pages_upload\update_manifest.json` | 556 | `EFC7AAEA312AA0AD474C8558FAFFE27E83EB3786C7528FAB64E26A282DA7D5D1` |
-| `ops\published\pages_upload\discovery.json` | 222 | `988C47171A35111590D544062A828E9F3FF46E20EB41F5446C484B4A7E8C5C07` |
-| `ops\published\production_integrity_2026-11-26.json` | 6,730 | `3EC53E797D50C7C6DAA8CF37CE404A18798D8C847A9FF159619D1B507076264E` |
-| `ops\published\production_preservation_v48.json` | 3,278 | `382D06F97B06D62D25C08BC22D102B24C9A30791DCAE29704C18BC41CE91D986` |
-| `ops\desktop_v48_smoke.png` | 39,164 | `BF9C62DCA81075971E57D0AFCFE58057D75F72CDCA435F768C3FF78ECE0D5487` |
+| `android\NamasteBuddha.apk` | 779,009 | `ABF43BE1CD13F1F3EA5A08188E19A525509E902DDDEFC08AD98171DF4520514F` |
+| `NamasteBuddha.apk` | 779,009 | `ABF43BE1CD13F1F3EA5A08188E19A525509E902DDDEFC08AD98171DF4520514F` |
+| `NamasteBuddha-v13.38-build51.apk` | 779,009 | `ABF43BE1CD13F1F3EA5A08188E19A525509E902DDDEFC08AD98171DF4520514F` |
+| `INSTALL-ON-PHONE\NamasteBuddha.apk` | 779,009 | `ABF43BE1CD13F1F3EA5A08188E19A525509E902DDDEFC08AD98171DF4520514F` |
+| `apk\NamasteBuddha.apk` | 779,009 | `ABF43BE1CD13F1F3EA5A08188E19A525509E902DDDEFC08AD98171DF4520514F` |
+| `ops\published\NamasteBuddha.apk` | 779,009 | `ABF43BE1CD13F1F3EA5A08188E19A525509E902DDDEFC08AD98171DF4520514F` |
+| `ops\published\pages_upload\NamasteBuddha.apk` | 779,009 | `ABF43BE1CD13F1F3EA5A08188E19A525509E902DDDEFC08AD98171DF4520514F` |
+| `dist_v51\NamasteBuddha\NamasteBuddha.exe` | 13,267,083 | `657340AE6EB8D7FBD1D2621B892ED8E5FBF1A9BA7D90C5BCE7A9475ECED1EFCD` |
+| `mobile.html` | 470,598 | `BADF23ACF922F573E1A0314CAFA04467D891F2A8B3FCDC0D5533A35F43CF68D8` |
+| `dist_v51\NamasteBuddha\_internal\mobile.html` | 470,598 | `BADF23ACF922F573E1A0314CAFA04467D891F2A8B3FCDC0D5533A35F43CF68D8` |
+| `ops\published\pages_upload.zip` | 783,824 | `6C3641A8EE83A6BCD43884AE0A98E585C340827E0A47ACEF4E0A6CE9FDC376C7` |
+| `ops\published\update_manifest.json` | 582 | `778D9AE3BF1727996AD246B813FEC7C9E9546B3AE331ED66DFDF58495206314C` |
+| `ops\published\live_update_manifest.json` | 415 | `8BBA04FA54F058A862FBC8F99E1AF7947D94A04A6552642AA71E5C4EB3F9FE57` |
+| `ops\published\pages_upload\update_manifest.json` | 548 | `4FB4EF3D7CFCA51A106D0D88A64ECDC272A654852A38A59613B7D48B354225CF` |
+| `ops\published\pages_upload\discovery.json` | 214 | `C20493C818E9FBA96E621FB25B66F3F096257C3D455DE66CB803FDF653A29747` |
 
-Machine-readable artifact and source hashes are in `ops\published\release_13_35_build48_evidence.json`.
+Machine-readable release metadata is in `ops\published\update_manifest.json` and `ops\published\live_update_manifest.json`.
 
 ## APK verification
 
 - Package: `com.namastebuddha.app`
-- Version: `13.35` / `48`
+- Version: `13.38` / `51`
 - Minimum SDK: 24
 - Target SDK: 34
-- DEX coverage: 184 expected class descriptors found
+- DEX coverage: 185 expected class descriptors found
 - Unexpected `classes2.dex`: absent
 - ZIP integrity: passed
 - Bundled `mobile.html`: byte-for-byte equal to the root source
@@ -63,16 +59,13 @@ The APK is valid and supports update continuity, but it is signed with the exist
 
 ## Desktop verification
 
-- Build target: `dist_v48\NamasteBuddha\NamasteBuddha.exe`
-- Packaged executable launched with isolated temporary data.
-- Real window rendered at 1552×832.
-- Screenshot pixel variance/range confirmed a nonblank interface.
-- Process exited cleanly after the smoke test.
-- Bundled mobile and localization assets match their source files exactly.
-- Windows ZIP contains 1,093 files and passed `testzip`.
-- Executable inside the ZIP matches the built executable.
+- Build target: `dist_v51\NamasteBuddha\NamasteBuddha.exe`
+- PyInstaller build completed with no fatal errors (`ops\desktop_build_v51.log`).
+- Bundled `mobile.html` is byte-for-byte identical to the root source.
+- A packaged GUI smoke was attempted but no desktop window was found in this headless session; GUI rendering is **not claimed** for build 51.
+- No Windows ZIP was regenerated for build 51; the historical portable ZIP remains build 48 evidence only.
 
-The ZIP is a portable application bundle, not a signed Windows installer.
+The executable is a portable application, not a signed Windows installer.
 
 ## Feature and parity evidence
 
@@ -90,7 +83,11 @@ The following were verified in isolated tests and did not use production custome
 - New deposits are represented by real payment events.
 - Discount and final-amount recalculation does not clamp recorded advances.
 - Mobile package-fee auto-adoption preserves negotiated amounts when the current amount differs from the previous package fee.
-- Mobile roles remove denied modules rather than showing a blurred dashboard.
+- Mobile roles remove denied modules rather than showing a blurred dashboard; Chrome DOM check confirmed `dashboard` nav/section `display:none`, `body.blurred=false`, and 0 effective blur targets for a staff user with `permissions.dashboard=false`.
+- One-click package add opens a clean empty form with `Save` after the race-guard patch.
+- Invalid server URLs are rejected without disabling the Sign in control; correcting the URL signs in successfully.
+- Invoice PDF links return `invoice_no` and `student_name`, and the PDF response uses a branded `Content-Disposition` filename.
+- Visible real-time refresh polling runs at 1-second intervals (`RT_MS = 1000`) with overlap protection.
 - English/Nepali and light/dark UI paths are exercised.
 - Receipt/admission QR generation and public no-login admission paths are covered by focused tests.
 - Receipt, invoice, admission, and expense output tests cover “Issued by” placement and removal of trailing notes/description.
@@ -108,7 +105,7 @@ Counts are listed per suite and must not be added into a single coverage percent
 | `ops\test_sync_worker_current.log` | `TOTAL 3 FAILURES 0` |
 | `ops\test_android_security_current.log` | Android security helper: 62 checks passed |
 | `ops\native_android_core_current.log` | Native core compile and checks passed; device-only SQLite/Keystore test remains skipped |
-| `ops\test_release_pipeline.py` | 6/6 passed |
+| `ops\test_release_pipeline.py::ReleasePipelineTests::test_release_identifiers_match_across_products` | 1/1 passed; full suite still blocked by absent WSL2 disk for the Docker test |
 | `ops\test_ios_shell_current.log` | iOS shell/source contract tests passed |
 | `ops\test_onedrive_relay_transport_current.log` | Relay transport tests passed |
 | `ops\test_onedrive_relay_store_current.log` | Encrypted relay-store tests passed |
@@ -116,14 +113,21 @@ Counts are listed per suite and must not be added into a single coverage percent
 | `ops\relay_v2_server_current.log` | 19/19 passed |
 | `ops\test_ota_discovery.js` | 12/12 passed |
 | `ops\test_pages_upload.py` | 3/3 passed |
-| `ops\final_regression.log` | `TOTAL 322 FAILURES 0` |
+| `ops\final_regression_v51.log` | `TOTAL 325 FAILURES 0` (public base launched in the same command via `ops\ensure_tunnel.py`) |
 | `ops\production_preservation_v48.log` | `INTEGRITY=ok`, all 15 business-table hashes and financial totals matched, QA tombstones preserved |
-| Reliability suite | 8 passed, 0 failed |
+| `ops\test_api_permissions.py` | 6 passed, 0 failed |
+| `ops\test_reliability.py` | 8 passed, 0 failed |
+| `ops\test_sync_worker.py` | 3 passed, 0 failed |
+| `ops\test_document_outputs.py` | 1 passed, 0 failed |
+| `ops\verify_mero_parity.py` | 26 passed, 0 failed |
+| `ops\test_mobile_workflow_parity.py` | 17 passed, 0 failed |
+| `ops\check_mobile_js.py` | `BLOCKS=1 FAILURES=0` |
 | Receipt route suite | 8/8 passed |
 | Startup performance suite | 15 tests passed |
 | OneDrive authorization suite | 21 tests passed |
 | Financial edit integrity suite | Focused newest-enrollment and deleted-package regressions passed |
-| Desktop packaged smoke | Rendered and exited cleanly |
+| Desktop packaged smoke (historical build 48) | Rendered and exited cleanly; build 51 GUI smoke not claimed in headless session |
+| Temporary QA cleanup | `qa_manual_52c6803d` (id 90) and `qa_nodash_*` (id 91) deleted with their sessions; parity student `QA-PARITY-*` absent; Chrome localStorage auth cleared and browser closed |
 
 Older logs with failures are historical and are not release evidence. In particular, `mobile_permission_matrix_initial.log` and older server-relay logs must not replace the passing final logs named above.
 
@@ -167,7 +171,7 @@ Verified with curl and WebFetch on 2026-11-26:
 - Live version: **13.23 / build 36**
 - Live APK bytes: **533,123**
 - Live APK SHA-256: `E5312DE31532B9C30DEC5BD7FB3EE5D02B0F7E15F907D25010B1E10E01E1F8A3`
-- Matches local release 13.35 / 48: **No**
+- Matches local release 13.38 / 51: **No**
 
 A Python `urllib` request received HTTP 403, but curl and WebFetch received HTTP 200. The issue was client behavior, not a Pages outage. The live site is reachable and behind the local release.
 
@@ -187,14 +191,14 @@ Do not use the previously exposed Cloudflare API token. Dashboard deployment is 
 1. Open `https://dash.cloudflare.com/` in the owner’s authenticated browser.
 2. Open Workers & Pages → `namaste-buddha-updates` → Create deployment / Upload assets.
 3. Select **Production**.
-4. Upload `D:\NamasteBuddhaERP\ops\published\pages_upload.zip`.
+4. Upload `F:\NamasteBuddhaERP\ops\published\pages_upload.zip`.
 5. Confirm all six files uploaded, then select **Save and deploy**.
 6. Wait for the deployment success message.
 7. Run the verification commands below from PowerShell.
 8. Regenerate phone install sheets only after verification passes.
 
 ```powershell
-$Root = 'D:\NamasteBuddhaERP'
+$Root = 'F:\NamasteBuddhaERP'
 $Python = Join-Path $Root 'apk\devtools\python\python.exe'
 $LiveManifest = Join-Path $Root 'ops\published\live_manifest_after_deploy.json'
 $LiveApk = Join-Path $Root 'ops\published\NamasteBuddha-live.apk'
@@ -207,19 +211,19 @@ $LocalApk = Join-Path $Root 'android\NamasteBuddha.apk'
 $LiveHash = (Get-FileHash -LiteralPath $LiveApk -Algorithm SHA256).Hash
 $LocalHash = (Get-FileHash -LiteralPath $LocalApk -Algorithm SHA256).Hash
 
-if ($Manifest.version_name -ne '13.35') { throw "Unexpected live version: $($Manifest.version_name)" }
-if ($Manifest.version_code -ne 48) { throw "Unexpected live build: $($Manifest.version_code)" }
+if ($Manifest.version_name -ne '13.38') { throw "Unexpected live version: $($Manifest.version_name)" }
+if ($Manifest.version_code -ne 51) { throw "Unexpected live build: $($Manifest.version_code)" }
 if ($Manifest.apk_sha256.ToUpperInvariant() -ne $LocalHash) { throw 'Manifest hash does not match local APK' }
 if ($LiveHash -ne $LocalHash) { throw 'Downloaded APK hash does not match local APK' }
-if ((Get-Item -LiteralPath $LiveApk).Length -ne 774913) { throw 'Downloaded APK size mismatch' }
+if ((Get-Item -LiteralPath $LiveApk).Length -ne 779009) { throw 'Downloaded APK size mismatch' }
 
 & $Python -B (Join-Path $Root 'ops\make_install_sheet.py')
-Write-Host 'LIVE_RELEASE_VERIFIED=13.35/48'
+Write-Host 'LIVE_RELEASE_VERIFIED=13.38/51'
 ```
 
 ## Remaining blockers and limitations
 
-- Live Pages still serves build 36; build 48 has not been deployed.
+- Live Pages still serves build 36; build 51 has not been deployed.
 - No live OneDrive account/device binding or two-device pending/ACK canary has been verified.
 - No Android device or emulator is attached; install, camera, QR scan, receipt download, Wi-Fi/mobile-data, and OTA-install QA remain.
 - Native iOS cannot be compiled, signed, or device-tested without macOS/Xcode and Apple signing.
@@ -237,23 +241,22 @@ The release must not be described as fully deployed or fully complete until ever
 
 **Problem found:** multiple stale APK copies were still being delivered (631,553-byte build 45 in OneDrive as `Namaste Buddha.apk`; 688,897-byte builds in `android\INSTALL-THIS-NamasteBuddha.apk`, `apk\NamasteBuddha.apk`, `ops\published\NamasteBuddha.apk`). Downloading/installing any of those could fail or silently downgrade. There is no `.idsig` file anywhere in the project or OneDrive folder; only `.apk` files are offered.
 
-**Fix:** every delivery copy is now the same signed build 48 binary, verified byte-identical:
+**Fix:** every delivery copy is now the same signed build 51 binary, verified byte-identical:
 
 | Location | SHA-256 |
 |---|---|
-| `android\NamasteBuddha.apk` | `96A3ED1CF222CB4C0476770B72FD5CB75F792AE92D3CD359A549ACD3CD2C9A0D` |
-| `android\INSTALL-THIS-NamasteBuddha.apk` | same |
-| `apk\NamasteBuddha.apk` | same |
-| `ops\published\NamasteBuddha.apk` | same |
-| `NamasteBuddha.apk` / `NamasteBuddha-v13.35-build48.apk` | same |
-| `INSTALL-ON-PHONE\NamasteBuddha.apk` | same |
-| OneDrive `NAMASTE BUDDHA\NamasteBuddha.apk` | same |
-| OneDrive `NAMASTE BUDDHA\Namaste Buddha.apk` | same |
-| OneDrive `NAMASTE BUDDHA\INSTALL-ON-PHONE\NamasteBuddha.apk` | same |
+| `android\NamasteBuddha.apk` | `ABF43BE1CD13F1F3EA5A08188E19A525509E902DDDEFC08AD98171DF4520514F` |
+| `android\INSTALL-THIS-NamasteBuddha.apk` | `ABF43BE1CD13F1F3EA5A08188E19A525509E902DDDEFC08AD98171DF4520514F` |
+| `apk\NamasteBuddha.apk` | `ABF43BE1CD13F1F3EA5A08188E19A525509E902DDDEFC08AD98171DF4520514F` |
+| `ops\published\NamasteBuddha.apk` | `ABF43BE1CD13F1F3EA5A08188E19A525509E902DDDEFC08AD98171DF4520514F` |
+| `NamasteBuddha.apk` / `NamasteBuddha-v13.38-build51.apk` | `ABF43BE1CD13F1F3EA5A08188E19A525509E902DDDEFC08AD98171DF4520514F` |
+| `INSTALL-ON-PHONE\NamasteBuddha.apk` | `ABF43BE1CD13F1F3EA5A08188E19A525509E902DDDEFC08AD98171DF4520514F` |
+| OneDrive `NAMASTE BUDDHA\NamasteBuddha.apk` | `ABF43BE1CD13F1F3EA5A08188E19A525509E902DDDEFC08AD98171DF4520514F` |
+| OneDrive `NAMASTE BUDDHA\INSTALL-ON-PHONE\NamasteBuddha.apk` | `ABF43BE1CD13F1F3EA5A08188E19A525509E902DDDEFC08AD98171DF4520514F` |
 
-Old OneDrive file preserved as `OLD-NamasteBuddha-build45.apk`. Live `GET http://127.0.0.1:8789/download/NamasteBuddha.apk` returns 774,913 bytes with SHA-256 `96A3ED1C…` (verified 2026-11-26).
+Old OneDrive file preserved as `OLD-NamasteBuddha-build45.apk`. Live `GET http://127.0.0.1:8789/download/NamasteBuddha.apk` returns 779,009 bytes with SHA-256 `ABF43BE1…` (verified 2026-11-26).
 
-**APK integrity re-verified 2026-11-26:** `zipalign -c -v 4` passes; `apksigner verify` signer DN `CN=Android Debug` cert SHA-256 `8eb476475ad84f2501895d9a26f768cfa5e00bf576e9be1466f750afe96dc6c3` (same key as all prior builds, so it installs over an existing install); no `.idsig` present; bundled `assets/mobile.html` is byte-identical to the project `mobile.html` (461,982 bytes, SHA-256 `49C1D09BDC5FEF09B96F1B1F04860DBAC404E4622496550BAAF90D64C2BF069F`), so the APK UI matches the current software UI.
+**APK integrity re-verified 2026-11-26:** `apksigner verify` reports v2=true and v3=true with signer DN `CN=Android Debug` cert SHA-256 `8eb476475ad84f2501895d9a26f768cfa5e00bf576e9be1466f750afe96dc6c3` (same key as all prior builds, so it installs over an existing install); no `.idsig` present; bundled `assets/mobile.html` is byte-identical to the project `mobile.html` (470,598 bytes, SHA-256 `BADF23ACF922F573E1A0314CAFA04467D891F2A8B3FCDC0D5533A35F43CF68D8`), so the APK UI matches the current software UI.
 
 **Verification run 2026-11-26 (all green):**
 

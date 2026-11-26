@@ -477,9 +477,9 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--red)}
     <div class="chart-head"><b>Latest activities</b><span class="chip">Live</span></div>
     <div class="list" id="dash-act-list"><div class="empty">Loading…</div></div>
   </div>
-  <div class="kpi-grid" id="kpi-grid"></div>
+  <div class="kpi-grid blur-target" id="kpi-grid"></div>
   <div class="section-h">Fleet &amp; operations</div>
-  <div class="kpi-grid" id="ops-grid"></div>
+  <div class="kpi-grid blur-target" id="ops-grid"></div>
   <div class="sync-row"><span class="pulse"></span> Live — auto refresh 5s <span id="sync-extra" class="muted"></span></div>
   <div class="chart-card" id="dash-revenue-card" data-perm="statement">
     <div class="chart-head"><b>Revenue vs expenses</b><span class="chip" id="chart-total">6 months</span></div>
@@ -501,7 +501,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--red)}
     <button data-go="reports" data-perm="reports"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports</button>
   </div>
   <div class="section-h">Recent payments</div>
-  <div class="list" id="recent-payments"></div>
+  <div class="list blur-target" id="recent-payments"></div>
 </section>
 
 <!-- ============ STUDENTS ============ -->
@@ -1262,6 +1262,19 @@ function firstErpSource(sources){
   return '';
 }
 const NB_BUNDLED_ORIGIN = 'https://appassets.androidplatform.net';
+/* When the ERP page itself is served from the PC over loopback, that origin is
+   authoritative. A stale tunnel URL in localStorage or tunnel_url.txt must never
+   replace it: api() refuses cross-origin tokens and would silently sign the user
+   out. Mobile-data clients (served from a public address) keep the saved tunnel. */
+function nbLocalAppOrigin(){
+  try {
+    const u = new URL(location.href);
+    if (u.origin === NB_BUNDLED_ORIGIN || !/^https?:$/.test(u.protocol)) return '';
+    const host = String(u.hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
+    if (host === 'localhost' || host === '127.0.0.1' || host === '::1') return u.origin;
+  } catch (e) {}
+  return '';
+}
 /* Legacy seed-only marker. Authenticated offline sessions keep their real token
    so cached reads, durable writes and normal idempotent replay share one path. */
 const NB_LOCAL_TOKEN = 'device-local';
@@ -1293,6 +1306,11 @@ function nbClearScopeStorage(){
 }
 const state = {
   server: (() => {
+    const localApp = nbLocalAppOrigin();
+    if (localApp) {
+      try { localStorage.setItem('nb_server', localApp); } catch (e) {}
+      return localApp;
+    }
     const saved = normalizeErpBase(localStorage.getItem('nb_server'));
     if (saved) return saved;
     try {
@@ -1905,6 +1923,8 @@ document.addEventListener('input', (e) => {
 /* Last-resort server address. The address book below is authoritative when it
    answers; this must never be an empty string or a redirect loop is possible. */
 const PUBLIC_SERVER = (() => {
+  const localApp = nbLocalAppOrigin();
+  if (localApp) return localApp;
   try {
     const saved = normalizeErpBase(localStorage.getItem('nb_server'));
     if (saved) return saved;
@@ -3332,7 +3352,7 @@ async function refreshServerIfStale(){
     sessionStorage.setItem('nb_server_refreshed', '1');
   } catch (e) {}
   const current = normalizeErpBase(state.server);
-  if (!current) return;
+  if (!current || nbLocalAppOrigin()) return;
   if (await probeErpServer(current)) return;
   if (await probeErpServer(current)) return;
   const live = normalizeErpBase(await discoverPublicServer());
@@ -3426,7 +3446,7 @@ async function nbCheckServerHealth(force){
          Follow it once, then the normal health check takes over again. */
       let live = '';
       try { live = normalizeErpBase(await discoverPublicServer()); } catch (e) {}
-      if (live && live !== base && !sessionStorage.getItem('nb_health_redirect')) {
+      if (live && live !== base && !nbLocalAppOrigin() && !sessionStorage.getItem('nb_health_redirect')) {
         sessionStorage.setItem('nb_health_redirect', '1');
         state.server = live;
         try { localStorage.setItem('nb_server', live); syncNativeSession(); } catch (e) {}
@@ -3553,12 +3573,12 @@ function syncNativeSession(){
 $('#login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = $('#login-btn');
-  btn.disabled = true; btn.textContent = 'Signing in…';
   const server = normalizeErpBase($('#login-server').value);
   if (!server){
     toast('Enter an HTTP(S) ERP server address, not a OneDrive or file-share link.', true);
     return;
   }
+  btn.disabled = true; btn.textContent = 'Signing in…';
   state.server = server;
   localStorage.setItem('nb_server', server);
   try {
@@ -3878,8 +3898,8 @@ $('#cal-next').addEventListener('click', () => shiftCalMonth(1));
 ['#date-lang-ne','#cal-lang-ne'].forEach(sel => $(sel)?.addEventListener('click', () => setDateLang('ne')));
 updateDateLangButtons();
 
-/* ============ REAL-TIME SYNC — every visible section refreshes in ≤5 s ============ */
-const RT_MS = 5000;
+/* ============ REAL-TIME SYNC — every visible section refreshes in ≤1 s ============ */
+const RT_MS = 1000;
 state.rtCache = {};
 let rtBusy = false;
 function renderIfChanged(key, sel, html){
@@ -4051,7 +4071,7 @@ async function loadDashActivities(){
   }
 }
 
-/* ============ PHONE-STYLE RING ALERTS — every new entry rings in ≤5 s ============ */
+/* ============ PHONE-STYLE RING ALERTS — every new entry rings in ≤1 s ============ */
 state.ringEnabled = localStorage.getItem('nb_ring') !== '0';
 state.feed = null;
 state.audio = null;
@@ -4501,7 +4521,7 @@ async function openStudent(id, refreshOnly){
     if (isCurrent()) toast(err.message, true);
   }
 }
-/* Silent 5-second refresh of the open student's money + payments (never touches forms). */
+/* Silent 1-second refresh of the open student's money + payments (never touches forms). */
 async function refreshStudentLive(){
   if (!state.currentStudent) return;
   const sid = Number(state.currentStudent);
@@ -4810,7 +4830,11 @@ $('#enroll-course').addEventListener('change', () => {
 const billingCourse = $('#bill-course');
 if (billingCourse) billingCourse.addEventListener('change', () => {
   const pkg = selectedPackage('#bill-course');
-  if (pkg) { const amount = $('#bill-amount'); if (amount) amount.value = Number(pkg.fee || 0).toFixed(2); }
+  if (pkg) {
+    const amount = $('#bill-amount');
+    /* A package fills an empty amount; it must never overwrite a typed price. */
+    if (amount && !(Number(amount.value || 0) > 0)) amount.value = Number(pkg.fee || 0).toFixed(2);
+  }
   updateBillSummary();
 });
 
@@ -4986,7 +5010,8 @@ function applyAdmissionPackage(){
   const pkg = selectedPackage('#a-course');
   if (!pkg) return;
   const amountEl = $('#a-amount');
-  if (amountEl) amountEl.value = Number(pkg.fee || 0).toFixed(2);
+  /* A package fills an empty amount; a manually entered amount stays untouched. */
+  if (amountEl && !(Number(amountEl.value || 0) > 0)) amountEl.value = Number(pkg.fee || 0).toFixed(2);
   const hidden = $('#a-package');
   if (hidden) hidden.value = pkg.name;
   calcAdmissionFinal();
@@ -5617,6 +5642,8 @@ function renderModules(){
 }
 
 let currentModule = null;
+/* Invalidates a pending async edit render when the user switches to add mode. */
+let moduleFormGeneration = 0;
 let moduleRequestId = 0;
 const MODULE_PERIOD_KEYS = {attendance: 1, staff_attendance: 1, license_tests: 1, certificates: 1, scheduling: 1, inquiries: 1, assets: 1, incomes: 1, notifications: 1};
 function modulePeriodState(key){
@@ -5758,9 +5785,10 @@ function updateModuleEnrollmentSummary(form){
   if (box) box.innerHTML = `<div class="stmt-line"><span>Final fee · automatic</span><b>${esc(rs(totals.total))}</b></div><div class="stmt-line"><span>Deposit paid now</span><b>${esc(rs(totals.deposit))}</b></div><div class="stmt-line"><span>Balance due</span><b style="color:#fb7185">${esc(rs(totals.balance))}</b></div>`;
 }
 
-async function openModule(key){
+async function openModule(key, showForm){
   const mod = MODULES[key];
   if (!mod) return;
+  moduleFormGeneration++;
   if (!isAdmin() && (MODULE_PERM[key] === null || !canPerm(MODULE_PERM[key]))){
     toast('This section is not enabled for your account', true); return;
   }
@@ -5793,7 +5821,7 @@ async function openModule(key){
       form.onchange = () => updateModuleEnrollmentSummary(form);
       updateModuleEnrollmentSummary(form);
     }
-    form.classList.add('hidden');
+    if (!showForm) form.classList.add('hidden');
     form.onsubmit = async (e) => {
       e.preventDefault();
       const payload = modulePayload(form, key);
@@ -5938,8 +5966,10 @@ document.addEventListener('click', async (e) => {
   const btn = e.target.closest('[data-course-edit]');
   if (!btn) return;
   e.preventDefault();
+  const generation = moduleFormGeneration;
   try {
     const d = await api('/api/courses');
+    if (generation !== moduleFormGeneration) return;
     const course = (d.courses || []).find(x => x.id === Number(btn.dataset.courseEdit));
     if (!course) { toast('Course not found', true); return; }
     const mod = MODULES['courses'];
@@ -5969,7 +5999,13 @@ document.addEventListener('click', async (e) => {
     $('#module-cancel')?.addEventListener('click', () => form.classList.add('hidden'));
   } catch (err) { toast(err.message, true); }
 });
-$('#module-toggle').addEventListener('click', () => $('#module-form').classList.toggle('hidden'));
+$('#module-toggle').addEventListener('click', async () => {
+  const form = $('#module-form');
+  /* Rebuild the clean create form. Without this, "+ Add" after an edit keeps
+     the PATCH handler and silently edits the previous package instead. */
+  if (currentModule) await openModule(currentModule, true);
+  form.classList.remove('hidden');
+});
 $('#module-back').addEventListener('click', () => go('more'));
 
 function moduleDeleteEndpoint(key, id){
@@ -6173,7 +6209,8 @@ async function printModuleStatement(key){
     const body = `<h1>${esc(mod.title)}</h1><div>${esc(state.modulePeriod && state.modulePeriod[key] ? state.modulePeriod[key].from + ' to ' + state.modulePeriod[key].to : 'All records')}</div>`
       + '<table><thead><tr>' + columns.map(c => '<th>' + esc(c[1]) + '</th>').join('') + '</tr></thead><tbody>'
       + (rows.length ? rows.map(r => '<tr>' + columns.map(c => '<td>' + esc(r[c[0]] == null ? '' : r[c[0]]) + '</td>').join('') + '</tr>').join('') : '<tr><td colspan="' + columns.length + '">No records</td></tr>')
-      + '</tbody></table><footer>Namaste Buddha · ' + rows.length + ' records</footer>';
+      + '</tbody></table><footer>' + rows.length + ' records</footer>'
+      + '<footer class="issued">Issued by ' + esc((state.user && (state.user.full_name || state.user.username)) || 'Namaste Buddha') + '</footer>';
     printHtmlDocument(mod.title + ' statement', body);
   } catch (err) { toast(err.message, true); }
 }
@@ -6602,7 +6639,7 @@ async function loadStaffUsers(){
       const perms = u.permissions || {};
       const cnt = u.role === 'Admin' ? 'full access' : (Object.keys(perms).filter(k => perms[k]).length + ' permissions');
       return `<div class="item"><div class="avatar">${u.role === 'Admin' ? '👑' : '🧑‍💼'}</div>
-        <div class="meta"><b>${esc(u.full_name || u.username)}${u.active === 0 ? ' (disabled)' : ''}</b><span>${esc(u.username)} · ${esc(u.role)} · ${esc(cnt)}${u.blur_dashboard ? ' · blurred dashboard' : ''}</span></div>
+        <div class="meta"><b>${esc(u.full_name || u.username)}${u.active === 0 ? ' (disabled)' : ''}</b><span>${esc(u.username)} · ${esc(u.role)} · ${esc(cnt)}${u.blur_dashboard && (perms.dashboard || u.role === 'Admin') ? ' · blurred dashboard' : ''}</span></div>
         <button class="btn btn-ghost btn-sm" data-user-edit="${u.id}">Edit</button></div>`;
     }).join('') || '<div class="empty">No staff accounts yet</div>';
     $$('#st-list button[data-user-edit]').forEach(b => b.addEventListener('click', () => {
@@ -7803,7 +7840,7 @@ try {
     const boot = new URLSearchParams(location.hash.slice(1));
     const srv = normalizeErpBase(boot.get('srv')), tok = boot.get('token'), usr = boot.get('user');
     if (location.origin !== NB_BUNDLED_ORIGIN){
-      if (srv) { state.server = srv; localStorage.setItem('nb_server', srv); }
+      if (srv && !nbLocalAppOrigin()) { state.server = srv; localStorage.setItem('nb_server', srv); }
       if (tok) { state.token = tok; localStorage.setItem('nb_token', tok); }
       if (usr) { try { state.user = JSON.parse(usr); localStorage.setItem('nb_user', usr); } catch (e) {} }
     }

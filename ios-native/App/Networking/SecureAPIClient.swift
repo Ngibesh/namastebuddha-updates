@@ -165,7 +165,7 @@ public final class SecureAPIClient: NSObject, @unchecked Sendable {
         request.httpMethod = method
         request.timeoutInterval = 20
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("NamasteBuddhaNative/13.35", forHTTPHeaderField: "User-Agent")
+        request.setValue("NamasteBuddhaNative/13.38", forHTTPHeaderField: "User-Agent")
         request.setValue("en-US", forHTTPHeaderField: "Accept-Language")
         if let token, !token.isEmpty { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let idempotencyKey, !idempotencyKey.isEmpty {
@@ -236,7 +236,7 @@ public final class SecureAPIClient: NSObject, @unchecked Sendable {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData)
         request.timeoutInterval = 30
         request.setValue("application/pdf,image/png", forHTTPHeaderField: "Accept")
-        request.setValue("NamasteBuddhaNative/13.35", forHTTPHeaderField: "User-Agent")
+        request.setValue("NamasteBuddhaNative/13.38", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await perform(request, maximumBytes: documentLimit)
         guard (200..<300).contains(response.statusCode) else {
             throw APIError.http(status: response.statusCode,

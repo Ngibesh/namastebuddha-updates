@@ -14,7 +14,7 @@ SOURCE = ROOT / "android" / "NamasteBuddha.apk"
 
 DESTINATIONS = (
     ROOT / "NamasteBuddha.apk",
-    ROOT / "NamasteBuddha-v13.37-build50.apk",
+    ROOT / "NamasteBuddha-v13.38-build51.apk",
     ROOT / "INSTALL-ON-PHONE" / "NamasteBuddha.apk",
     ROOT / "apk" / "NamasteBuddha.apk",
     ROOT / "ops" / "published" / "NamasteBuddha.apk",

@@ -349,11 +349,11 @@ button{width:100%;padding:12px;margin-top:12px;border:none;border-radius:6px;bac
 <form id="f"><input id="u" placeholder="Username" autocomplete="username" required/><div class="row"><input id="p" type="password" placeholder="Password" autocomplete="current-password" required/><button type="button" id="tog">Show</button></div><button type="submit" id="loginbtn" style="width:100%;padding:12px;margin-top:12px;border:none;border-radius:6px;background:#f59e0b;color:#111827;font-weight:700;cursor:pointer;font-size:15px">LOGIN</button></form>
 <div id="e" style="margin-top:12px;color:#ef4444;font-size:13px"></div><script>
 const $=s=>document.querySelector(s); const f=$('#f'); f.onsubmit=async e=>{e.preventDefault();
-const u=$.u?$.u.value.trim():''; const p=$.p?$.p.value:'';
-try { const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
-const d=await r.json(); if(r.ok&&d.token){ localStorage.setItem('nb_token',d.token); location.assign('/dashboard'); } else { $('#e').textContent=d.detail||'Login failed'; }
+const u=$('#u')?$('#u').value.trim():''; const p=$('#p')?$('#p').value:'';
+try { const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p,device_name:'Namaste Buddha Software'})});
+const d=await r.json(); const token=d.access_token||d.token; if(r.ok&&token){ localStorage.setItem('nb_token',token); localStorage.setItem('nb_user',JSON.stringify(d.user||{})); location.assign('/dashboard'); } else { $('#e').textContent=d.detail||'Login failed'; }
 }catch(err){ $('#e').textContent='Could not connect to server.'; }
-}; $('#tog').onclick=()=>{ $.p.type=$('#tog').textContent==='Show'?'text':'password'; $('#tog').textContent=$('#tog').textContent==='Show'?'Hide':'Show'; };
+}; $('#tog').onclick=()=>{ const pw=$('#p'); pw.type=$('#tog').textContent==='Show'?'text':'password'; $('#tog').textContent=$('#tog').textContent==='Show'?'Hide':'Show'; };
 </script></div></body></html>"""
         return _HR(data)
     except Exception:
@@ -3771,7 +3771,12 @@ def api_invoice_link(billing_id: int, kind: str = Query("pdf"), user=Depends(_cu
     files = get_invoice_files(billing_id)
     if not files or not files.get(kind) or not os.path.exists(files[kind]):
         raise HTTPException(status_code=404, detail="Invoice file not available")
-    return {"url": f"/invoices/{_mint_doc_link('invoice-' + kind, billing_id)}", "expires_in": _DOC_LINK_TTL}
+    return {
+        "url": f"/invoices/{_mint_doc_link('invoice-' + kind, billing_id)}",
+        "expires_in": _DOC_LINK_TTL,
+        "invoice_no": files.get("invoice_no") or "",
+        "student_name": files.get("student_name") or "",
+    }
 
 
 @app.get("/invoices/{token}")
@@ -3998,9 +4003,12 @@ def receipt_page(token: str, lang: str = "en"):
             f'<span data-en="Digital admission form" data-ne="डिजिटल भर्ना फारम">'
             f'Digital admission form</span></a>'
         )
-    # Issued by always closes the table: it identifies who handed out this receipt.
+    # Issued by always closes the document: it identifies who handed out this receipt.
     issued_by = (payment.get("issued_by") or "").strip() or "Namaste Buddha Driving School"
-    rows.append(("Issued by", "जारी गर्ने", safe(issued_by), "issued"))
+    issued_row = (
+        '<tr class="issued"><th data-en="Issued by" data-ne="जारी गर्ने">Issued by</th>'
+        f"<td>{safe(issued_by)}</td></tr>"
+    )
     table = "".join(
         f'<tr class="{cls}"><th data-en="{safe(l_en)}" data-ne="{safe(l_ne)}">{safe(l_en)}</th>'
         f"<td>{value}</td></tr>"
@@ -4049,7 +4057,7 @@ a.btn,button.btn{display:block;text-align:center;padding:12px 14px;border-radius
 .gold{background:linear-gradient(135deg,#d4a017,#f2c94c);color:#231a00}
 .footer{text-align:center;color:#7c87a1;font-size:12px;margin:18px 0}
 @media(max-width:520px){.actions{grid-template-columns:1fr}.stamp{top:auto;bottom:16px;right:16px}}
-@media print{body{background:#fff}.hero{background:#12224a !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.langbar,.actions,.footer{display:none}.card{box-shadow:none;border:1px solid #d8deeb}}
+@media print{body{background:#fff}.hero{background:#12224a !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.langbar,.actions,.footer,.qrbox{display:none}.card{box-shadow:none;border:1px solid #d8deeb}}
 </style></head><body>
 <div class="hero"><div class="brand">{{LOGO}}<div><h1 data-en="{{BUSINESS}}" data-ne="नमस्ते बुद्धा ड्राइभिङ प्रशिक्षण केन्द्र">{{BUSINESS}}</h1>
 <p data-en="Budhanilkantha-12, Kaphan, Kathmandu" data-ne="बुढानीलकण्ठ-१२, काफल, काठमाडौं">Budhanilkantha-12, Kaphan, Kathmandu</p></div></div></div>
@@ -4073,6 +4081,7 @@ a.btn,button.btn{display:block;text-align:center;padding:12px 14px;border-radius
 <a class="btn gold" href="{{QR}}?download=1" download="receipt-qr-{{TOKEN}}.png"><span data-en="Download QR code" data-ne="QR कोड डाउनलोड">Download QR code</span></a>
 {{ADMISSION}}
 </div>
+<table class="issued-table">{{ISSUED}}</table>
 </div>
 </div>
 <script>
@@ -4100,6 +4109,7 @@ a.btn,button.btn{display:block;text-align:center;padding:12px 14px;border-radius
 </script>
 </body></html>"""
     page = (page.replace("{{TABLE}}", table)
+                .replace("{{ISSUED}}", issued_row)
                 .replace("{{TOKEN}}", safe(token))
                 .replace("{{PNG}}", safe(png_url))
                 .replace("{{JPG}}", safe(jpg_url))
@@ -4493,7 +4503,8 @@ def admission_page(token: str):
         f'<img class="photo" src="/admissions/{safe(token)}/photo" alt="Student photo">'
         if has_photo else ""
     )
-    table = "".join(f"<tr><th>{safe(k)}</th><td>{safe(v)}</td></tr>" for k, v in rows)
+    table = "".join(f"<tr><th>{safe(k)}</th><td>{safe(v)}</td></tr>" for k, v in rows[:-1])
+    issued_table = "".join(f"<tr><th>{safe(k)}</th><td>{safe(v)}</td></tr>" for k, v in rows[-1:])
     editable = (
         ("Father name", "father_name", "text", 100),
         ("Mother name", "mother_name", "text", 100),
@@ -4535,6 +4546,7 @@ table{{width:100%;border-collapse:collapse;margin-top:18px}}th,td{{text-align:le
 .edit-field{{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#667085}}.edit-field input{{box-sizing:border-box;width:100%;padding:10px;border:1px solid #d0d5dd;border-radius:8px;font:inherit;color:#1a1a2e;background:#fff}}
 .edit-field:last-child{{grid-column:1/-1}}.edit-actions{{display:flex;gap:10px;align-items:center;margin-top:16px}}.edit-actions button{{border:0;border-radius:8px;padding:11px 18px;background:#2d7d46;color:#fff;font-weight:600;cursor:pointer}}.edit-actions button:disabled{{opacity:.6;cursor:wait}}#admission-save-status{{font-size:13px;color:#667085}}
 @media(max-width:560px){{.edit-grid{{grid-template-columns:1fr}}.card{{padding:18px}}}}
+@media print{{.edit-card,.qrbox{{display:none}}}}
 </style></head><body><div class="header"><h1>NAMASTE BUDDHA</h1><p>Motor Driving Center</p></div>
 <div class="wrap"><div class="card"><h2>Admission form verified</h2>{photo_html}<table>{table}</table>
 <div class="edit-card"><h3 style="margin:0">Update contact details</h3><p class="small muted" style="margin:6px 0 0">Only contact and profile details can be changed here. Package and payment details remain office-controlled.</p>
@@ -4543,6 +4555,7 @@ table{{width:100%;border-collapse:collapse;margin-top:18px}}th,td{{text-align:le
 <img src="/admissions/{safe(token)}/qr.png" alt="Admission QR">
 <div><b>Scan to verify this admission</b><br>Point any phone camera at the QR. It opens this verified admission page on the customer's device, on Wi-Fi or mobile data.<br><small>Form token: {safe(token)}</small></div>
 </div>
+<table>{issued_table}</table>
 </div></div>
 <script>
 (function(){{
@@ -6443,7 +6456,7 @@ def _apk_release_info():
     import re
 
     info = {
-        "path": None, "version_code": 50, "version_name": "13.37",
+        "path": None, "version_code": 51, "version_name": "13.38",
         "size": 0, "sha256": "", "public_base": "",
     }
     try:

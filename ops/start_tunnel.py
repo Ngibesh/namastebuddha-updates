@@ -46,7 +46,14 @@ def utc_now() -> str:
 
 def http_ok(url: str) -> bool:
     try:
-        with urllib.request.urlopen(url, timeout=5) as response:
+        # A cache-buster prevents an intermediary from pinning an early 530
+        # while the quick tunnel's edge hostname is still propagating.
+        separator = "&" if "?" in url else "?"
+        request = urllib.request.Request(
+            url + separator + "_nb_probe=" + str(int(time.time() * 1000)),
+            headers={"User-Agent": "NamasteBuddhaTunnelProbe/1.0"},
+        )
+        with urllib.request.urlopen(request, timeout=5) as response:
             response.read(512)
             return 200 <= response.status < 300
     except (urllib.error.URLError, OSError):
@@ -89,26 +96,40 @@ def launch_detached(binary: str) -> int:
     header = f"\n=== {utc_now()} launcher_pid={os.getpid()} ===\n".encode("utf-8")
     # Truncate so URL discovery can only see this launch's tunnel, never a URL
     # left behind by an earlier process.
-    with LOG_PATH.open("wb") as log_file:
-        log_file.write(header)
-        log_file.flush()
-        command = [binary, "tunnel", "--url", ORIGIN, "--no-autoupdate"]
+    LOG_PATH.write_bytes(header)
+    if IS_WINDOWS:
+        # Break out of the calling shell's job object; otherwise the harness
+        # reaps the tunnel as soon as the launcher command finishes.
+        command = [binary, "tunnel", "--url", ORIGIN, "--no-autoupdate",
+                   "--protocol", "http2", "--edge-ip-version", "4"]
         kwargs = {
             "cwd": str(REPO_ROOT),
             "stdin": subprocess.DEVNULL,
-            "stdout": log_file,
             "stderr": subprocess.STDOUT,
             "close_fds": True,
             "env": env,
         }
-        if IS_WINDOWS:
-            flags = DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+        flags = DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+        with LOG_PATH.open("ab") as log_file:
+            kwargs["stdout"] = log_file
             try:
                 proc = subprocess.Popen(command, creationflags=flags | CREATE_BREAKAWAY_FROM_JOB, **kwargs)
             except OSError:
                 proc = subprocess.Popen(command, creationflags=flags, **kwargs)
-        else:
-            proc = subprocess.Popen(command, start_new_session=True, **kwargs)
+    else:
+        command = [binary, "tunnel", "--url", ORIGIN, "--no-autoupdate",
+                   "--protocol", "http2", "--edge-ip-version", "4"]
+        with LOG_PATH.open("ab") as log_file:
+            proc = subprocess.Popen(
+                command,
+                cwd=str(REPO_ROOT),
+                stdin=subprocess.DEVNULL,
+                stdout=log_file,
+                stderr=subprocess.STDOUT,
+                close_fds=True,
+                env=env,
+                start_new_session=True,
+            )
     return proc.pid
 
 
@@ -122,6 +143,17 @@ def wait_for_url(timeout_seconds: float = 45.0) -> str | None:
         matches = URL_RE.findall(text)
         if matches:
             return matches[-1]
+        # On Windows a detached `start /B` child can own the log handle while
+        # its stdout lines stay buffered. cloudflared's local metrics endpoint
+        # is authoritative and always exposes the assigned user hostname.
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:20241/metrics", timeout=2) as response:
+                metrics = response.read().decode("utf-8", "replace")
+            hosts = URL_RE.findall(metrics)
+            if hosts:
+                return hosts[-1]
+        except Exception:
+            pass
         time.sleep(0.5)
     return None
 
@@ -183,7 +215,7 @@ def main() -> int:
             STATE_PATH.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
             print(f"tunnel: no URL found; see {LOG_PATH}")
             return 1
-        deadline = time.monotonic() + 60.0
+        deadline = time.monotonic() + 180.0
         healthy = False
         while time.monotonic() < deadline:
             healthy = http_ok(url + "/health")

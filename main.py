@@ -181,7 +181,7 @@ THEMES = {
 }
 
 APP_NAME = "Namaste Buddha"
-APP_VERSION = "13.37"
+APP_VERSION = "13.38"
 _SETTING_MISSING = object()
 
 COURSE_TYPES = list(dict.fromkeys(row[1] for row in MERO_COURSES))
@@ -6079,7 +6079,7 @@ class App:
             relay_detail += f" | Errors: {', '.join(map(str, relay_errors))}"
         self.label(cloud, relay_detail, font=("Segoe UI", 10, "bold"), bg=self.THEME["bg"],
                    wraplength=850).pack(anchor="w", padx=30, pady=4)
-        self.label(cloud, "When OneDrive is connected, signed device changes and permission-filtered server deltas are polled automatically every 5 seconds. No credentials are shown here.",
+        self.label(cloud, "When OneDrive is connected, signed device changes and permission-filtered server deltas are polled automatically every second. No credentials are shown here.",
                    font=("Segoe UI", 9), fg=self.THEME["accent"], bg=self.THEME["bg"],
                    wraplength=850).pack(anchor="w", padx=30, pady=(0, 8))
         self.label(cloud, "Google Drive (OAuth)", font=("Segoe UI", 13, "bold"), bg=self.THEME["bg"]).pack(pady=(4, 4))
