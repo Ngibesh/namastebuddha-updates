@@ -1998,6 +1998,26 @@ async function discoverPublicServer(){
   })();
   try { return await discoveryBusy; } finally { discoveryBusy = null; }
 }
+/* Resolve the hidden server for a login attempt. A saved tunnel URL may be
+   stale after cloudflared restarts, so probe it first and then follow the
+   signed address book. The UI never exposes a server field. */
+async function resolveLoginServer(){
+  const local = nbLocalAppOrigin();
+  if (local) return {server: local, reachable: true};
+  const seen = new Set();
+  const candidates = [state.server, PUBLIC_SERVER, location.origin]
+    .map(normalizeErpBase).filter(Boolean);
+  for (const candidate of candidates){
+    if (seen.has(candidate)) continue;
+    seen.add(candidate);
+    if (await probeErpServer(candidate)) return {server: candidate, reachable: true};
+  }
+  const live = normalizeErpBase(await discoverPublicServer());
+  if (live) return {server: live, reachable: true};
+  const fallback = normalizeErpBase(state.server) || normalizeErpBase(PUBLIC_SERVER)
+    || normalizeErpBase(location.origin);
+  return {server: fallback, reachable: false};
+}
 async function switchToPublicServer(){
   const pub = normalizeErpBase(PUBLIC_SERVER);
   if (!navigator.onLine) return false;
@@ -3345,25 +3365,26 @@ async function api(path, opts = {}){
    on boot and silently move to the current address from the ntfy address book. */
 let serverRefreshStarted = false;
 async function refreshServerIfStale(){
-  if (serverRefreshStarted || !navigator.onLine) return;
+  if (serverRefreshStarted || !navigator.onLine || nbLocalAppOrigin()) return;
   serverRefreshStarted = true;
   try {
-    if (sessionStorage.getItem('nb_server_refreshed') === '1') return;
-    sessionStorage.setItem('nb_server_refreshed', '1');
-  } catch (e) {}
-  const current = normalizeErpBase(state.server);
-  if (!current || nbLocalAppOrigin()) return;
-  if (await probeErpServer(current)) return;
-  if (await probeErpServer(current)) return;
-  const live = normalizeErpBase(await discoverPublicServer());
-  if (!live || live === current) return;
-  state.server = live;
-  try { localStorage.setItem('nb_server', live); } catch (e) {}
-  try { syncNativeSession(); } catch (e) {}
-  const q = '#srv=' + encodeURIComponent(live)
-    + (state.token ? '&token=' + encodeURIComponent(state.token) : '')
-    + (state.user ? '&user=' + encodeURIComponent(JSON.stringify(state.user)) : '');
-  window.location.replace(location.pathname + location.search + q);
+    const current = normalizeErpBase(state.server);
+    /* A live saved address wins; otherwise follow the address book. */
+    if (current && await probeErpServer(current)) return;
+    if (current && await probeErpServer(current)) return;
+    const live = normalizeErpBase(await discoverPublicServer());
+    if (!live || live === current) return;
+    state.server = live;
+    try { localStorage.setItem('nb_server', live); } catch (e) {}
+    try { syncNativeSession(); } catch (e) {}
+    const q = '#srv=' + encodeURIComponent(live)
+      + (state.token ? '&token=' + encodeURIComponent(state.token) : '')
+      + (state.user ? '&user=' + encodeURIComponent(JSON.stringify(state.user)) : '');
+    window.location.replace(location.pathname + location.search + q);
+  } finally {
+    /* Let the five-minute health check retry discovery if this pass failed. */
+    serverRefreshStarted = false;
+  }
 }
 
 /* ============ 5-MINUTE SERVER HEALTH + CENTER-SCREEN NOTICE ============
@@ -3570,11 +3591,98 @@ function syncNativeSession(){
 }
 
 /* ============ LOGIN ============ */
+/* Offline unlock stores the real session encrypted with a PBKDF2 key derived
+   from the user's password. The password itself is never stored. This lets a
+   previously signed-in device open and queue work with no network, then replay
+   the same authenticated outbox when the server returns. */
+function nbB64FromBytes(bytes){
+  let s = '';
+  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s);
+}
+function nbBytesFromB64(text){
+  const s = atob(text);
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+async function nbOfflineKey(password, salt, iterations){
+  const material = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    {name: 'PBKDF2', salt: salt, iterations: iterations, hash: 'SHA-256'},
+    material, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']);
+}
+async function nbOfflineSessionSave(username, password, server, token, user){
+  try {
+    if (!username || !password || !token || !globalThis.crypto || !crypto.subtle) return false;
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const iterations = 120000;
+    const key = await nbOfflineKey(password, salt, iterations);
+    const payload = new TextEncoder().encode(JSON.stringify({
+      server: normalizeErpBase(server), token: String(token), user: user || null
+    }));
+    const cipher = await crypto.subtle.encrypt({name: 'AES-GCM', iv: iv}, key, payload);
+    localStorage.setItem('nb_offline_session', JSON.stringify({
+      v: 1, username: String(username).toLowerCase(), salt: nbB64FromBytes(salt),
+      iv: nbB64FromBytes(iv), cipher: nbB64FromBytes(new Uint8Array(cipher)),
+      iterations: iterations, saved_at: new Date().toISOString()
+    }));
+    return true;
+  } catch (e) { return false; }
+}
+async function nbOfflineSessionUnlock(username, password){
+  try {
+    const raw = localStorage.getItem('nb_offline_session');
+    if (!raw || !username || !password || !globalThis.crypto || !crypto.subtle) return null;
+    const rec = JSON.parse(raw);
+    if (!rec || rec.v !== 1 || String(rec.username || '') !== String(username).toLowerCase()) return null;
+    const salt = nbBytesFromB64(rec.salt), iv = nbBytesFromB64(rec.iv), cipher = nbBytesFromB64(rec.cipher);
+    const iterations = Math.max(10000, Math.min(600000, Number(rec.iterations) || 120000));
+    const key = await nbOfflineKey(password, salt, iterations);
+    const clear = await crypto.subtle.decrypt({name: 'AES-GCM', iv: iv}, key, cipher);
+    const data = JSON.parse(new TextDecoder().decode(clear));
+    if (!data || !data.token || !data.user) return null;
+    return data;
+  } catch (e) { return null; }
+}
 $('#login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = $('#login-btn');
-  let server = normalizeErpBase(state.server) || normalizeErpBase(PUBLIC_SERVER);
-  if (!server) server = await discoverPublicServer();
+  const username = $('#login-username').value.trim();
+  const password = $('#login-password').value;
+  const resolved = await resolveLoginServer();
+  let server = resolved.server;
+  if (!resolved.reachable){
+    /* The hidden server is unreachable. A previously signed-in device can still
+       open with the password-encrypted session and keep working from its local
+       cache/outbox; the same token replays when connectivity returns. */
+    const offline = await nbOfflineSessionUnlock(username, password);
+    if (offline){
+      btn.disabled = true; btn.textContent = 'Opening offline…';
+      try {
+        state.server = normalizeErpBase(offline.server) || server;
+        state.token = String(offline.token);
+        state.user = offline.user;
+        if (state.server) localStorage.setItem('nb_server', state.server);
+        localStorage.setItem('nb_token', state.token);
+        localStorage.setItem('nb_user', JSON.stringify(state.user));
+        await nbScopeInit();
+        saveNativeSnapshot();
+        document.body.classList.add('logged-in');
+        toast('Signed in offline from this device');
+        applyUserScope();
+        startReminderPoll();
+        go('dashboard');
+        return;
+      } finally {
+        btn.disabled = false; btn.textContent = 'Sign in';
+      }
+    }
+    toast('No server connection. Sign in once online to enable offline access on this device.', true);
+    return;
+  }
   if (!server){
     toast('Server unavailable — retrying automatically…', true);
     setTimeout(() => {
@@ -3589,8 +3697,8 @@ $('#login-form').addEventListener('submit', async (e) => {
   localStorage.setItem('nb_server', server);
   try {
     const body = JSON.stringify({
-      username: $('#login-username').value.trim(),
-      password: $('#login-password').value,
+      username: username,
+      password: password,
       device_name: 'Namaste Buddha Android APK'
     });
     const data = await api('/api/auth/login', {method: 'POST', body, headers: {}, silent: true});
@@ -3608,6 +3716,7 @@ $('#login-form').addEventListener('submit', async (e) => {
       NB_SCOPE = ''; NB_SCOPE_ID = ''; NB_SCOPE_ORIGIN = '';
       throw new Error('The server session could not be verified and secured on this device.');
     }
+    await nbOfflineSessionSave(username, password, server, state.token, state.user);
     saveNativeSnapshot();
     document.body.classList.add('logged-in');
     toast('Signed in as ' + (state.user.full_name || state.user.username));

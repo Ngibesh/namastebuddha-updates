@@ -34,11 +34,8 @@ UNIVERSAL_URL_FILE = REPO_ROOT / "universal_update_url.txt"
 MANIFEST_FILE = OPS_DIR / "published" / "update_manifest.json"
 
 URL_RE = re.compile(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com")
-DETACHED_PROCESS = 0x00000008
-CREATE_NEW_PROCESS_GROUP = 0x00000200
-CREATE_BREAKAWAY_FROM_JOB = 0x01000000
-CREATE_NO_WINDOW = 0x08000000
 IS_WINDOWS = os.name == "nt"
+VBS_PATH = OPS_DIR / "launch_tunnel_detached.vbs"
 
 
 def utc_now() -> str:
@@ -109,38 +106,42 @@ def launch_detached(binary: str) -> int:
     # left behind by an earlier process.
     LOG_PATH.write_bytes(header)
     if IS_WINDOWS:
-        # Break out of the calling shell's job object; otherwise the harness
-        # reaps the tunnel as soon as the launcher command finishes.
-        command = [binary, "tunnel", "--url", ORIGIN, "--no-autoupdate",
-                   "--protocol", "http2", "--edge-ip-version", "4"]
-        kwargs = {
-            "cwd": str(REPO_ROOT),
-            "stdin": subprocess.DEVNULL,
-            "stderr": subprocess.STDOUT,
-            "close_fds": True,
-            "env": env,
-        }
-        flags = DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW
-        with LOG_PATH.open("ab") as log_file:
-            kwargs["stdout"] = log_file
-            try:
-                proc = subprocess.Popen(command, creationflags=flags | CREATE_BREAKAWAY_FROM_JOB, **kwargs)
-            except OSError:
-                proc = subprocess.Popen(command, creationflags=flags, **kwargs)
-    else:
-        command = [binary, "tunnel", "--url", ORIGIN, "--no-autoupdate",
-                   "--protocol", "http2", "--edge-ip-version", "4"]
-        with LOG_PATH.open("ab") as log_file:
-            proc = subprocess.Popen(
-                command,
-                cwd=str(REPO_ROOT),
-                stdin=subprocess.DEVNULL,
-                stdout=log_file,
-                stderr=subprocess.STDOUT,
-                close_fds=True,
-                env=env,
-                start_new_session=True,
-            )
+        # A direct Popen child stays in the launcher's Windows job object and is
+        # reaped when the command shell exits. WMI creates the process outside
+        # that job, which is required for a durable account-less tunnel.
+        subprocess.run(["taskkill", "/IM", "cloudflared.exe", "/F"],
+                       capture_output=True, text=True, timeout=30, check=False)
+        script = f'''Set objWMIService = GetObject("winmgmts:\\\\.\\root\\cimv2")
+Set objStartup = objWMIService.Get("Win32_ProcessStartup")
+Set objConfig = objStartup.SpawnInstance_
+objConfig.ShowWindow = 0
+Set objProcess = objWMIService.Get("Win32_Process")
+binary = "{binary}"
+log = "{LOG_PATH}"
+command = "cmd.exe /c " & Chr(34) & binary & " tunnel --url {ORIGIN} --no-autoupdate --protocol http2 --edge-ip-version 4 >> " & log & " 2>&1" & Chr(34)
+errReturn = objProcess.Create(command, Null, objConfig, intProcessID)
+WScript.Echo "PID=" & intProcessID & " RETURN=" & errReturn
+'''
+        VBS_PATH.write_text(script, encoding="utf-8")
+        result = subprocess.run(["cscript", "//nologo", str(VBS_PATH)],
+                                capture_output=True, text=True, timeout=30, check=False)
+        match = re.search(r"PID=(\d+)", result.stdout)
+        if not match or "RETURN=0" not in result.stdout:
+            raise RuntimeError("WMI tunnel launch failed: " + (result.stdout + result.stderr).strip())
+        return int(match.group(1))
+    command = [binary, "tunnel", "--url", ORIGIN, "--no-autoupdate",
+               "--protocol", "http2", "--edge-ip-version", "4"]
+    with LOG_PATH.open("ab") as log_file:
+        proc = subprocess.Popen(
+            command,
+            cwd=str(REPO_ROOT),
+            stdin=subprocess.DEVNULL,
+            stdout=log_file,
+            stderr=subprocess.STDOUT,
+            close_fds=True,
+            env=env,
+            start_new_session=True,
+        )
     return proc.pid
 
 

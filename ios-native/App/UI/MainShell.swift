@@ -123,12 +123,6 @@ struct MainShell: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.white)
                 Spacer()
-                if let origin = sessions.session?.origin {
-                    Text(ServerOrigin(origin)?.host ?? origin)
-                        .font(.caption2)
-                        .foregroundStyle(.white.opacity(0.7))
-                        .lineLimit(1)
-                }
             }
         }
         .padding(20)
