@@ -165,7 +165,7 @@ def main() -> int:
                 terminate_pid(pid)
                 time.sleep(5)
                 continue
-            deadline = time.monotonic() + 90
+            deadline = time.monotonic() + 180
             while time.monotonic() < deadline and not http_ok(url):
                 if not pid_alive(pid):
                     break
