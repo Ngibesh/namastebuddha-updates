@@ -25,6 +25,8 @@ SERVICES = OPS / "start_services.py"
 LAUNCHER = OPS / "launch_cloudflared_detached.vbs"
 ORIGIN = "http://127.0.0.1:8789"
 URL_RE = re.compile(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com")
+EXPECTED_SHA = "A333A43976F41D559ACE9380CE6A772A478AC75A05CDFA76EFDC32E08EF71CD8"
+EXPECTED_CODE = 52
 TOPICS = (
     "https://ntfy.sh/nb-erp-c58a1d72f3",
     "https://ntfy.sh/nb-erp-b71d4e90a2",
@@ -52,6 +54,20 @@ def http_ok(url: str) -> bool:
                 return False
             body = response.read(4096).decode("utf-8", "replace")
             return '"service":"namaste-buddha"' in body.replace(" ", "")
+    except Exception:
+        return False
+
+
+def native_ready(url: str) -> bool:
+    """Only publish origins that serve the verified signed native APK."""
+    import json
+    try:
+        with urllib.request.urlopen(url.rstrip("/") + "/api/app/version", timeout=12) as response:
+            if response.status != 200:
+                return False
+            meta = json.loads(response.read(4096).decode("utf-8", "replace"))
+        return (int(meta.get("version_code") or 0) == EXPECTED_CODE
+                and str(meta.get("apk_sha256") or "").upper() == EXPECTED_SHA)
     except Exception:
         return False
 
@@ -175,6 +191,11 @@ def main() -> int:
                 terminate_pid(pid)
                 time.sleep(5)
                 continue
+            if not native_ready(url):
+                log("tunnel healthy but not serving native build " + str(EXPECTED_CODE) + ": " + url)
+                terminate_pid(pid)
+                time.sleep(5)
+                continue
             if not publish(url):
                 terminate_pid(pid)
                 time.sleep(5)
@@ -193,7 +214,7 @@ def main() -> int:
                     break
                 # A single slow edge probe is not an outage. Require three
                 # consecutive failures before discarding a live URL.
-                if http_ok(url):
+                if http_ok(url) and native_ready(url):
                     failures = 0
                     continue
                 failures += 1

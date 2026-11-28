@@ -17,7 +17,7 @@
       "score": 10,
       "status": "passed",
       "evidence_file": "ops/agent_score_qa.json",
-      "summary": "325/0 final regression after native APK publication (ops/final_regression_native_final.log): 6/6 release pipeline, 4/4 desktop update, path hygiene 0, native wrapper 0, verifier runtime OK; no visible server UI; offline unlock only when no server reachable."
+      "summary": "325/0 final regression re-run after native discovery gate fix (ops/final_regression_native_latest.log): 6/6 release pipeline, 4/4 desktop update, path hygiene 0, native wrapper 0, verifier runtime OK; no visible server UI; offline unlock only when no server reachable."
     },
     {
       "agent": "cloudflare_worker",

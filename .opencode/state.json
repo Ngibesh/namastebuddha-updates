@@ -84,7 +84,8 @@
       "owner_session": "orchestrator",
       "state": "native_apk_regression_green_quick_tunnel_unstable",
       "evidence": [
-        "Final regression after native publication: TOTAL 325 FAILURES 0 in ops\\final_regression_native_final.log.",
+        "Final regression re-run after native discovery gate fix: TOTAL 325 FAILURES 0 in ops\\final_regression_native_latest.log.",
+        "ensure_tunnel.py and tunnel_supervisor.py now publish an origin to ntfy only after /api/app/version reports 13.39/build 52 and the native APK SHA-256; a stale 13.37 origin was observed being published and is now rejected.",
         "Release pipeline 6/6 and desktop update 4/4 still pass after publishing-script and server APK-source fixes.",
         "Public quick-tunnel verification served the signed native APK with SHA-256 A333A43976F41D559ACE9380CE6A772A478AC75A05CDFA76EFDC32E08EF71CD8 and 22,298,050 bytes (FAILURES 0) before that tunnel later returned 530.",
         "server.py now prefers ops\\published\\NamasteBuddha.apk over the legacy WebView APK, and make_update_sheet.py/pages_publish.py use the same native artifact.",

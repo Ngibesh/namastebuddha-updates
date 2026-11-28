@@ -38,8 +38,8 @@
   },
   "live_delivery": {
     "cloudflare_pages": "stale; pages.dev still serves 13.23/build36 and old APK hash",
-    "quick_tunnel": "https://cole-suzuki-workers-banner.trycloudflare.com verified FAILURES 0: manifest and APK both match the signed native SHA-256",
-    "supervisor": "detached self-healing supervisor launched but repeatedly saw 530 on its own quick tunnels; stability not proven"
+    "quick_tunnel": "https://criteria-disposition-tray-internationally.trycloudflare.com verified FAILURES 0: manifest and APK both match the signed native SHA-256",
+    "supervisor": "detached self-healing supervisor running with a native-build gate; it now rejects origins that do not serve 13.39/build 52 and the native APK hash"
   },
   "remaining_blockers": [
     "Cloudflare Pages live publish blocked by Turnstile/WAF and no scoped API token",

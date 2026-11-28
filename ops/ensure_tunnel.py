@@ -7,6 +7,7 @@ dead URL.
 """
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import sys
@@ -18,6 +19,12 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 START = HERE / "start_tunnel.py"
 URL_RE = re.compile(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com")
+TOPICS = (
+    "https://ntfy.sh/nb-erp-c58a1d72f3",
+    "https://ntfy.sh/nb-erp-b71d4e90a2",
+)
+EXPECTED_SHA = "A333A43976F41D559ACE9380CE6A772A478AC75A05CDFA76EFDC32E08EF71CD8"
+EXPECTED_CODE = 52
 
 
 def healthy(url: str) -> bool:
@@ -29,6 +36,33 @@ def healthy(url: str) -> bool:
             return '"service":"namaste-buddha"' in body.replace(" ", "")
     except Exception:
         return False
+
+
+def native_ready(url: str) -> bool:
+    try:
+        with urllib.request.urlopen(url.rstrip("/") + "/api/app/version", timeout=12) as response:
+            meta = json.loads(response.read(4096).decode("utf-8", "replace"))
+        return (int(meta.get("version_code") or 0) == EXPECTED_CODE
+                and str(meta.get("apk_sha256") or "").upper() == EXPECTED_SHA)
+    except Exception:
+        return False
+
+
+def publish_address_book(url: str) -> None:
+    """Publish the healthy origin where native clients discover it."""
+    for topic in TOPICS:
+        try:
+            request = urllib.request.Request(
+                topic,
+                data=url.encode("ascii"),
+                headers={"Content-Type": "text/plain"},
+                method="POST",
+            )
+            with urllib.request.urlopen(request, timeout=15) as response:
+                response.read(256)
+                print("ADDRESS_BOOK_OK=" + topic.rsplit("/", 1)[-1], flush=True)
+        except Exception as exc:
+            print("ADDRESS_BOOK_FAIL=%s %s" % (topic.rsplit("/", 1)[-1], type(exc).__name__), flush=True)
 
 
 def launch_once() -> str:
@@ -49,7 +83,8 @@ def main() -> int:
             current = (ROOT / "tunnel_url.txt").read_text(encoding="ascii").strip()
         except OSError:
             pass
-        if current and healthy(current):
+        if current and healthy(current) and native_ready(current):
+            publish_address_book(current)
             print("TUNNEL_READY=" + current)
             return 0
 
@@ -65,7 +100,8 @@ def main() -> int:
                     cwd=str(ROOT), capture_output=True, text=True, timeout=120,
                 )
                 print((publish.stdout + publish.stderr).strip(), flush=True)
-                if publish.returncode == 0 and healthy(url):
+                if publish.returncode == 0 and healthy(url) and native_ready(url):
+                    publish_address_book(url)
                     print("TUNNEL_READY=" + url)
                     return 0
                 print("TUNNEL_ATTEMPT=%d publish recheck failed: %s" % (attempt, url), flush=True)
