@@ -98,7 +98,10 @@
         "python -B ops\\verify_live_tunnel_native.py -> FAILURES 0; live manifest and APK SHA-256 F53A8ACEBFCB0AFD6757A7A2A95FCD79977528B71282EFD02F09303AAC971173 match the signed local artifact.",
         "python -B ops\\show_artifact_hashes.py -> APK F53A8ACEBFCB0AFD6757A7A2A95FCD79977528B71282EFD02F09303AAC971173; desktop EXE C3C6B8470CBB450D2E0652942270C880E4F6C2790B603ECF53226B26C4C2B40C; desktop ZIP 7749BEC6709E557D4E374BD8E2BBE6F89A66400D27858032B8398963ACDC93A5.",
         "python -B ops\\test_path_hygiene.py -> 2 tests OK; python -B ops\\check_state_json.py -> STATE_JSON_OK.",
-        "start_tunnel.py and tunnel_supervisor.py now use HTTP/2 because QUIC quick tunnels repeatedly returned HTTP 530 during full regression."
+        "start_tunnel.py and tunnel_supervisor.py now use HTTP/2 because QUIC quick tunnels repeatedly returned HTTP 530 during full regression.",
+        "python -B ops\\test_mobile_workflow_parity.py -> Ran 17 tests OK; offline billing/payment payload and envelope contracts pass.",
+        "python -B ops\\test_native_android_core.py -> Ran 11 tests OK; PASS Android compile: 54 real source files; PASS NativeCoreTest: 309 checks.",
+        "ops\\test_mobile_sections_ui.py is a legacy Chrome/CDP harness with stale notes/description and old-editor expectations; excluded from release QA under the no-Chrome policy."
       ],
       "blockers": [
         "Quick tunnels are volatile; Cloudflare Pages deployment and a named stable tunnel remain blocked without scoped credentials.",
@@ -138,5 +141,5 @@
     }
   ],
   "browser_policy": "No Chromium/Puppeteer/Playwright/Chrome browser automation. Use Obscura from F:\\NamasteBuddhaERP\\tools\\obscura for any browser work.",
-  "truth_policy": "No 100% or production-deployment claim while Cloudflare Pages publication, signed IPA, named stable tunnel, ntfy address-book publication, Graph E2E, or real-device E2E remain unresolved. The signed native APK, current HTTP/2 quick-tunnel transport, desktop software, focused UI gates, and the 325-check live regression are verified for this host."
+  "truth_policy": "No 100% or production-deployment claim while Cloudflare Pages publication, signed IPA, named stable tunnel, ntfy address-book publication, Graph E2E, or real-device E2E remain unresolved. The signed native APK, current HTTP/2 quick-tunnel transport, desktop software, focused UI gates, the 325-check live regression, 17 workflow-parity tests, and 11 native-core tests are verified for this host. The legacy Chrome/CDP section harness is not release evidence."
 }
