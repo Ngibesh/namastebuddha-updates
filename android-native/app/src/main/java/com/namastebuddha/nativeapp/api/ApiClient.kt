@@ -20,8 +20,10 @@ class ApiClient(
             .put("password", password)
             .put("device_name", "Namaste Buddha Native Android")
             .toString()
-        return when (val r = raw(origin, "POST", "/api/auth/login", body, null, null)) {
+        val r = raw(origin, "POST", "/api/auth/login", body, null, null)
+        return when {
             r.success() -> ApiResult.Success(r.body)
+            r.code == 0 -> ApiResult.Error("Network unreachable: ${r.body.take(160)}")
             else -> ApiResult.Error("Login failed (HTTP ${r.code}): ${r.body.take(160)}")
         }
     }

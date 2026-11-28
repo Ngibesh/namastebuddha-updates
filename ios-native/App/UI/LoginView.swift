@@ -78,16 +78,7 @@ struct LoginView: View {
     }
 
     private func signIn() async {
-        var origin = discovery.selectedOrigin
-        if origin == nil {
-            await discovery.discover()
-            origin = discovery.selectedOrigin
-        }
-        guard let origin else {
-            sessions.message = "Server unavailable — retrying automatically…"
-            return
-        }
-        if await sessions.signIn(origin: origin, username: username, password: password) {
+        if await sessions.signIn(discovery: discovery, username: username, password: password) {
             password = ""
             username = ""
         }

@@ -1,6 +1,5 @@
 import AVFoundation
 import PDFKit
-import SafariServices
 import SwiftUI
 import UIKit
 
@@ -48,7 +47,7 @@ struct ScannerView: View {
         .onAppear { requestPermission() }
         .onDisappear { resetScanner() }
         .sheet(item: $receipt, onDismiss: resetScanner) { item in ReceiptDetailView(url: item.url, repository: repository) }
-        .sheet(item: $admission, onDismiss: resetScanner) { item in AdmissionBrowserView(url: item.url) }
+        .sheet(item: $admission, onDismiss: resetScanner) { item in AdmissionLinkView(url: item.url) }
     }
 
     private func resetScanner() {
@@ -156,16 +155,36 @@ private struct QRScannerRepresentable: UIViewRepresentable {
     }
 }
 
-struct AdmissionBrowserView: UIViewControllerRepresentable {
+struct AdmissionLinkView: View {
+    @EnvironmentObject private var preferences: Preferences
     let url: URL
 
-    func makeUIViewController(context: Context) -> SFSafariViewController {
-        let configuration = SFSafariViewController.Configuration()
-        configuration.entersReaderIfAvailable = false
-        return SFSafariViewController(url: url, configuration: configuration)
-    }
+    private var language: AppLanguage { preferences.language }
 
-    func updateUIViewController(_ uiViewController: SFSafariViewController, context: Context) {}
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "doc.text.viewfinder")
+                .font(.system(size: 44))
+                .foregroundStyle(NativeTheme.accent)
+            Text(L10n.string("scanner.instruction", language: language))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Button {
+                UIApplication.shared.open(url)
+            } label: {
+                Label(L10n.string("scanner.open_safari", language: language), systemImage: "safari")
+            }
+            .buttonStyle(.borderedProminent)
+            ShareLink(item: url) {
+                Label(L10n.string("scanner.share", language: language), systemImage: "square.and.arrow.up")
+            }
+            .buttonStyle(.bordered)
+        }
+        .padding()
+        .navigationTitle(L10n.string("nav.students", language: language))
+        .navigationBarTitleDisplayMode(.inline)
+    }
 }
 
 struct ReceiptDetailView: View {

@@ -1,16 +1,11 @@
 name: Build signed native iOS IPA (Namaste Buddha)
 
+# Canonical signed-release workflow for ios-native/NamasteBuddha.xcodeproj.
+# A signed IPA can only be produced on macOS; Windows hosts cannot run xcodebuild.
+# See ios-native/CI_SIGNING.md for the five required repository secrets.
+
 on:
   workflow_dispatch:
-    inputs:
-      export_method:
-        description: 'Export method'
-        required: true
-        default: 'app-store-connect'
-        type: choice
-        options:
-          - app-store-connect
-          - ad-hoc
   push:
     branches: [main]
     paths:
@@ -20,119 +15,242 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ios-native-signed-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
 env:
-  IOS_BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID || 'com.namastebuddha.ios' }}
-  EXPORT_METHOD: ${{ inputs.export_method || 'app-store-connect' }}
+  IOS_PROJECT: ios-native/NamasteBuddha.xcodeproj
+  IOS_SCHEME: NamasteBuddha
+  IOS_BUNDLE_ID: com.namastebuddha.ios
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 75
     steps:
-      - name: Checkout
+      - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Read native release version
+      - name: Select Xcode matching the native project
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '16.2.0'
+
+      - name: Show selected toolchain (no secrets)
         run: |
+          set -euo pipefail
+          xcodebuild -version
+          swift --version
+
+      - name: Verify native source contract and release metadata
+        run: |
+          set -euo pipefail
+          python3 ops/verify_ios_native_contract.py
           python3 - <<'PY'
-          import os, plistlib
-          with open('ios-native/Info.plist', 'rb') as handle:
-              info = plistlib.load(handle)
+          import os
+          import pathlib
+          import plistlib
+
+          root = pathlib.Path.cwd()
+          info = plistlib.loads((root / 'ios-native/Info.plist').read_bytes())
+          project = (root / 'ios-native/NamasteBuddha.xcodeproj/project.pbxproj').read_text(encoding='utf-8')
+          scheme = root / 'ios-native/NamasteBuddha.xcodeproj/xcshareddata/xcschemes/NamasteBuddha.xcscheme'
+
+          version = str(info.get('CFBundleShortVersionString') or '')
+          build = str(info.get('CFBundleVersion') or '')
+          checks = {
+              'Info.plist version': bool(version),
+              'Info.plist build': bool(build),
+              'project MARKETING_VERSION': f"MARKETING_VERSION = {version};" in project,
+              'project CURRENT_PROJECT_VERSION': f"CURRENT_PROJECT_VERSION = {build};" in project,
+              'project PRODUCT_BUNDLE_IDENTIFIER': f"PRODUCT_BUNDLE_IDENTIFIER = {os.environ['IOS_BUNDLE_ID']};" in project,
+              'shared Xcode scheme': scheme.is_file(),
+          }
+          failures = [name for name, ok in checks.items() if not ok]
+          for name, ok in checks.items():
+              print(('PASS' if ok else 'FAIL') + ': ' + name)
+          if failures:
+              raise SystemExit('Native metadata verification failed: ' + ', '.join(failures))
           with open(os.environ['GITHUB_ENV'], 'a') as output:
-              output.write('IOS_VERSION=' + info['CFBundleShortVersionString'] + '\n')
-              output.write('IOS_BUILD=' + info['CFBundleVersion'] + '\n')
+              output.write('APP_VERSION=' + version + '\n')
+              output.write('APP_BUILD=' + build + '\n')
           PY
 
-      - name: Install Apple certificate and provisioning profile
+      - name: Import Apple distribution certificate and provisioning profile
         env:
           BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
           P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
           BUILD_PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
         run: |
           set -euo pipefail
-          : "${BUILD_CERTIFICATE_BASE64:?Missing BUILD_CERTIFICATE_BASE64}"
-          : "${P12_PASSWORD:?Missing P12_PASSWORD}"
-          : "${BUILD_PROVISION_PROFILE_BASE64:?Missing BUILD_PROVISION_PROFILE_BASE64}"
-          CERT_PATH="$RUNNER_TEMP/build_certificate.p12"
-          PP_PATH="$RUNNER_TEMP/build_pp.mobileprovision"
-          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+          : "${BUILD_CERTIFICATE_BASE64:?Missing repository secret BUILD_CERTIFICATE_BASE64}"
+          : "${P12_PASSWORD:?Missing repository secret P12_PASSWORD}"
+          : "${BUILD_PROVISION_PROFILE_BASE64:?Missing repository secret BUILD_PROVISION_PROFILE_BASE64}"
+
+          CERT_PATH="$RUNNER_TEMP/namaste-distribution.p12"
+          PROFILE_PATH="$RUNNER_TEMP/namaste-appstore.mobileprovision"
+          KEYCHAIN_PATH="$RUNNER_TEMP/namaste-signing.keychain-db"
           KEYCHAIN_PASSWORD="$(openssl rand -base64 32)"
+
           printf '%s' "$BUILD_CERTIFICATE_BASE64" | base64 --decode -o "$CERT_PATH"
-          printf '%s' "$BUILD_PROVISION_PROFILE_BASE64" | base64 --decode -o "$PP_PATH"
+          printf '%s' "$BUILD_PROVISION_PROFILE_BASE64" | base64 --decode -o "$PROFILE_PATH"
+          test -s "$CERT_PATH"
+          test -s "$PROFILE_PATH"
+
           security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security import "$CERT_PATH" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
           security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security list-keychain -d user -s "$KEYCHAIN_PATH"
-          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
-          cp "$PP_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/"
 
-      - name: Generate export options
+          security cms -D -i "$PROFILE_PATH" > "$RUNNER_TEMP/namaste-profile.plist"
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$PROFILE_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/"
+          echo "Imported certificate and provisioning profile into an ephemeral keychain."
+
+      - name: Generate manual app-store export options
         env:
           DEVELOPMENT_TEAM: ${{ secrets.DEVELOPMENT_TEAM }}
           IOS_PROFILE_NAME: ${{ secrets.IOS_PROFILE_NAME }}
         run: |
           set -euo pipefail
-          : "${DEVELOPMENT_TEAM:?Missing DEVELOPMENT_TEAM}"
-          : "${IOS_PROFILE_NAME:?Missing IOS_PROFILE_NAME}"
+          : "${DEVELOPMENT_TEAM:?Missing repository secret DEVELOPMENT_TEAM}"
+          : "${IOS_PROFILE_NAME:?Missing repository secret IOS_PROFILE_NAME}"
+
           python3 - <<'PY'
-          import os, plistlib
-          method = os.environ['EXPORT_METHOD']
-          data = {
-              'method': method,
-              'destination': 'upload' if method == 'app-store-connect' else 'export',
+          import os
+          import plistlib
+
+          with open(os.path.join(os.environ['RUNNER_TEMP'], 'namaste-profile.plist'), 'rb') as handle:
+              profile = plistlib.load(handle)
+
+          team = os.environ['DEVELOPMENT_TEAM']
+          name = os.environ['IOS_PROFILE_NAME']
+          bundle_id = os.environ['IOS_BUNDLE_ID']
+          profile_team = ''.join(profile.get('TeamIdentifier', []))
+          profile_name = str(profile.get('Name', ''))
+          app_id = str(profile.get('Entitlements', {}).get('application-identifier', ''))
+
+          if profile_team != team:
+              raise SystemExit('Imported provisioning profile team does not match DEVELOPMENT_TEAM')
+          if profile_name != name:
+              raise SystemExit('Imported provisioning profile name does not match IOS_PROFILE_NAME')
+          if not app_id or app_id.split('.', 1)[-1] != bundle_id:
+              raise SystemExit('Imported provisioning profile bundle id does not match IOS_BUNDLE_ID')
+
+          options = {
+              'method': 'app-store',
+              'destination': 'upload',
               'signingStyle': 'manual',
-              'teamID': os.environ['DEVELOPMENT_TEAM'],
-              'provisioningProfiles': {
-                  os.environ['IOS_BUNDLE_ID']: os.environ['IOS_PROFILE_NAME']
-              },
+              'teamID': team,
+              'provisioningProfiles': {bundle_id: name},
               'stripSwiftSymbols': True,
               'uploadSymbols': True,
               'compileBitcode': False,
           }
           with open(os.path.join(os.environ['RUNNER_TEMP'], 'ExportOptions.plist'), 'wb') as handle:
-              plistlib.dump(data, handle)
+              plistlib.dump(options, handle)
+          print('Generated manual app-store export options.')
           PY
 
-      - name: Archive and export signed native IPA
+      - name: Archive native SwiftUI app with manual signing
         env:
           DEVELOPMENT_TEAM: ${{ secrets.DEVELOPMENT_TEAM }}
           IOS_PROFILE_NAME: ${{ secrets.IOS_PROFILE_NAME }}
         run: |
           set -euo pipefail
+          ARCHIVE_PATH="$RUNNER_TEMP/NamasteBuddha.xcarchive"
           xcodebuild \
             -project ios-native/NamasteBuddha.xcodeproj \
             -scheme NamasteBuddha \
             -configuration Release \
+            -sdk iphoneos \
             -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/NamasteBuddha.xcarchive" \
-            -allowProvisioningUpdates \
+            -archivePath "$ARCHIVE_PATH" \
             CODE_SIGN_STYLE=Manual \
             DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
             PRODUCT_BUNDLE_IDENTIFIER="$IOS_BUNDLE_ID" \
             PROVISIONING_PROFILE_SPECIFIER="$IOS_PROFILE_NAME" \
-            archive
+            MARKETING_VERSION="$APP_VERSION" \
+            CURRENT_PROJECT_VERSION="$APP_BUILD" \
+            archive 2>&1 | tee "$RUNNER_TEMP/xcodebuild-archive.log"
+          test -d "$ARCHIVE_PATH"
+
+      - name: Export signed IPA
+        run: |
+          set -euo pipefail
+          ARCHIVE_PATH="$RUNNER_TEMP/NamasteBuddha.xcarchive"
+          EXPORT_PATH="$RUNNER_TEMP/export"
+          mkdir -p "$EXPORT_PATH"
           xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/NamasteBuddha.xcarchive" \
+            -archivePath "$ARCHIVE_PATH" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
-            -exportPath "$RUNNER_TEMP/export"
-          IPA="$(find "$RUNNER_TEMP/export" -maxdepth 1 -name '*.ipa' -print -quit)"
+            -exportPath "$EXPORT_PATH" 2>&1 | tee "$RUNNER_TEMP/xcodebuild-export.log"
+          IPA="$(find "$EXPORT_PATH" -maxdepth 1 -type f -name '*.ipa' -print -quit)"
           test -n "$IPA"
           mkdir -p artifacts
           cp "$IPA" artifacts/NamasteBuddha.ipa
-          shasum -a 256 artifacts/NamasteBuddha.ipa
+          test -s artifacts/NamasteBuddha.ipa
+
+      - name: Verify exported IPA metadata and signature
+        run: |
+          set -euo pipefail
+          CHECK_DIR="$RUNNER_TEMP/ipa-verification"
+          mkdir -p "$CHECK_DIR"
+          unzip -q artifacts/NamasteBuddha.ipa -d "$CHECK_DIR"
+          APP="$(find "$CHECK_DIR/Payload" -maxdepth 1 -type d -name '*.app' -print -quit)"
+          test -n "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          python3 - <<'PY'
+          import glob
+          import os
+          import pathlib
+          import plistlib
+
+          apps = glob.glob(os.path.join(os.environ['RUNNER_TEMP'], 'ipa-verification', 'Payload', '*.app'))
+          if len(apps) != 1:
+              raise SystemExit(f'Expected one .app in IPA Payload, found {len(apps)}')
+          info = plistlib.loads((pathlib.Path(apps[0]) / 'Info.plist').read_bytes())
+          expected = {
+              'CFBundleIdentifier': os.environ['IOS_BUNDLE_ID'],
+              'CFBundleShortVersionString': os.environ['APP_VERSION'],
+              'CFBundleVersion': os.environ['APP_BUILD'],
+          }
+          for key, wanted in expected.items():
+              actual = info.get(key)
+              if actual != wanted:
+                  raise SystemExit(f'IPA {key} is {actual!r}, expected {wanted!r}')
+          print('Verified signed IPA: ' + ', '.join(f'{key}={value}' for key, value in expected.items()))
+          PY
 
       - name: Upload signed IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NamasteBuddha-ios-${{ env.IOS_VERSION }}-build${{ env.IOS_BUILD }}
+          name: NamasteBuddha-ios-${{ env.APP_VERSION }}-build${{ env.APP_BUILD }}
           path: artifacts/NamasteBuddha.ipa
           if-no-files-found: error
           retention-days: 90
 
-      - name: Clean up signing material
+      - name: Remove temporary signing material
         if: always()
         run: |
-          security delete-keychain "$RUNNER_TEMP/app-signing.keychain-db" 2>/dev/null || true
-          rm -f "$RUNNER_TEMP/build_certificate.p12" "$RUNNER_TEMP/build_pp.mobileprovision" || true
+          set -euo pipefail
+          if security list-keychains -d user | grep -q 'namaste-signing.keychain-db'; then
+            security delete-keychain "$RUNNER_TEMP/namaste-signing.keychain-db"
+          fi
+          for material in \
+            "$RUNNER_TEMP/namaste-distribution.p12" \
+            "$RUNNER_TEMP/namaste-appstore.mobileprovision" \
+            "$RUNNER_TEMP/namaste-profile.plist" \
+            "$RUNNER_TEMP/ExportOptions.plist"; do
+            if [ -f "$material" ]; then
+              rm -f "$material"
+            fi
+          done
+          echo "Temporary signing material removed."

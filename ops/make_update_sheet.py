@@ -109,11 +109,32 @@ def carry_desktop_metadata(manifest):
 
 
 def apk_info():
-    with open(os.path.join(ROOT, "android", "AndroidManifest.xml"), "r", encoding="utf-8") as fh:
-        text = fh.read()
-    code = re.search(r'android:versionCode="(\d+)"', text)
-    name = re.search(r'android:versionName="([^"]+)"', text)
-    apk = os.path.join(ROOT, "android", "NamasteBuddha.apk")
+    # The published native APK is the shipping artifact. The legacy
+    # android/NamasteBuddha.apk is an interim WebView build and must never be
+    # advertised as the current install/update target.
+    native = os.path.join(ROOT, "ops", "published", "NamasteBuddha.apk")
+    apk = native if os.path.isfile(native) and os.path.getsize(native) > 0 else os.path.join(ROOT, "android", "NamasteBuddha.apk")
+
+    code = name = None
+    gradle = os.path.join(ROOT, "android-native", "app", "build.gradle")
+    if os.path.isfile(gradle):
+        with open(gradle, "r", encoding="utf-8") as fh:
+            gradle_text = fh.read()
+        match = re.search(r'versionCode\s+(\d+)', gradle_text)
+        if match:
+            code = match
+        match = re.search(r'versionName\s+[\'"]([^\'"]+)', gradle_text)
+        if match:
+            name = match
+
+    if not (code and name):
+        manifest = os.path.join(ROOT, "android", "AndroidManifest.xml")
+        if os.path.isfile(manifest):
+            with open(manifest, "r", encoding="utf-8") as fh:
+                text = fh.read()
+            code = code or re.search(r'android:versionCode="(\d+)"', text)
+            name = name or re.search(r'android:versionName="([^"]+)"', text)
+
     digest = hashlib.sha256()
     with open(apk, "rb") as fh:
         for chunk in iter(lambda: fh.read(1 << 20), b""):

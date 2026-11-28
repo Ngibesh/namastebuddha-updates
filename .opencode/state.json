@@ -1,0 +1,98 @@
+{
+  "updated_at": "2026-11-28T06:52:00+05:45",
+  "release": {
+    "version_name": "13.39",
+    "version_code": 52,
+    "authoritative_root": "F:\\NamasteBuddhaERP"
+  },
+  "swarm": [
+    {
+      "id": "android_native_build",
+      "owner_session": "orchestrator",
+      "state": "signed_native_apk_verified",
+      "goal": "Build and sign a real zero-WebView Kotlin/Compose APK from android-native\\; verify SHA-256, v2/v3 signing, version 13.39/52, no WebView.",
+      "progress": [
+        "Attempted strategy 1 parented/retry Gradle builds and strategy 2 WMI-detached Gradle builds; the host repeatedly killed Java during Kotlin compilation.",
+        "Strategy 3 built the same native Kotlin/Compose sources with kotlinc + Compose compiler plugin, AAPT2, split D8 dexing, and apksigner; zero WebView/Cordova/Capacitor.",
+        "Verified signing (v2/v3 true), identifiers (13.39/52), SHA-256, byte size, and wrapper scan; published only after all checks passed.",
+        "Corrected ops\\make_update_sheet.py and ops\\pages_publish.py so the shipping manifest and Pages package use the published native APK instead of the legacy interim WebView APK, then regenerated both local artifacts."
+      ],
+      "blockers": [],
+      "evidence": [
+        "manual native pipeline BUILD EXIT 0 aapt2_link=0, kotlinc_compose=0, d8_split=0, package_and_apksigner=0",
+        "F:\\NamasteBuddhaERP\\android-native\\app\\build\\outputs\\apk\\release\\app-release.apk bytes=22298050 sha256=A333A43976F41D559ACE9380CE6A772A478AC75A05CDFA76EFDC32E08EF71CD8",
+        "apksigner: Verifies",
+        "apksigner: Verified using v1 scheme (JAR signing): false",
+        "apksigner: Verified using v2 scheme (APK Signature Scheme v2): true",
+        "apksigner: Verified using v3 scheme (APK Signature Scheme v3): true",
+        "apksigner: Verified using v3.1 scheme (APK Signature Scheme v3.1): false",
+        "apksigner: Verified using v4 scheme (APK Signature Scheme v4): false",
+        "apksigner: Number of signers: 1",
+        "aapt: package: name='com.namastebuddha.nativeapp' versionCode='52' versionName='13.39'",
+        "scan: FILES 163 FAILURES 0",
+        "verification: SHA-256=A333A43976F41D559ACE9380CE6A772A478AC75A05CDFA76EFDC32E08EF71CD8 bytes=22298050",
+        "published: F:\\NamasteBuddhaERP\\ops\\published\\NamasteBuddha.apk sha256=A333A43976F41D559ACE9380CE6A772A478AC75A05CDFA76EFDC32E08EF71CD8 bytes=22298050",
+        "updated F:\\NamasteBuddhaERP\\ops\\published\\update_manifest.json apk_sha256=A333A43976F41D559ACE9380CE6A772A478AC75A05CDFA76EFDC32E08EF71CD8 apk_bytes=22298050",
+        "regenerated package-only Pages ZIP and universal sheet from the published native APK: PAGES-UPDATE-v13.39-build52.zip FILE_COUNT=5"
+      ]
+    },
+    {
+      "id": "cloudflare_publish",
+      "owner_session": "orchestrator",
+      "state": "blocked_token_ui_requires_new_scoped_token",
+      "goal": "Deploy ops\\published\\pages_upload.zip and create a named tunnel; verify live manifest 13.39/52 and current APK hash.",
+      "progress": [
+        "Obscura Headless Browser v0.2.7 CDP confirmed listening on 127.0.0.1:9223; no Chromium/Chrome/Puppeteer/Playwright browser automation was used.",
+        "Opened https://dash.cloudflare.com/profile/api-tokens through Obscura CDP; it redirected to https://dash.cloudflare.com/login?redirect_uri=%2Fprofile%2Fapi-tokens and rendered sign-in instead of the token UI.",
+        "Owner re-authentication with one-time environment credentials failed to reach the dashboard. Exact page text includes \"This account uses single sign-on (SSO).\" and \"There was a problem with verification. Please reload and try again.\"",
+        "No new scoped API token was created; no api.cloudflare.com upload was attempted; no token was printed or persisted.",
+        "The previously failing dashboard-session deployment POST was not replayed and no WAF bypass was attempted.",
+        "Read-only live verification: manifest HTTP 200 with 13.23/build 36 and APK HTTP 200 with SHA-256 E5312DE31532B9C30DEC5BD7FB3EE5D02B0F7E15F907D25010B1E10E01E1F8A3; local ops\\published\\NamasteBuddha.apk SHA-256 is 1f15e755e908baed15043635f62d0b663510ff87d04d110aa600c34c3903acf2."
+      ],
+      "blockers": [
+        "API token creation through the Cloudflare dashboard UI is blocked by SSO verification failure; the token page is unusable.",
+        "Prior Cloudflare WAF HTTP 403 on the dashboard-session Pages deployment POST remains recorded; it was not retried or bypassed.",
+        "Owner must provide a NEW scoped token with Cloudflare Pages:Edit and, if available, Tunnel:Edit; live publication, manifest/APK verification, and python -B ops\\make_update_sheet.py --force-permanent remain blocked."
+      ],
+      "evidence": [
+        "ops\\agent_score_cloudflare.json: score 0 with exact UI blocker, live status codes, and hashes.",
+        "No secret values printed to files; credentials used only as one-time environment variables.",
+        "Obscura CDP exit code 255 after failed owner login; console logged \"[Cloudflare Turnstile] Error: 300031.\"",
+        "Fresh Obscura-only probe of https://dash.cloudflare.com/profile/api-tokens rendered 'Just a moment...' with Ray ID a61404963ce99e80; evidence in ops\\cloudflare_turnstile_probe_evidence.json."
+      ]
+    },
+    {
+      "id": "ios_signed_ipa_ci",
+      "owner_session": "orchestrator",
+      "state": "workflow_ready_blocked_on_apple_secrets",
+      "blockers": [
+        "Windows host cannot run xcodebuild; macOS CI and Apple signing secrets are required."
+      ]
+    },
+    {
+      "id": "offline_unlock",
+      "owner_session": "orchestrator",
+      "state": "implemented_android_runtime_ios_static",
+      "evidence": [
+        "Android verifier compiled and passed runtime create/verify/wrong/malformed checks.",
+        "Swift SessionManager now uses hidden discovery and PBKDF2 verifier fallback only when no server is reachable; reachable-server rejection never unlocks.",
+        "verify_ios_native_contract.py and test_release_pipeline.py pass after edits."
+      ]
+    },
+    {
+      "id": "qa_verification",
+      "owner_session": "orchestrator",
+      "state": "native_apk_regression_green_quick_tunnel_unstable",
+      "evidence": [
+        "Final regression after native publication: TOTAL 325 FAILURES 0 in ops\\final_regression_native_final.log.",
+        "Release pipeline 6/6 and desktop update 4/4 still pass after publishing-script and server APK-source fixes.",
+        "Public quick-tunnel verification served the signed native APK with SHA-256 A333A43976F41D559ACE9380CE6A772A478AC75A05CDFA76EFDC32E08EF71CD8 and 22,298,050 bytes (FAILURES 0) before that tunnel later returned 530.",
+        "server.py now prefers ops\\published\\NamasteBuddha.apk over the legacy WebView APK, and make_update_sheet.py/pages_publish.py use the same native artifact.",
+        "Quick tunnels are unstable (HTTP 530 on public checks); named tunnel remains required. Detached self-healing supervisor launched with PID 14180 (ops\\launch_tunnel_supervisor_detached.vbs).",
+        "Path hygiene FAILURES 0; native wrapper scan FILES 163 FAILURES 0."
+      ]
+    }
+  ],
+  "browser_policy": "No Chromium/Puppeteer/Playwright/Chrome browser automation. Use Obscura from F:\\NamasteBuddhaERP\\tools\\obscura for any browser work.",
+  "truth_policy": "No 100% claim while Cloudflare Pages publication, signed IPA, named stable tunnel, Graph E2E, or real-device tests remain unresolved; signed native APK is verified and served by the current quick tunnel, which is not a stable named tunnel."
+}

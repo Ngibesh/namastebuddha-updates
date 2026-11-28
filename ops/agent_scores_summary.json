@@ -1,0 +1,44 @@
+{
+  "updated_at": "2026-11-28T06:52:00+05:45",
+  "policy": {
+    "browser": "Obscura only; no Chromium/Chrome/Puppeteer/Playwright.",
+    "truth": "10/10 only on exact verified pass; failures regenerate with recorded mistakes."
+  },
+  "agents": [
+    {
+      "agent": "ios_native_ci",
+      "score": 10,
+      "status": "passed",
+      "evidence_file": "ops/agent_score_ios.json",
+      "summary": "iOS workflow validation OK; Swift contract 51 files, 13.39/52, 0 failures; fixed stale password verifier after in-app password change. No IPA built on Windows."
+    },
+    {
+      "agent": "adversarial_qa",
+      "score": 10,
+      "status": "passed",
+      "evidence_file": "ops/agent_score_qa.json",
+      "summary": "325/0 final regression after native APK publication (ops/final_regression_native_final.log): 6/6 release pipeline, 4/4 desktop update, path hygiene 0, native wrapper 0, verifier runtime OK; no visible server UI; offline unlock only when no server reachable."
+    },
+    {
+      "agent": "cloudflare_worker",
+      "score": 0,
+      "status": "blocked",
+      "evidence_file": "ops/agent_score_cloudflare.json",
+      "summary": "Obscura owner login succeeded initially but deployment POST remained WAF 403. Token UI blocked by Turnstile 300031 and a fresh direct probe returned the 'Just a moment...' verification page (Ray ID a61404963ce99e80). No API token available. Live Pages publish unverified."
+    },
+    {
+      "agent": "native_mobile_worker",
+      "score": 10,
+      "status": "passed",
+      "evidence_file": "ops/agent_score_native_apk.json",
+      "summary": "Signed native Kotlin/Compose APK built without WebView/Cordova/Capacitor; v2/v3 signing true, 13.39/52, wrapper scan 163/0, SHA-256 A333A43976F41D559ACE9380CE6A772A478AC75A05CDFA76EFDC32E08EF71CD8, 22,298,050 bytes."
+    }
+  ],
+  "overall_product": "not_complete",
+  "remaining_blockers": [
+    "Cloudflare Pages live publish remains blocked by Turnstile/WAF and no scoped API token; pages.dev still serves the stale build.",
+    "Signed IPA requires macOS CI and Apple signing secrets.",
+    "Named stable tunnel remains unavailable; self-healing quick-tunnel supervisor is running but quick tunnels can rotate or return 530.",
+    "Real-device offline/login/SSE/update testing remains unresolved."
+  ]
+}

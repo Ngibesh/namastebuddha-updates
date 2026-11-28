@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
@@ -200,7 +200,7 @@ fun DashboardScreen(
                 NavigationBarItem(
                     selected = false,
                     onClick = onStudents,
-                    icon = { Icon(Icons.Filled.Group, contentDescription = null) },
+                    icon = { Icon(Icons.Filled.Person, contentDescription = null) },
                     label = { Text("Students") },
                 )
                 NavigationBarItem(

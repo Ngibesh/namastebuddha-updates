@@ -6,7 +6,7 @@ project `ios-native/NamasteBuddha.xcodeproj` (scheme `NamasteBuddha`) using
 npm, `npx cap`, or a WebView; `ios-app/` is not part of this workflow.
 
 Bundle id is `com.namastebuddha.ios`, matching the native project. Version and build
-number are read from `ios-native/Info.plist` (13.37 / 50), exported to later steps,
+number are read from `ios-native/Info.plist` (13.39 / 52), exported to later steps,
 and verified in the archive before export.
 
 ## Requirements on Codemagic

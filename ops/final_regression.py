@@ -27,7 +27,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DB = ROOT / "erp.db"
-APK = ROOT / "android" / "NamasteBuddha.apk"
+# The published native APK is the artifact clients install. The legacy
+# android/NamasteBuddha.apk is a historical interim WebView build.
+APK = ROOT / "ops" / "published" / "NamasteBuddha.apk"
+if not APK.is_file() or APK.stat().st_size == 0:
+    APK = ROOT / "android" / "NamasteBuddha.apk"
 LOCAL_BASES = ["http://127.0.0.1:8787", "http://127.0.0.1:8789"]
 PUBLIC_BASE = (ROOT / "public_url.txt").read_text(encoding="ascii").strip().rstrip("/")
 
@@ -367,9 +371,15 @@ try:
     ver = json.loads(version_body.decode("utf-8"))
 except Exception:
     ver = {}
-_manifest = (ROOT / "android" / "AndroidManifest.xml").read_text(encoding="utf-8", errors="ignore")
-_want_code = int(re.search(r'android:versionCode="(\d+)"', _manifest).group(1))
-_want_name = re.search(r'android:versionName="([^"]+)"', _manifest).group(1)
+_native_gradle = ROOT / "android-native" / "app" / "build.gradle"
+if _native_gradle.is_file():
+    _version_source = _native_gradle.read_text(encoding="utf-8", errors="ignore")
+    _want_code = int(re.search(r'versionCode\s+(\d+)', _version_source).group(1))
+    _want_name = re.search(r'versionName\s+[\'"]([^\'"]+)', _version_source).group(1)
+else:
+    _manifest = (ROOT / "android" / "AndroidManifest.xml").read_text(encoding="utf-8", errors="ignore")
+    _want_code = int(re.search(r'android:versionCode="(\d+)"', _manifest).group(1))
+    _want_name = re.search(r'android:versionName="([^"]+)"', _manifest).group(1)
 check("version:code/name", ver.get("version_code") == _want_code and ver.get("version_name") == _want_name,
       f"code={ver.get('version_code')} name={ver.get('version_name')} expected={_want_code}/{_want_name}")
 check("version:apk metadata", ver.get("apk_size") == apk_size

@@ -56,6 +56,7 @@ data class SessionSnapshot(
     val origin: String,
     val user: ErpUser,
     val savedAt: Long = System.currentTimeMillis(),
+    val passwordVerifier: String = "",
 ) {
     val fence: String get() = "$origin|${user.id}|${user.username}"
 }

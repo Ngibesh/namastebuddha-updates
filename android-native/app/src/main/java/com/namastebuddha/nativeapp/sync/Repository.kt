@@ -9,6 +9,7 @@ import com.namastebuddha.nativeapp.models.SessionSnapshot
 import com.namastebuddha.nativeapp.models.Student
 import com.namastebuddha.nativeapp.models.map
 import com.namastebuddha.nativeapp.storage.OfflineStore
+import com.namastebuddha.nativeapp.storage.PasswordVerifier
 import com.namastebuddha.nativeapp.storage.SecureSessionStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -32,7 +33,14 @@ class Repository(context: Context) {
     suspend fun login(username: String, password: String): ApiResult<SessionSnapshot> =
         withContext(Dispatchers.IO) {
             val origin = ServerDiscovery.resolve(appContext)
-                ?: return@withContext ApiResult.Error("No ERP server found. Check the network and try again.")
+            if (origin == null) {
+                val unlocked = sessions.verifyOffline(username, password)
+                if (unlocked != null) {
+                    current = unlocked
+                    return@withContext ApiResult.Success(unlocked)
+                }
+                return@withContext ApiResult.Error("No ERP server found. Saved offline credentials do not match.")
+            }
             when (val result = api.login(origin, username, password)) {
                 is ApiResult.Success -> {
                     val json = JSONObject(result.data)
@@ -46,14 +54,31 @@ class Repository(context: Context) {
                             val user = com.namastebuddha.nativeapp.models.ErpUser.fromJson(
                                 json.optJSONObject("user") ?: JSONObject(),
                             )
-                            val session = SessionSnapshot(token, origin, user)
+                            val session = SessionSnapshot(
+                                token = token,
+                                origin = origin,
+                                user = user,
+                                passwordVerifier = PasswordVerifier.create(password),
+                            )
                             current = session
                             sessions.save(session)
                             ApiResult.Success(session)
                         }
                     }
                 }
-                is ApiResult.Error -> ApiResult.Error(result.message)
+                is ApiResult.Error -> {
+                    if (result.message.startsWith("Network unreachable")) {
+                        val unlocked = sessions.verifyOffline(username, password)
+                        if (unlocked != null) {
+                            current = unlocked
+                            ApiResult.Success(unlocked)
+                        } else {
+                            ApiResult.Error("No ERP server reachable. Saved offline credentials do not match.")
+                        }
+                    } else {
+                        ApiResult.Error(result.message)
+                    }
+                }
                 is ApiResult.Queued -> ApiResult.Error(result.message)
                 is ApiResult.Cached -> ApiResult.Error("Unexpected cached login response")
             }

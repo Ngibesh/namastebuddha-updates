@@ -1,0 +1,14 @@
+{
+  "probe": "ops/obscura_cf_token_ui_probe.js",
+  "browser": "Obscura 0.2.7 only",
+  "url": "https://dash.cloudflare.com/profile/api-tokens",
+  "result": {
+    "title": "Just a moment...",
+    "text": "dash.cloudflare.com Performing security verification. This website uses a security service to protect against malicious bots.",
+    "ray_id": "a61404963ce99e80",
+    "buttons": [],
+    "links": []
+  },
+  "conclusion": "API token UI is blocked by Cloudflare Turnstile on this Obscura runtime. No bypass attempted. Live deployment remains blocked unless a NEW scoped API token is supplied from outside this environment or the owner completes token creation in a trusted interactive session.",
+  "timestamp_local": "2026-11-28"
+}

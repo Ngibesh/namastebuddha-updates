@@ -129,7 +129,7 @@ public actor RelayInboundSynchronizer {
                                                                ackKeyID: enrollment.activeACKKey.keyID)
         let remotePaths = Set(listing.map(\.path))
         let targets = Set(batches.filter { remotePaths.contains($0.path) }.map(\.targetRevision))
-        for target in targets.sorted(where: { $0 > $1 }) {
+        for target in targets.sorted(by: { $0 > $1 }) {
             let group = batches.filter { remotePaths.contains($0.path) && $0.targetRevision == target }
             guard group.contains(where: \.complete), group.filter(\.complete).count == 1,
                   Set(group.map(\.path)) == Set(listing.filter {

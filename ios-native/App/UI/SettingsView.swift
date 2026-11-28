@@ -85,7 +85,7 @@ struct SettingsView: View {
                 }
             }
             Section {
-                LabeledContent(L10n.string("settings.version", language: language), value: "13.38 (51)")
+                LabeledContent(L10n.string("settings.version", language: language), value: "13.39 (52)")
                 LabeledContent("Bundle ID", value: "com.namastebuddha.ios")
             }
             Section {

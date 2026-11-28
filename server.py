@@ -6486,6 +6486,10 @@ def _apk_candidates():
     except Exception:
         root = os.path.dirname(os.path.abspath(__file__))
     candidates.extend([
+        # The published native APK is the shipping artifact. Legacy WebView
+        # copies must never be served as the current install/update target.
+        os.path.join(root, "ops", "published", "NamasteBuddha.apk"),
+        os.path.join(root, "android-native", "app", "build", "outputs", "apk", "release", "app-release.apk"),
         os.path.join(root, "android", "NamasteBuddha.apk"),
         os.path.join(root, "INSTALL-ON-PHONE", "NamasteBuddha.apk"),
         os.path.join(root, "NamasteBuddha.apk"),
@@ -6512,14 +6516,26 @@ def _apk_release_info():
     }
     try:
         root = os.path.dirname(DB_PATH)
-        with open(os.path.join(root, "android", "AndroidManifest.xml"), "r", encoding="utf-8") as fh:
-            text = fh.read()
-        m = re.search(r'android:versionCode="(\d+)"', text)
+        gradle = os.path.join(root, "android-native", "app", "build.gradle")
+        text = ""
+        if os.path.isfile(gradle):
+            with open(gradle, "r", encoding="utf-8") as fh:
+                text = fh.read()
+        m = re.search(r'versionCode\s+(\d+)', text) if text else None
         if m:
             info["version_code"] = int(m.group(1))
-        m = re.search(r'android:versionName="([^"]+)"', text)
+        m = re.search(r'versionName\s+[\'"]([^\'"]+)', text) if text else None
         if m:
             info["version_name"] = m.group(1)
+        if not text:
+            with open(os.path.join(root, "android", "AndroidManifest.xml"), "r", encoding="utf-8") as fh:
+                legacy = fh.read()
+            m = re.search(r'android:versionCode="(\d+)"', legacy)
+            if m:
+                info["version_code"] = int(m.group(1))
+            m = re.search(r'android:versionName="([^"]+)"', legacy)
+            if m:
+                info["version_name"] = m.group(1)
     except Exception:
         pass
     info["path"] = _find_apk()

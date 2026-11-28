@@ -36,6 +36,7 @@ public struct SessionSnapshot: Codable, Equatable, Sendable {
     public let origin: String
     public let user: ERPUser
     public let savedAt: Date
+    public let passwordVerifier: String?
 
     public var fence: IdentityFence {
         IdentityFence(origin: origin, userID: user.id, username: user.username)

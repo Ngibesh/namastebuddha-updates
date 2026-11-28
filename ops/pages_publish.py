@@ -79,20 +79,32 @@ def public_base() -> str:
 
 
 def apk_path():
-    # The build output wins; the root copy is a stale convenience duplicate.
-    built = ROOT / "android" / "NamasteBuddha.apk"
-    if built.exists():
+    # The published native APK is the shipping artifact. The legacy
+    # android/NamasteBuddha.apk is an interim WebView build and must never be
+    # uploaded to the live update page.
+    native = ROOT / "ops" / "published" / "NamasteBuddha.apk"
+    if native.exists() and native.stat().st_size > 0:
+        return native
+    built = ROOT / "android-native" / "app" / "build" / "outputs" / "apk" / "release" / "app-release.apk"
+    if built.exists() and built.stat().st_size > 0:
         return built
-    return ROOT / "NamasteBuddha.apk"
+    return ROOT / "android" / "NamasteBuddha.apk"
 
 
 def release_info() -> dict:
     apk = apk_path()
     data = apk.read_bytes()
-    manifest = ROOT / "android" / "AndroidManifest.xml"
-    text = manifest.read_text(encoding="utf-8", errors="ignore") if manifest.exists() else ""
-    code = re.search(r'android:versionCode="(\d+)"', text)
-    name = re.search(r'android:versionName="([^"]+)"', text)
+    code = name = None
+    gradle = ROOT / "android-native" / "app" / "build.gradle"
+    if gradle.exists():
+        gradle_text = gradle.read_text(encoding="utf-8", errors="ignore")
+        code = re.search(r'versionCode\s+(\d+)', gradle_text)
+        name = re.search(r'versionName\s+[\'"]([^\'"]+)', gradle_text)
+    if not (code and name):
+        manifest = ROOT / "android" / "AndroidManifest.xml"
+        text = manifest.read_text(encoding="utf-8", errors="ignore") if manifest.exists() else ""
+        code = code or re.search(r'android:versionCode="(\d+)"', text)
+        name = name or re.search(r'android:versionName="([^"]+)"', text)
     return {
         "apk": data,
         "size": len(data),

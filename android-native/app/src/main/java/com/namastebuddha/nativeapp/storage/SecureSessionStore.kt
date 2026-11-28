@@ -61,28 +61,57 @@ class SecureSessionStore(context: Context) {
     }
 
     fun save(session: SessionSnapshot) {
-        prefs.edit()
+        val verifier = session.passwordVerifier.ifBlank {
+            try {
+                prefs.getString(KEY_VERIFIER, null)?.let { decrypt(it) }.orEmpty()
+            } catch (_: Exception) {
+                ""
+            }
+        }
+        val editor = prefs.edit()
             .putString(KEY_TOKEN, encrypt(session.token))
             .putString(KEY_ORIGIN, session.origin)
             .putString(KEY_USER, userJson(session.user))
             .putLong(KEY_SAVED_AT, session.savedAt)
-            .apply()
+        if (verifier.isNotBlank()) {
+            editor.putString(KEY_VERIFIER, encrypt(verifier))
+        }
+        editor.apply()
     }
 
     fun load(): SessionSnapshot? {
         val encoded = prefs.getString(KEY_TOKEN, null) ?: return null
         val origin = prefs.getString(KEY_ORIGIN, null) ?: return null
         val userRaw = prefs.getString(KEY_USER, null) ?: return null
+        val verifier = try {
+            prefs.getString(KEY_VERIFIER, null)?.let { decrypt(it) }.orEmpty()
+        } catch (_: Exception) {
+            ""
+        }
         return try {
             SessionSnapshot(
                 token = decrypt(encoded),
                 origin = origin,
                 user = ErpUser.fromJson(JSONObject(userRaw)),
                 savedAt = prefs.getLong(KEY_SAVED_AT, System.currentTimeMillis()),
+                passwordVerifier = verifier,
             )
         } catch (_: Exception) {
             null
         }
+    }
+
+    /**
+     * Unlock a previously authenticated device only when the saved username and
+     * password verifier match. This path is used exclusively when server
+     * discovery fails; it never accepts credentials rejected by a reachable server.
+     */
+    fun verifyOffline(username: String, password: String): SessionSnapshot? {
+        val session = load() ?: return null
+        if (!session.user.username.equals(username.trim(), ignoreCase = true)) return null
+        if (session.passwordVerifier.isBlank()) return null
+        if (!PasswordVerifier.verify(session.passwordVerifier, password)) return null
+        return session
     }
 
     fun clear() {
@@ -94,6 +123,7 @@ class SecureSessionStore(context: Context) {
         const val KEY_TOKEN = "token_enc"
         const val KEY_ORIGIN = "origin"
         const val KEY_USER = "user"
+        const val KEY_VERIFIER = "password_verifier_enc"
         const val KEY_SAVED_AT = "saved_at"
     }
 }
