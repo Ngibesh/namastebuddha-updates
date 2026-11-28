@@ -1,0 +1,53 @@
+{
+  "release": {
+    "version_name": "13.39",
+    "version_code": 52,
+    "authoritative_root": "F:\\NamasteBuddhaERP"
+  },
+  "verified_artifacts": {
+    "native_android_apk": {
+      "path": "F:\\NamasteBuddhaERP\\ops\\published\\NamasteBuddha.apk",
+      "sha256": "A333A43976F41D559ACE9380CE6A772A478AC75A05CDFA76EFDC32E08EF71CD8",
+      "bytes": 22298050,
+      "package": "com.namastebuddha.nativeapp",
+      "v2_signing": true,
+      "v3_signing": true,
+      "wrapper_scan": "FILES 163 FAILURES 0"
+    },
+    "desktop_exe": {
+      "path": "F:\\NamasteBuddhaERP\\dist_v52\\NamasteBuddha\\NamasteBuddha.exe",
+      "sha256": "D007E057DD308B7BBBADA70A53B78DA6FE6A0711617BA8294342EDD1378429B2",
+      "bytes": 13275667
+    },
+    "ios": {
+      "status": "native Swift sources and macOS CI workflow validated; signed IPA requires macOS/Apple signing secrets",
+      "contract": "SWIFT_FILES 51 VERSION 13.39 BUILD 52 FAILURES 0"
+    }
+  },
+  "tests": {
+    "final_regression": "TOTAL 325 FAILURES 0 (ops/final_regression_native_final.log)",
+    "release_pipeline": "6/6 OK",
+    "desktop_update": "4/4 OK",
+    "json_validation": "OK"
+  },
+  "agent_scores": {
+    "native_mobile_worker": 10,
+    "ios_native_ci": 10,
+    "adversarial_qa": 10,
+    "cloudflare_worker": 0
+  },
+  "live_delivery": {
+    "cloudflare_pages": "stale; pages.dev still serves 13.23/build36 and old APK hash",
+    "quick_tunnel": "https://cole-suzuki-workers-banner.trycloudflare.com verified FAILURES 0: manifest and APK both match the signed native SHA-256",
+    "supervisor": "detached self-healing supervisor launched but repeatedly saw 530 on its own quick tunnels; stability not proven"
+  },
+  "remaining_blockers": [
+    "Cloudflare Pages live publish blocked by Turnstile/WAF and no scoped API token",
+    "Signed IPA blocked on Windows; macOS CI with Apple secrets required",
+    "Named stable tunnel unavailable; quick tunnel is unstable",
+    "Real-device offline/login/SSE/update testing unresolved",
+    "Live Graph tenant OneDrive E2E requires owner credentials"
+  ],
+  "local_commit": "5deac9b",
+  "truth": "not 100% complete; no production claim while these blockers remain"
+}
