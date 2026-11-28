@@ -363,18 +363,18 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--red)}
 <div id="apk-banner" class="apk-banner hidden">
   <div class="apk-banner-txt">
     <b id="apk-banner-title">New app version available</b>
-    <span id="apk-banner-sub">Connecting to server…</span>
+    <span id="apk-banner-sub">Checking for updates…</span>
   </div>
   <button class="btn btn-primary btn-sm" id="apk-banner-btn" style="background:#201200;color:#fde68a;box-shadow:none">Update</button>
   <button class="apk-banner-x" id="apk-banner-x" aria-label="Dismiss">×</button>
 </div>
 
-<!-- Center-screen server status: offline work stays available. -->
+<!-- Center-screen connection status: offline work stays available. -->
 <div id="nb-server-notice" class="hidden" role="status" aria-live="polite">
   <div class="nb-sn-icon">&#9888;</div>
-  <h3 id="nb-server-notice-title">Server is not working right now</h3>
-  <p id="nb-server-notice-body">You can keep working offline. Changes are saved on this device and will sync automatically when the server returns.</p>
-  <div class="nb-sn-meta" id="nb-server-notice-meta">Checking again in 5 minutes. The repair agent is checking the server.</div>
+  <h3 id="nb-server-notice-title">Connection is unavailable right now</h3>
+  <p id="nb-server-notice-body">You can keep working offline. Changes are saved on this device and will sync automatically when the connection returns.</p>
+  <div class="nb-sn-meta" id="nb-server-notice-meta">Checking again in 5 minutes.</div>
   <div class="nb-sn-actions">
     <button class="btn btn-ghost btn-sm" id="nb-server-continue">Continue offline</button>
     <button class="btn btn-primary btn-sm" id="nb-server-retry">Check again</button>
@@ -583,7 +583,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--red)}
       <div class="field"><label>ADVANCE RECORDED (Rs.)</label><input id="edit-advance" type="text" readonly aria-label="Recorded Advance" placeholder="0.00"/><div class="small muted">Use Payments to record new advances; payment history stays immutable.</div></div>
       <div class="field" style="grid-column:1/-1"><label>GENERAL NOTES</label><textarea id="edit-notes" rows="3" maxlength="2000" placeholder="Internal admission notes"></textarea></div>
     </div>
-    <div class="small muted" id="edit-api-gap-note" style="margin:8px 0">Admission date, instructor, package fees and general notes save through the server. Final amount is recalculated automatically.</div>
+    <div class="small muted" id="edit-api-gap-note" style="margin:8px 0">Admission date, instructor and package fees save automatically. Final amount is recalculated automatically.</div>
     <div class="field"><label>ADDRESS</label><input id="edit-address"/></div>
     <div class="field"><label>TEMPORARY ADDRESS</label><input id="edit-temp-address"/></div>
     <div class="field"><label>MEDICAL NOTES</label><input id="edit-medical"/></div>
@@ -690,7 +690,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--red)}
       <div class="suggest-list hidden" id="pay-student-suggest"></div>
     </div>
     <div class="field"><label>STUDENT</label><select id="pay-student" required></select></div>
-    <div class="field"><label>COURSE / ENROLLMENT TARGET (OPTIONAL)</label><select id="pay-enrollment"><option value="">No specific enrollment — allocate automatically</option></select><div class="small muted" id="pay-target-help">Choose an active enrollment to apply this payment to that course. Without a target, the server uses the oldest active enrollments first.</div></div>
+    <div class="field"><label>COURSE / ENROLLMENT TARGET (OPTIONAL)</label><select id="pay-enrollment"><option value="">No specific enrollment — allocate automatically</option></select><div class="small muted" id="pay-target-help">Choose an active enrollment to apply this payment to that course. Without a target, the app uses the oldest active enrollments first.</div></div>
     <div class="pay-hint hidden" id="pay-hint"></div>
     <div class="grid-2">
       <div class="field"><label>AMOUNT *</label><input id="pay-amount" type="number" inputmode="decimal" min="0" step="0.01" required/></div>
@@ -1748,11 +1748,11 @@ const I18N_NE = {
   'Save expense': 'खर्च सुरक्षित गर्नुहोस्', 'ERP modules': 'ERP मोड्युलहरू', 'All modules': 'सबै मोड्युल',
   '📊 Open Reports & Revenue Analysis': '📊 प्रतिवेदन र आम्दानी विश्लेषण खोल्नुहोस्', 'Module': 'मोड्युल',
   'Reports': 'प्रतिवेदनहरू', 'Receipt': 'रसिद', 'Invoice': 'इनभ्वाइस', 'Live financials': 'प्रत्यक्ष वित्तीय विवरण', 'Top outstanding balances': 'सर्वाधिक बाँकी रकम',
-  'Loading…': 'लोड हुँदैछ…', 'Settings': 'सेटिङ', 'Save server': 'सर्भर सुरक्षित गर्नुहोस्',
+  'Loading…': 'लोड हुँदैछ…', 'Settings': 'सेटिङ', 'Save settings': 'सेटिङ सुरक्षित गर्नुहोस्',
   'CHANGE PASSWORD': 'पासवर्ड परिवर्तन', 'CURRENT PASSWORD': 'हालको पासवर्ड', 'NEW PASSWORD': 'नयाँ पासवर्ड',
   'CONFIRM NEW PASSWORD': 'नयाँ पासवर्ड पुष्टि', 'Change password': 'पासवर्ड परिवर्तन गर्नुहोस्',
   'Light theme': 'हल्का थिम', 'ANDROID APP UPDATE': 'एन्ड्रोइड एप अपडेट',
-  'Installs the signed APK straight from this server. Works on Wi-Fi and mobile data.': 'यो सर्भरबाट हस्ताक्षरित APK सिधै स्थापना गर्छ। वाइफाइ र मोबाइल डाटामा काम गर्छ।',
+  'Installs the signed APK straight from the update link. Works on Wi-Fi and mobile data.': 'अपडेट लिङ्कबाट हस्ताक्षरित APK सिधै स्थापना गर्छ। वाइफाइ र मोबाइल डाटामा काम गर्छ।',
   'Download / reinstall APK': 'APK डाउनलोड / पुनःस्थापना', 'Signed in as': 'साइन इन भएको',
   'Sign out': 'साइन आउट', 'Home': 'गृहपृष्ठ', 'New': 'नयाँ', 'Pay': 'भुक्तानी', 'Bill': 'बिल',
   'Spent': 'खर्च', 'More': 'थप', 'Today revenue': 'आजको आम्दानी', 'Month revenue': 'महिनाको आम्दानी',
@@ -1774,7 +1774,7 @@ const I18N_NE = {
   'CHECK OUT': 'चेक आउट', 'TEST TYPE': 'परीक्षा प्रकार', 'RESULT': 'नतिजा', 'SCORE': 'अंक',
   'ISSUE DATE': 'जारी मिति', 'CERT NO': 'प्रमाणपत्र नं.', 'Language': 'भाषा',
   'APP LANGUAGE': 'एप भाषा', 'English': 'अंग्रेजी', 'Nepali': 'नेपाली',
-  'SERVER ADDRESS': 'सर्भर ठेगाना', 'USERNAME': 'प्रयोगकर्ता नाम', 'PASSWORD': 'पासवर्ड',
+  'CONNECTION': 'जडान', 'USERNAME': 'प्रयोगकर्ता नाम', 'PASSWORD': 'पासवर्ड',
   'Sign in': 'साइन इन', 'Secure bearer-token session': 'सुरक्षित बियरर-टोकन सत्र', 'LANGUAGE': 'भाषा',
   'Revenue vs expenses': 'आम्दानी र खर्च', 'Fee collection': 'शुल्क संकलन',
   'Phone-style ring alerts': 'फोनजस्तै रिङ सूचना', 'Test ring': 'रिङ परीक्षण',
@@ -1796,7 +1796,7 @@ const I18N_NE = {
   'Cancelled': 'रद्द', 'On Hold': 'रोकिएको', 'Final fee · automatic': 'अन्तिम शुल्क · स्वतः',
   'Course cannot be changed here. Deposit edits update recorded totals only; use Payments to record a new payment.': 'कोर्स यहाँ परिवर्तन गर्न सकिँदैन। जम्मा सम्पादनले रेकर्ड गरिएका जम्मा मात्र परिवर्तन गर्छ; नयाँ भुक्तानी रेकर्ड गर्न भुक्तानी प्रयोग गर्नुहोस्।',
   'COURSE / ENROLLMENT TARGET (OPTIONAL)': 'कोर्स / भर्ना लक्ष्य (वैकल्पिक)',
-  'Choose an active enrollment to apply this payment to that course. Without a target, the server uses the oldest active enrollments first.': 'यो भुक्तानी लागू गर्न सक्रिय भर्ना छान्नुहोस्। लक्ष्य नछान्दा सर्भरले पुरानो सक्रिय भर्नाहरू पहिले प्रयोग गर्छ।',
+  'Choose an active enrollment to apply this payment to that course. Without a target, the app uses the oldest active enrollments first.': 'यो भुक्तानी लागू गर्न सक्रिय भर्ना छान्नुहोस्। लक्ष्य नछान्दा प्रणालीले पुरानो सक्रिय भर्नाहरू पहिले प्रयोग गर्छ।',
   'ADDITIONAL / TAX (Rs.)': 'थप / कर (रु.)', 'Additional / tax': 'थप / कर',
   'Admission date is read-only. Instructor and general notes are not exposed for editing by the current mobile API.': 'भर्ना मिति पढ्न मात्र मिल्छ। हालको मोबाइल API मा प्रशिक्षक र सामान्य टिप्पणी सम्पादन गर्न उपलब्ध छैनन्।',
   'Father name': 'बुबाको नाम', 'Mother name': 'आमाको नाम', 'Admission date': 'भर्ना मिति',
@@ -1806,7 +1806,7 @@ const I18N_NE = {
   'Edit enrollment': 'भर्ना सम्पादन', 'Save enrollment': 'भर्ना सुरक्षित गर्नुहोस्', 'Deposit paid now': 'अहिले भुक्तान भएको जम्मा',
   'Invoice amount': 'इनभ्वाइस रकम',
   'Choose an active enrollment, or leave the target empty for automatic allocation.': 'सक्रिय भर्ना छान्नुहोस्, वा स्वतः वितरणका लागि लक्ष्य खाली छोड्नुहोस्।',
-  'No active enrollments. This payment will be allocated automatically by the server.': 'कुनै सक्रिय भर्ना छैन। यो भुक्तानी सर्भरद्वारा स्वतः वितरण हुनेछ।',
+  'No active enrollments. This payment will be allocated automatically.': 'कुनै सक्रिय भर्ना छैन। यो भुक्तानी स्वतः वितरण हुनेछ।',
   'Enrollment targets are unavailable offline. The payment can still be queued for automatic allocation.': 'अफलाइनमा भर्ना लक्ष्य उपलब्ध छैन। भुक्तानी स्वतः वितरणका लागि पनि queue मा राख्न सकिन्छ।',
   'ONEDRIVE RELAY': 'वनड्राइभ रिले',
   'DEVICE CODE': 'डिभाइस कोड',
@@ -2044,7 +2044,7 @@ function connectionLost(){
   if (Date.now() - connectionLostAt < 15000) return false;
   connectionLostAt = Date.now();
   if (window.NamasteNative && NamasteNative.reconnect) {
-    toast('Server unreachable — reconnecting…', true);
+    toast('Connection unavailable — trying again…', true);
     try { NamasteNative.reconnect(); return true; } catch (e) {}
   }
   const switched = switchToPublicServer();
@@ -2586,7 +2586,7 @@ async function nbQueuePanel(){
   el.querySelectorAll('[data-nbd]').forEach(b => b.onclick = async () => {
     if (!confirm(native
       ? 'Drop this saved change? Changes already handed to OneDrive sync cannot be dropped.'
-      : 'Drop this saved change? It has not been sent to the server.')) return;
+      : 'Drop this saved change? It has not been sent yet.')) return;
     if (native){
       try {
         await native.dropMutation(b.dataset.nbd);
@@ -2615,7 +2615,7 @@ async function nbQueuePanel(){
     nbQueueDrain();
   });
   el.querySelectorAll('[data-nbld]').forEach(b => b.onclick = () => {
-    if (!confirm('Drop this saved change? It has not been sent to the server yet.')) return;
+    if (!confirm('Drop this saved change? It has not been sent yet.')) return;
     const lq = nbLane();
     const target = lq.items.find(i => i.id === b.dataset.nbld);
     lq.items = lq.items.filter(i => i.id !== b.dataset.nbld);
@@ -3331,13 +3331,13 @@ async function api(path, opts = {}){
       const item = await nbQueueAdd(path, fetchOpts, {key: idempotencyKey, createdAt});
       if (item) {
         nbQueueMirror(item);
-        const err = new Error('✓OFFLINE:Saved on this device — it will sync automatically when the server returns.');
+        const err = new Error('✓OFFLINE:Saved on this device — it will sync automatically when the connection returns.');
         err.offlineQueued = true; err.queueId = item.id;
         throw err;
       }
     }
     if (!silent) connectionLost();
-    throw new Error(silent ? 'Server temporarily unreachable' : 'Server temporarily unreachable — reconnecting…');
+    throw new Error(silent ? 'Connection temporarily unavailable' : 'Connection temporarily unavailable — trying again…');
   }
   if (!res.ok){
     if (MUTATING[method] && state.token && res.status >= 500 && nbScopeReady() && NB_SCOPE_ID === requestScope) {
@@ -3345,7 +3345,7 @@ async function api(path, opts = {}){
       if (item) {
         nbQueueMirror(item);
         nbQueueBadge();
-        const err = new Error('✓OFFLINE:Server error — change saved on this device and will sync automatically.');
+        const err = new Error('✓OFFLINE:Connection error — change saved on this device and will sync automatically.');
         err.offlineQueued = true; err.queueId = item.id;
         throw err;
       }
@@ -3398,17 +3398,17 @@ let nbNoticeSnoozedUntil = 0;
 let nbLastHealthAt = 0;
 function nbHealthTexts(){
   if (state.lang === 'ne') return {
-    title: 'सर्भर अहिले काम गरिरहेको छैन',
+    title: 'जडान अहिले उपलब्ध छैन',
     offlineTitle: 'इन्टरनेट जडान छैन',
-    body: 'तपाईं अफलाइन भएर काम गर्न सक्नुहुन्छ। तपाईंका परिवर्तनहरू यस उपकरणमा सुरक्षित छन् र सर्भर फर्किएपछि स्वतः सिङ्क हुनेछ।',
-    meta: 'अन्तिम जाँच: {time} · हरेक ५ मिनेटमा जाँच हुन्छ। मर्मत एजेन्ट सर्भर जाँच गरिरहेको छ।',
+    body: 'तपाईं अफलाइन भएर काम गर्न सक्नुहुन्छ। तपाईंका परिवर्तनहरू यस उपकरणमा सुरक्षित छन् र जडान फर्किएपछि स्वतः सिङ्क हुनेछ।',
+    meta: 'अन्तिम जाँच: {time} · हरेक ५ मिनेटमा जाँच हुन्छ।',
     keep: 'अफलाइन जारी राख्नुहोस्', retry: 'अहिले जाँच गर्नुहोस्'
   };
   return {
-    title: 'Server is not working right now',
+    title: 'Connection is unavailable right now',
     offlineTitle: 'No internet connection',
-    body: 'You can keep using the app offline. Your changes are saved on this device and will sync automatically when the server returns.',
-    meta: 'Last check: {time} · checked again every 5 minutes. The repair agent is checking the server.',
+    body: 'You can keep using the app offline. Your changes are saved on this device and will sync automatically when the connection returns.',
+    meta: 'Last check: {time} · checked again every 5 minutes.',
     keep: 'Continue offline', retry: 'Check again'
   };
 }
@@ -5296,7 +5296,7 @@ async function refreshPaymentTargets(){
   const request = (state.payTargetRequest || 0) + 1;
   state.payTargetRequest = request;
   select.innerHTML = '<option value="">No specific enrollment — allocate automatically</option>';
-  if (help) help.textContent = 'Choose an active enrollment to apply this payment to that course. Without a target, the server uses the oldest active enrollments first.';
+  if (help) help.textContent = 'Choose an active enrollment to apply this payment to that course. Without a target, the app uses the oldest active enrollments first.';
   if (!sid) return;
   try {
     const d = await api('/api/enrollments?limit=500');
@@ -5304,7 +5304,7 @@ async function refreshPaymentTargets(){
     const rows = (d.enrollments || []).filter(r => Number(r.student_id) === Number(sid) && String(r.status || '').toLowerCase() === 'active');
     select.innerHTML = '<option value="">No specific enrollment — allocate automatically</option>' + rows.map(r =>
       `<option value="${r.id}" data-course="${Number(r.course_id)||0}" data-student="${Number(r.student_id)||0}" data-balance="${Number(r.balance||0)}">${esc(r.course_name || ('Course #' + r.course_id))} · ${esc(r.start_date || '')}${r.end_date ? ' – ' + esc(r.end_date) : ''} · due ${esc(rs(r.balance))}</option>`).join('');
-    if (help) help.textContent = rows.length ? 'Choose an active enrollment, or leave the target empty for automatic allocation.' : 'No active enrollments. This payment will be allocated automatically by the server.';
+    if (help) help.textContent = rows.length ? 'Choose an active enrollment, or leave the target empty for automatic allocation.' : 'No active enrollments. This payment will be allocated automatically.';
   } catch (e) {
     if (state.payTargetRequest === request && help) help.textContent = 'Enrollment targets are unavailable offline. The payment can still be queued for automatic allocation.';
   }

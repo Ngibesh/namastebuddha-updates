@@ -5,7 +5,7 @@ import urllib.request
 from pathlib import Path
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else Path("F:/NamasteBuddhaERP/public_url.txt").read_text(encoding="ascii").strip()).rstrip("/")
-EXPECTED = "A333A43976F41D559ACE9380CE6A772A478AC75A05CDFA76EFDC32E08EF71CD8"
+EXPECTED = "F53A8ACEBFCB0AFD6757A7A2A95FCD79977528B71282EFD02F09303AAC971173"
 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 with opener.open(BASE + "/update_manifest.json", timeout=30) as resp:

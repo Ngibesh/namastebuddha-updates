@@ -23,8 +23,8 @@ class ApiClient(
         val r = raw(origin, "POST", "/api/auth/login", body, null, null)
         return when {
             r.success() -> ApiResult.Success(r.body)
-            r.code == 0 -> ApiResult.Error("Network unreachable: ${r.body.take(160)}")
-            else -> ApiResult.Error("Login failed (HTTP ${r.code}): ${r.body.take(160)}")
+            r.code == 0 -> ApiResult.Error("Connection unavailable")
+            else -> ApiResult.Error("Sign-in details were not accepted")
         }
     }
 
@@ -39,11 +39,17 @@ class ApiClient(
         if (r.code == 0) {
             val cached = offline.snapshot(fence, path)
             if (cached != null) return ApiResult.Cached(cached.json)
-            return ApiResult.Error("Offline and no cached data for $path")
+            return ApiResult.Error("Offline — no saved details yet for this section")
         }
         val cached = offline.snapshot(fence, path)
         if (cached != null) return ApiResult.Cached(cached.json)
-        return ApiResult.Error("HTTP ${r.code}: ${r.body.take(160)}")
+        return ApiResult.Error("Could not update this section (${r.code})")
+    }
+
+    fun publicGet(origin: String, path: String): ApiResult<String> {
+        val r = raw(origin, "GET", path, null, null, null)
+        if (r.success()) return ApiResult.Success(r.body)
+        return ApiResult.Error("Connection unavailable")
     }
 
     fun mutate(method: String, path: String, body: String): ApiResult<String> {
@@ -54,9 +60,9 @@ class ApiClient(
         if (r.success()) return ApiResult.Success(r.body)
         if (r.code == 0 || r.code >= 500) {
             offline.enqueue(fence, method, path, body, key)
-            return ApiResult.Queued("Saved offline; will replay when the server returns")
+            return ApiResult.Queued("Saved offline; it will send automatically")
         }
-        return ApiResult.Error("HTTP ${r.code}: ${r.body.take(160)}")
+        return ApiResult.Error("Could not save right now (${r.code})")
     }
 
     fun syncOutbox(): Int {

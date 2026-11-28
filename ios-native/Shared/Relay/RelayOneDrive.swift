@@ -185,33 +185,33 @@ public enum RelayURLPolicy {
         guard !text.isEmpty, text.utf8.count <= 8192,
               !text.unicodeScalars.contains(where: { $0.value < 32 || $0.value == 127 }),
               let components = URLComponents(string: text), let url = components.url else {
-            throw RelayError.validation("remote URL is invalid", code: "untrusted_redirect")
+            throw RelayError.validation("remote connection is invalid", code: "untrusted_redirect")
         }
         guard components.scheme?.lowercased() == "https", let host = components.host?.lowercased(),
               components.user == nil, components.fragment == nil,
               components.port == nil || components.port == 443, validHost(host) else {
-            throw RelayError.validation("remote URL is not trusted HTTPS", code: "untrusted_redirect")
+            throw RelayError.validation("remote connection is not secure", code: "untrusted_redirect")
         }
         switch kind {
         case .oauth:
             guard host == "login.microsoftonline.com", components.path.hasPrefix("/common/oauth2/v2.0/") else {
-                throw RelayError.validation("OAuth URL is not trusted", code: "untrusted_redirect")
+                throw RelayError.validation("sign-in connection is not trusted", code: "untrusted_redirect")
             }
         case .graph:
             guard host == "graph.microsoft.com", components.path.hasPrefix("/v1.0/") else {
-                throw RelayError.validation("Graph URL is not trusted", code: "untrusted_redirect")
+                throw RelayError.validation("sync connection is not trusted", code: "untrusted_redirect")
             }
         case .uploadSession:
             guard uploadHostSuffixes.contains(where: { host.hasSuffix($0) && host.count > $0.count }) else {
-                throw RelayError.validation("upload URL host is not trusted", code: "untrusted_redirect")
+                throw RelayError.validation("upload connection is not trusted", code: "untrusted_redirect")
             }
         case .downloadRedirect:
             guard host == String(downloadHostSuffix.dropFirst()) || host.hasSuffix(downloadHostSuffix) else {
-                throw RelayError.validation("download URL host is not trusted", code: "untrusted_redirect")
+                throw RelayError.validation("download connection is not trusted", code: "untrusted_redirect")
             }
         case .verification:
             guard host == "microsoft.com" || host.hasSuffix(".microsoft.com") else {
-                throw RelayError.validation("verification URL host is not trusted", code: "untrusted_redirect")
+                throw RelayError.validation("verification connection is not trusted", code: "untrusted_redirect")
             }
         }
         if let listingFolder {
@@ -255,7 +255,7 @@ public enum RelayURLPolicy {
             URLQueryItem(name: "$orderby", value: "name asc"),
             URLQueryItem(name: "$top", value: String(pageSize)),
         ]
-        guard let url = components.url else { throw RelayError.validation("Graph URL is invalid", code: "invalid_response") }
+        guard let url = components.url else { throw RelayError.validation("sync connection is invalid", code: "invalid_response") }
         return try validate(url.absoluteString, kind: .graph)
     }
 

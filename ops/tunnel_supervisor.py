@@ -22,10 +22,14 @@ CLOUD_LOG = OPS / "cloudflared_supervisor.log"
 LOCK = OPS / "tunnel_supervisor.lock"
 START = OPS / "start_tunnel.py"
 SERVICES = OPS / "start_services.py"
-LAUNCHER = OPS / "launch_cloudflared_detached.vbs"
+CLOUD = ROOT / "tools" / "cloudflared.exe"
 ORIGIN = "http://127.0.0.1:8789"
+CREATE_NEW_PROCESS_GROUP = 0x00000200
+CREATE_NO_WINDOW = 0x08000000
+DETACHED_PROCESS = 0x00000008
+CREATE_BREAKAWAY_FROM_JOB = 0x01000000
 URL_RE = re.compile(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com")
-EXPECTED_SHA = "A333A43976F41D559ACE9380CE6A772A478AC75A05CDFA76EFDC32E08EF71CD8"
+EXPECTED_SHA = "F53A8ACEBFCB0AFD6757A7A2A95FCD79977528B71282EFD02F09303AAC971173"
 EXPECTED_CODE = 52
 TOPICS = (
     "https://ntfy.sh/nb-erp-c58a1d72f3",
@@ -91,19 +95,44 @@ def terminate_pid(pid: int) -> None:
         log("terminate failed pid=" + str(pid) + " " + str(exc))
 
 
-def launch_cloudflared() -> int:
+def terminate_all_cloudflared() -> None:
     try:
-        result = subprocess.run(
-            ["cscript", "//nologo", str(LAUNCHER)], cwd=str(ROOT),
-            capture_output=True, text=True, timeout=30, env=env(),
-        )
-        match = re.search(r"PID=(\d+)", result.stdout + result.stderr)
-        if match:
-            return int(match.group(1))
-        log("launcher returned no PID: " + (result.stdout + result.stderr).strip()[:400])
+        subprocess.run(["taskkill", "/IM", "cloudflared.exe", "/F", "/T"],
+                       capture_output=True, text=True, timeout=30)
     except Exception as exc:
-        log("launcher failed: " + str(exc))
-    return 0
+        log("terminate all cloudflared failed: " + str(exc))
+
+
+def current_url() -> str:
+    try:
+        return (ROOT / "tunnel_url.txt").read_text(encoding="ascii").strip()
+    except OSError:
+        return ""
+
+
+def launch_cloudflared() -> int:
+    """Launch cloudflared directly with no console window and no cmd.exe hop."""
+    command = [str(CLOUD), "tunnel", "--url", ORIGIN, "--no-autoupdate",
+               "--protocol", "http2", "--edge-ip-version", "4"]
+    flags = DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW
+    try:
+        with CLOUD_LOG.open("ab") as log_file:
+            try:
+                proc = subprocess.Popen(
+                    command, cwd=str(ROOT), stdin=subprocess.DEVNULL,
+                    stdout=log_file, stderr=subprocess.STDOUT, close_fds=True,
+                    env=env(), creationflags=flags | CREATE_BREAKAWAY_FROM_JOB,
+                )
+            except OSError:
+                proc = subprocess.Popen(
+                    command, cwd=str(ROOT), stdin=subprocess.DEVNULL,
+                    stdout=log_file, stderr=subprocess.STDOUT, close_fds=True,
+                    env=env(), creationflags=flags,
+                )
+        return proc.pid
+    except Exception as exc:
+        log("cloudflared launch failed: " + str(exc))
+        return 0
 
 
 def ensure_services() -> None:
@@ -170,6 +199,32 @@ def main() -> int:
     try:
         while True:
             ensure_services()
+            adopted = current_url()
+            if adopted and http_ok(adopted) and native_ready(adopted):
+                # A healthy existing tunnel (for example one just established by
+                # ensure_tunnel.py) must be adopted instead of starting a second
+                # cloudflared. Competing quick tunnels die within minutes.
+                log("adopted healthy tunnel " + adopted)
+                publish(adopted)
+                failures = 0
+                while True:
+                    time.sleep(10)
+                    if LOCK.exists():
+                        try:
+                            LOCK.write_text(str(os.getpid()), encoding="ascii")
+                        except OSError:
+                            pass
+                    if http_ok(adopted) and native_ready(adopted):
+                        failures = 0
+                        continue
+                    failures += 1
+                    log(f"adopted health probe failure {failures}/3 for {adopted}")
+                    if failures >= 3:
+                        log("adopted tunnel lost; restarting")
+                        terminate_all_cloudflared()
+                        time.sleep(5)
+                        break
+                continue
             pid = launch_cloudflared()
             if not pid:
                 time.sleep(5)

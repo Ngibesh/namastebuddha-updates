@@ -161,9 +161,9 @@ FEATURE_SOURCE_CHECKS = {
         "'Idempotency-Key': item.key", "window.addEventListener('online'",
         "✓OFFLINE:Saved on this device", "nb-offline-badge",
         "const NB_HEALTH_MS = 5 * 60 * 1000", "async function nbCheckServerHealth",
-        'id="nb-server-notice"', "Server is not working right now",
+        'id="nb-server-notice"', "Connection is unavailable right now",
         "window.NBHealth", "setInterval(() => { nbCheckServerHealth(false); }, NB_HEALTH_MS)",
-        "सर्भर अहिले काम गरिरहेको छैन", "Continue offline",
+        "जडान अहिले उपलब्ध छैन", "Continue offline",
         'src="/pdfjs/pdf.min.js"', "function _nbPdfRenderPage", "pdfjsLib.getDocument",
         "id=\"pdf-prev\"", "id=\"pdf-next\"", "id=\"pdf-pages\"",
         "id=\"dtp-overlay\"", "function brandNumber", "const isPresent",
@@ -241,8 +241,8 @@ for rel, needles in FEATURE_SOURCE_CHECKS.items():
 main_text = (ROOT / "main.py").read_text(encoding="utf-8", errors="ignore")
 admission_camera = main_text.count('self.button(photo_frame, "Camera", capture_admission_photo')
 student_camera = main_text.count('self.button(pf, "Camera"')
-check("feature:main.py:gallery-only student photo",
-      admission_camera >= 1 and student_camera == 0,
+check("simplified:main.py:no camera buttons in admission or students",
+      admission_camera == 0 and student_camera == 0,
       f"admission_camera={admission_camera}, student_camera={student_camera}")
 
 

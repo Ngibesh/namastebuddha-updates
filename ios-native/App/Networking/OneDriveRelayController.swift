@@ -160,7 +160,7 @@ public final class OneDriveRelayController: ObservableObject {
     private func relayJSON(session: SessionSnapshot, path: String, body: Data) async throws -> RelayJSON {
         guard let origin = ServerOrigin(session.origin), origin.scheme == "https",
               OriginPolicy().permits(origin.normalized) else {
-            throw RelayError.authorization("relay enrollment requires a trusted public HTTPS server", code: "https_required")
+            throw RelayError.authorization("relay enrollment requires a verified connection", code: "https_required")
         }
         let response = try await client.raw(origin: origin.normalized, path: path, method: "POST",
                                             token: session.token, body: body, maximumBytes: 64 * 1024)

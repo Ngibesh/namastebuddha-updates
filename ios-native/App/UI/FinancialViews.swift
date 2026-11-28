@@ -130,7 +130,10 @@ struct PaymentDetailView: View {
 struct PaymentDraft {
     var studentID = 0
     var courseID = 0
+    var invoiceAmount = ""
     var amount = ""
+    var additional = ""
+    var discount = ""
     var method = "Cash"
     var invoiceNo = ""
     var customBillNo = ""
@@ -143,13 +146,31 @@ struct PaymentDraft {
         guard let payment else { return }
         studentID = payment.int("student_id")
         courseID = payment.int("course_id")
-        amount = payment["amount"]?.stringValue ?? ""
+        let recordedAmount: String
+        if let text = payment["amount"]?.stringValue {
+            recordedAmount = text
+        } else if let number = payment["amount"]?.doubleValue {
+            recordedAmount = String(number)
+        } else {
+            recordedAmount = ""
+        }
+        invoiceAmount = recordedAmount
+        amount = recordedAmount
         method = payment.string("method")
         invoiceNo = payment.string("invoice_no")
         customBillNo = payment.string("custom_bill_no")
-        date = payment.string("date")
+        date = payment.string("date").isEmpty ? NBDate.string(Date()) : payment.string("date")
+        // Notes stay in the API payload when editing but are no longer shown in the UI.
         notes = payment.string("notes")
         self.issuedBy = payment.string("issued_by").isEmpty ? issuedBy : payment.string("issued_by")
+    }
+
+    var figures: InvoiceFigures {
+        NBFinancials.invoice(amount: NBFinancials.decimal(invoiceAmount),
+                             additional: NBFinancials.decimal(additional),
+                             discount: NBFinancials.decimal(discount),
+                             advance: NBFinancials.decimal(amount),
+                             paid: NBFinancials.decimal(amount))
     }
 
     func payload(editing: Bool) -> [String: JSONValue] {
@@ -174,7 +195,6 @@ struct PaymentFormView: View {
     var payment: [String: JSONValue]? = nil
     @Environment(\.dismiss) private var dismiss
     @State private var draft: PaymentDraft
-    @State private var balance = Decimal.zero
     @State private var validation = ""
     @State private var saving = false
 
@@ -184,16 +204,12 @@ struct PaymentFormView: View {
     private var courses: [[String: JSONValue]] { repository.rows(.courses).compactMap(\.objectValue) }
     private var courseOptions: [[String: JSONValue]] { CoursePackagePolicy.referenceRecords(courses, selectedID: draft.courseID) }
     private var selectableCourseIDs: Set<Int> { Set(CoursePackagePolicy.selectableRecords(courses).map { $0.int("id") }) }
-    private var figures: PaymentFigures {
-        NBFinancials.projectedPayment(balance: balance, amount: NBFinancials.decimal(draft.amount))
-    }
 
     init(repository: ERPRepository, replay: ReplayController, payment: [String: JSONValue]? = nil) {
         self.repository = repository
         self.replay = replay
         self.payment = payment
         _draft = State(initialValue: PaymentDraft(payment: payment, issuedBy: replay.issuedByForCurrentSession))
-        _balance = State(initialValue: NBFinancials.decimal(payment?["balance_before"]))
     }
 
     var body: some View {
@@ -207,14 +223,6 @@ struct PaymentFormView: View {
                     }
                 }
                 .disabled(editing)
-                .onChange(of: draft.studentID) { id in
-                    guard !editing, id > 0 else { return }
-                    Task {
-                        if let value = await repository.loadStudentFinancials(id: id) {
-                            balance = NBFinancials.decimal(value["total_due"])
-                        } else { balance = 0 }
-                    }
-                }
                 Picker(L10n.string("common.package", language: language), selection: $draft.courseID) {
                     Text(L10n.string("common.none", language: language)).tag(0)
                     ForEach(identifiedRecords(courseOptions)) { item in
@@ -236,21 +244,26 @@ struct PaymentFormView: View {
                     }
                 }
                 .disabled(editing)
+                .onChange(of: draft.courseID) { id in
+                    guard !editing, id > 0 else { return }
+                    guard let course = courses.first(where: { $0.int("id") == id && CoursePackagePolicy.isSelectable($0) }) else { return }
+                    if NBFinancials.decimal(draft.invoiceAmount) == 0 {
+                        draft.invoiceAmount = course["fee"]?.stringValue ?? "0"
+                    }
+                }
             }
             Section(L10n.string("students.financials", language: language)) {
-                FinancialSummaryRow(key: "payments.balance_before", amount: balance)
-                DecimalField(title: L10n.string("common.amount", language: language), text: $draft.amount)
-                FinancialSummaryRow(key: "common.paid", amount: figures.applied, emphasized: true)
-                FinancialSummaryRow(key: "payments.projected_due", amount: figures.due)
-                if figures.credit > 0 { FinancialSummaryRow(key: "common.credit", amount: figures.credit) }
+                DecimalField(title: L10n.string("payments.invoice_amount", language: language), text: $draft.invoiceAmount)
+                DecimalField(title: L10n.string("payments.paid_now", language: language), text: $draft.amount)
+                DecimalField(title: L10n.string("field.discount_amount", language: language), text: $draft.discount)
+                DecimalField(title: L10n.string("billing.additional", language: language), text: $draft.additional)
+                FinancialSummaryRow(key: "common.final", amount: draft.figures.final, emphasized: true)
+                FinancialSummaryRow(key: "common.paid", amount: draft.figures.paid)
+                FinancialSummaryRow(key: "common.due", amount: draft.figures.due, emphasized: true)
                 Picker(L10n.string("common.method", language: language), selection: $draft.method) {
                     ForEach(["Cash", "Bank Transfer", "Digital Payment", "Cheque", "Other"], id: \.self) { Text($0).tag($0) }
                 }
-                NativeDateField(title: L10n.string("common.date", language: language), text: $draft.date)
-                NativeTextField(title: L10n.string("payments.invoice_no", language: language), text: $draft.invoiceNo, capitalization: .never)
-                    .disabled(editing)
                 NativeTextField(title: L10n.string("students.custom_bill_no", language: language), text: $draft.customBillNo, capitalization: .never)
-                NativeTextField(title: L10n.string("common.notes", language: language), text: $draft.notes, multiline: true)
             }
             Section { LabeledContent(L10n.string("common.issued_by", language: language), value: draft.issuedBy) }
             FormMessage(message: validation)
@@ -272,6 +285,7 @@ struct PaymentFormView: View {
     private func save() async {
         guard editing || draft.studentID > 0 else { validation = L10n.string("validation.student", language: language); return }
         guard editing || draft.courseID <= 0 || selectableCourseIDs.contains(draft.courseID) else { validation = L10n.string("validation.package", language: language); return }
+        guard draft.figures.final > 0 else { validation = L10n.string("validation.amount", language: language); return }
         guard NBFinancials.decimal(draft.amount) > 0 else { validation = L10n.string("validation.amount", language: language); return }
         saving = true
         defer { saving = false }
@@ -378,9 +392,6 @@ struct InvoiceDetailView: View {
                 FinancialSummaryRow(key: "common.due", amount: NBFinancials.decimal(invoice["due"]), emphasized: true)
                 LabeledContent(L10n.string("common.method", language: language), value: invoice.string("method"))
                 LabeledContent(L10n.string("common.package", language: language), value: invoice.string("package_name"))
-            }
-            Section(L10n.string("common.notes", language: language)) {
-                Text(invoice.string("notes")).foregroundStyle(.secondary)
             }
             if canEdit {
                 Section {
@@ -535,27 +546,17 @@ struct InvoiceFormView: View {
             }
             .disabled(editing)
             Section(L10n.string("students.financials", language: language)) {
-                DecimalField(title: L10n.string("common.amount", language: language), text: $draft.amount)
+                DecimalField(title: L10n.string("payments.invoice_amount", language: language), text: $draft.amount)
+                DecimalField(title: L10n.string("payments.paid_now", language: language), text: $draft.paid)
+                DecimalField(title: L10n.string("field.discount_amount", language: language), text: $draft.discount)
                 DecimalField(title: L10n.string("billing.additional", language: language), text: $draft.additional)
-                DecimalField(title: L10n.string("common.discount", language: language), text: $draft.discount)
                 FinancialSummaryRow(key: "common.final", amount: draft.figures.final, emphasized: true)
-                if !editing {
-                    DecimalField(title: L10n.string("common.advance", language: language), text: $draft.advance)
-                    DecimalField(title: L10n.string("common.paid", language: language), text: $draft.paid)
-                }
                 FinancialSummaryRow(key: "common.paid", amount: draft.figures.paid)
                 FinancialSummaryRow(key: "common.due", amount: draft.figures.due, emphasized: true)
                 Picker(L10n.string("common.method", language: language), selection: $draft.method) {
                     ForEach(["Cash", "Bank Transfer", "Digital Payment", "Cheque", "Other"], id: \.self) { Text($0).tag($0) }
                 }
-                NativeDateField(title: L10n.string("common.date", language: language), text: $draft.date)
                 NativeTextField(title: L10n.string("students.custom_bill_no", language: language), text: $draft.customBillNo, capitalization: .never)
-                if editing {
-                    Picker(L10n.string("common.status", language: language), selection: $draft.status) {
-                        ForEach(["Issued", "Draft", "Cancelled", "Paid", "Partially Paid"], id: \.self) { Text($0).tag($0) }
-                    }
-                }
-                NativeTextField(title: L10n.string("common.notes", language: language), text: $draft.notes, multiline: true)
             }
             Section { LabeledContent(L10n.string("common.issued_by", language: language), value: draft.issuedBy) }
             FormMessage(message: validation)

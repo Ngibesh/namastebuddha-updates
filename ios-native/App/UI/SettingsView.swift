@@ -1,6 +1,33 @@
 import SwiftUI
 import UIKit
 
+private enum NativeAppVersion {
+    static var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    }
+
+    static var build: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+    }
+
+    static var buildNumber: Int { Int(build) ?? 0 }
+
+    static var label: String {
+        version.isEmpty ? build : "\(version) (\(build))"
+    }
+}
+
+private enum NativeUpdateLabel {
+    static func from(manifest: JSONValue, installedBuild: Int, language: AppLanguage) -> String {
+        let none = L10n.string("settings.update.none", language: language)
+        guard let releaseBuild = manifest["version_code"]?.intValue,
+              let rawName = manifest["version_name"]?.stringValue else { return none }
+        let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, releaseBuild > installedBuild else { return none }
+        return "\(L10n.string("settings.update.available", language: language)) · v\(name)"
+    }
+}
+
 struct SettingsView: View {
     @EnvironmentObject private var preferences: Preferences
     @ObservedObject var sessions: SessionManager
@@ -8,6 +35,8 @@ struct SettingsView: View {
     @ObservedObject var relay: OneDriveRelayController
     @State private var confirmSignOut = false
     @State private var signingOut = false
+    @State private var updateLabel = ""
+    @State private var checkingUpdate = false
 
     private var language: AppLanguage { preferences.language }
 
@@ -84,15 +113,26 @@ struct SettingsView: View {
                     Text(L10n.string("settings.relay.security", language: language))
                 }
             }
-            Section {
-                LabeledContent(L10n.string("settings.version", language: language), value: "13.39 (52)")
+            Section(L10n.string("settings.update", language: language)) {
+                LabeledContent(L10n.string("settings.version", language: language), value: NativeAppVersion.label)
+                LabeledContent(L10n.string("settings.update.available_version", language: language),
+                               value: updateLabel.isEmpty ? L10n.string("settings.update.none", language: language) : updateLabel)
+                Button {
+                    Task { await checkUpdate() }
+                } label: {
+                    HStack {
+                        if checkingUpdate { ProgressView() }
+                        LocalizedText("settings.update.check")
+                    }
+                }
+                .disabled(checkingUpdate || sessions.session == nil)
                 LabeledContent("Bundle ID", value: "com.namastebuddha.ios")
             }
             Section {
                 Label(L10n.string("settings.privacy", language: language), systemImage: "lock.shield")
                 Text(L10n.string("settings.privacy_detail", language: language))
                     .font(.footnote).foregroundStyle(.secondary)
-                Text(verbatim: "LAN HTTP is used only after UDP discovery and explicit trust. Public servers require HTTPS. No certificate validation bypass is used.")
+                Text(verbatim: "Connection setup is automatic. No setup is required.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section {
@@ -102,7 +142,12 @@ struct SettingsView: View {
             }
         }
         .navigationTitle(L10n.string("settings.title", language: language))
-        .onAppear { Task { await relay.refreshState() } }
+        .onAppear {
+            Task {
+                await relay.refreshState()
+                await checkUpdate()
+            }
+        }
         .confirmationDialog(L10n.string("settings.signout", language: language), isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button(L10n.string("settings.signout", language: language), role: .destructive) {
                 signingOut = true
@@ -115,6 +160,25 @@ struct SettingsView: View {
             Button(L10n.string("common.cancel", language: language), role: .cancel) {}
         } message: {
             Text(L10n.string("outbox.fence_notice", language: language))
+        }
+    }
+
+    private func checkUpdate() async {
+        guard let session = sessions.session else {
+            updateLabel = L10n.string("settings.update.none", language: language)
+            return
+        }
+        checkingUpdate = true
+        defer { checkingUpdate = false }
+        do {
+            let manifest: JSONValue = try await SecureAPIClient.shared.json(
+                origin: session.origin, path: "/api/app/version", token: session.token)
+            updateLabel = NativeUpdateLabel.from(manifest: manifest,
+                                                 installedBuild: NativeAppVersion.buildNumber,
+                                                 language: language)
+        } catch {
+            // A stale or unavailable release label is not an error prompt.
+            updateLabel = L10n.string("settings.update.none", language: language)
         }
     }
 
@@ -144,7 +208,7 @@ struct SettingsView: View {
             return L10n.string("settings.relay.error.pending_journals_before_disconnect", language: language)
         case "identity changed before sync":
             return L10n.string("settings.relay.error.identity_changed_before_sync", language: language)
-        case "relay enrollment requires a trusted public HTTPS server":
+        case "relay enrollment requires a verified connection":
             return L10n.string("settings.relay.error.https_required", language: language)
         default:
             let baselinePrefix = "Verified baseline "

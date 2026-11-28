@@ -451,7 +451,7 @@ public enum MutationError: Error, LocalizedError {
         switch self {
         case .unsafePath: return "Only validated relative ERP API paths are accepted."
         case .unsafeMethod: return "Unsupported mutation method."
-        case .emptyIdentityFence: return "A server and signed-in identity are required."
+        case .emptyIdentityFence: return "A verified connection and signed-in identity are required."
         case .duplicateMutation: return "This change is already queued."
         }
     }
@@ -593,8 +593,8 @@ public enum MutationTransportError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .unauthorized: return "Session expired. Sign in again to resume replay."
-        case .offline: return "No verified connection to the ERP server."
-        case .invalidResponse: return "The server returned an invalid response."
+        case .offline: return "No verified connection is available."
+        case .invalidResponse: return "The response was not valid."
         }
     }
 }
@@ -654,12 +654,12 @@ public struct OutboxCoordinator: Sendable {
                 return .authenticationExpired
             case .retry:
                 try? await store.retry(id: mutation.id, fence: fence,
-                                       message: response.detail.isEmpty ? "Server temporarily unavailable." : response.detail,
+                                       message: response.detail.isEmpty ? "Connection temporarily unavailable." : response.detail,
                                        now: retryPolicy.now())
                 return .retryScheduled
             case .failed:
                 try? await store.fail(id: mutation.id, fence: fence, status: response.status,
-                                      message: response.detail.isEmpty ? "Server rejected this change." : response.detail,
+                                      message: response.detail.isEmpty ? "This change was not accepted." : response.detail,
                                       now: retryPolicy.now())
                 return .durableFailure
             }

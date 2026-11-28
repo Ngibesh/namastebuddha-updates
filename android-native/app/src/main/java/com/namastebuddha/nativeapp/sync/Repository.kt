@@ -39,7 +39,7 @@ class Repository(context: Context) {
                     current = unlocked
                     return@withContext ApiResult.Success(unlocked)
                 }
-                return@withContext ApiResult.Error("No ERP server found. Saved offline credentials do not match.")
+                return@withContext ApiResult.Error("Saved details do not match.")
             }
             when (val result = api.login(origin, username, password)) {
                 is ApiResult.Success -> {
@@ -67,13 +67,13 @@ class Repository(context: Context) {
                     }
                 }
                 is ApiResult.Error -> {
-                    if (result.message.startsWith("Network unreachable")) {
+                    if (result.message.startsWith("Connection unavailable")) {
                         val unlocked = sessions.verifyOffline(username, password)
                         if (unlocked != null) {
                             current = unlocked
                             ApiResult.Success(unlocked)
                         } else {
-                            ApiResult.Error("No ERP server reachable. Saved offline credentials do not match.")
+                            ApiResult.Error("Saved details do not match.")
                         }
                     } else {
                         ApiResult.Error(result.message)
@@ -101,6 +101,103 @@ class Repository(context: Context) {
             val root = JSONObject(raw)
             val array: JSONArray = root.optJSONArray("students") ?: JSONArray()
             (0 until array.length()).map { Student.fromJson(array.getJSONObject(it)) }
+        }
+    }
+
+    private fun issuedBy(): String {
+        val user = current?.user ?: return ""
+        return user.fullName.ifBlank { user.username }
+    }
+
+    fun issuedByLabel(): String = issuedBy()
+
+    suspend fun addStudentOffline(
+        name: String,
+        admissionNo: String,
+        customBillNo: String,
+        phone: String,
+        packageName: String,
+        amount: String,
+        discount: String,
+    ): ApiResult<String> = withContext(Dispatchers.IO) {
+        if (current == null) return@withContext ApiResult.Error("No saved session")
+        val body = JSONObject()
+            .put("name", name.trim())
+            .put("admission_no", admissionNo.trim())
+            .put("custom_bill_no", customBillNo.trim())
+            .put("phone", phone.trim())
+            .put("package_name", packageName.trim())
+            .put("admission_amount", amount.toDoubleOrNull() ?: 0.0)
+            .put("discount_amount", discount.toDoubleOrNull() ?: 0.0)
+            .put("status", "Active")
+            .put("issued_by", issuedBy())
+            .toString()
+        api.mutate("POST", "/api/students", body)
+    }
+
+    suspend fun addIncome(
+        studentId: String,
+        packageName: String,
+        amount: String,
+        paid: String,
+        discount: String,
+        tax: String,
+        method: String,
+        customBillNo: String,
+    ): ApiResult<String> = withContext(Dispatchers.IO) {
+        if (current == null) return@withContext ApiResult.Error("No saved session")
+        val amountValue = amount.toDoubleOrNull() ?: 0.0
+        val paidValue = paid.toDoubleOrNull() ?: 0.0
+        val body = JSONObject()
+            .put("student_id", studentId.toIntOrNull() ?: 0)
+            .put("package_name", packageName.trim())
+            .put("amount", amountValue)
+            .put("paid", paidValue)
+            .put("advance_amount", paidValue)
+            .put("discount", discount.toDoubleOrNull() ?: 0.0)
+            .put("additional", tax.toDoubleOrNull() ?: 0.0)
+            .put("method", method.trim())
+            .put("custom_bill_no", customBillNo.trim())
+            .put("issued_by", issuedBy())
+            .toString()
+        api.mutate("POST", "/api/billing", body)
+    }
+
+    suspend fun markAttendance(
+        studentId: String,
+        date: String,
+        status: String,
+        checkIn: String,
+        checkOut: String,
+    ): ApiResult<String> = withContext(Dispatchers.IO) {
+        if (current == null) return@withContext ApiResult.Error("No saved session")
+        val body = JSONObject()
+            .put("student_id", studentId.toIntOrNull() ?: 0)
+            .put("date", date.trim())
+            .put("status", status.trim())
+            .put("check_in", checkIn.trim())
+            .put("check_out", checkOut.trim())
+            .put("issued_by", issuedBy())
+            .toString()
+        api.mutate("POST", "/api/attendance", body)
+    }
+
+    suspend fun checkUpdate(): ApiResult<String> = withContext(Dispatchers.IO) {
+        val origin = ServerDiscovery.resolve(appContext)
+            ?: return@withContext ApiResult.Error("Offline — no update information")
+        when (val result = api.publicGet(origin, "/update_manifest.json")) {
+            is ApiResult.Success -> {
+                val meta = JSONObject(result.data)
+                val code = meta.optInt("version_code", 0)
+                if (code > 52) {
+                    val url = meta.optString("android_apk", "")
+                    if (url.startsWith("https://")) ApiResult.Success(url)
+                    else ApiResult.Error("Update link is not ready")
+                } else {
+                    ApiResult.Error("No update available")
+                }
+            }
+            else -> ApiResult.Error("Connection unavailable")
         }
     }
 

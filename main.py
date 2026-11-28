@@ -853,59 +853,135 @@ class App:
                 self._set_setting("receipt_base_url", f"http://{lan}:{port}")
             if not host or host == "127.0.0.1":
                 self._set_setting("receipt_host", "0.0.0.0")
-            self.audit("Configured LAN receipt service", f"host={self._get_setting('receipt_host')} base={receipt_base_url()}")
+            self.audit("Configured receipt settings", "Receipt settings updated")
         except Exception as exc:
             try:
-                self.audit("LAN receipt defaults failed", str(exc))
+                self.audit("Receipt defaults failed", str(exc))
             except Exception:
                 pass
 
+    @staticmethod
+    def _signed_update_manifest_path(root):
+        return os.path.join(root, "ops", "published", "update_manifest.json")
+
+    @staticmethod
+    def _read_update_manifest(path):
+        try:
+            with open(path, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            return data if isinstance(data, dict) else None
+        except Exception:
+            return None
+
+    @staticmethod
+    def _manifest_build(manifest):
+        try:
+            value = (manifest or {}).get("desktop_build")
+            if value is None:
+                value = ((manifest or {}).get("version") or {}).get("version_code")
+            return int(value or 0)
+        except Exception:
+            return 0
+
+    @staticmethod
+    def _manifest_version(manifest):
+        return str((manifest or {}).get("desktop_version") or
+                   (((manifest or {}).get("version") or {}).get("version_name")) or "")
+
+    @staticmethod
+    def _resolve_update_url(manifest, base, key):
+        import urllib.parse
+        url = str((manifest or {}).get(key) or "").strip()
+        if not url:
+            return ""
+        if url.startswith(("http://", "https://")):
+            return url
+        if not base:
+            return ""
+        return urllib.parse.urljoin(str(base).rstrip("/") + "/", url.lstrip("/"))
+
     def _desktop_update_manifest_urls(self, root):
+        """Fresh manifest origins only; never query the stale Pages/WAF origin."""
         urls = ["http://127.0.0.1:8787/update_manifest.json"]
+        local = self._read_update_manifest(self._signed_update_manifest_path(root)) or {}
+        origins = [str(local.get("api_base") or "").strip()]
         try:
             with open(os.path.join(root, "public_url.txt"), "r", encoding="utf-8") as fh:
-                public = fh.read().strip()
-            if public.startswith(("http://", "https://")):
-                urls.append(public.rstrip("/") + "/update_manifest.json")
+                origins.append(fh.read().strip())
         except Exception:
             pass
+        for origin in origins:
+            if not origin.startswith(("http://", "https://")):
+                continue
+            # The permanent Pages manifest lags behind the signed build and is
+            # behind Cloudflare WAF/Turnstile. No cookie/bypass tricks here.
+            if "pages.dev" in origin.lower():
+                continue
+            urls.append(origin.rstrip("/") + "/update_manifest.json")
         return list(dict.fromkeys(urls))
 
+    def _fresh_update_manifest(self, root, include_remote=True):
+        """Return ``(manifest, source, base)`` for the newest build > APP_BUILD."""
+        candidates = []
+        local = self._read_update_manifest(self._signed_update_manifest_path(root))
+        if local:
+            candidates.append((local, "signed local manifest",
+                               str(local.get("api_base") or "").rstrip("/")))
+        if include_remote:
+            import urllib.request
+            for url in self._desktop_update_manifest_urls(root):
+                try:
+                    with urllib.request.urlopen(url, timeout=4) as response:
+                        candidate = json.loads(response.read().decode("utf-8"))
+                    if isinstance(candidate, dict) and candidate.get("desktop_build") is not None:
+                        candidates.append((candidate, url, url.rsplit("/", 1)[0]))
+                except Exception:
+                    continue
+        fresh = [item for item in candidates if self._manifest_build(item[0]) > APP_BUILD]
+        if not fresh:
+            return None, None, None
+        return max(fresh, key=lambda item: self._manifest_build(item[0]))
+
+    def _update_status(self, root=None, include_remote=False):
+        """Visible status derives only from the manifest and the current build."""
+        root = root or os.path.dirname(os.path.abspath(DB_PATH))
+        manifest, source, base = self._fresh_update_manifest(root, include_remote=include_remote)
+        if not manifest:
+            return (f"No update available (current build {APP_BUILD}).",
+                    None, None, None)
+        status = (f"Update available: v{self._manifest_version(manifest)} "
+                  f"(build {self._manifest_build(manifest)}) from {source}.")
+        return status, manifest, base, source
+
+    @staticmethod
+    def _clear_stale_update_ready(root):
+        path = os.path.join(root, "ops", "desktop_update_ready.json")
+        try:
+            if os.path.isfile(path):
+                os.remove(path)
+        except OSError:
+            pass
+
     def _check_desktop_update(self):
-        """Silently stage a newer frozen build; never block or prompt the user."""
+        """Silently stage a newer signed build; stale/current manifests say no update."""
         if not getattr(sys, "frozen", False) and os.environ.get("NAMASTE_DESKTOP_UPDATE_TEST") != "1":
             return
         root = os.path.dirname(os.path.abspath(DB_PATH))
         try:
             import urllib.request
-            import urllib.parse
             import zipfile
 
-            manifest = None
-            base = "http://127.0.0.1:8787"
-            for url in self._desktop_update_manifest_urls(root):
-                try:
-                    with urllib.request.urlopen(url, timeout=4) as response:
-                        payload = response.read()
-                    candidate = json.loads(payload.decode("utf-8"))
-                    if candidate.get("desktop_build") is not None:
-                        manifest = candidate
-                        base = url.rsplit("/", 1)[0]
-                        break
-                except Exception:
-                    continue
+            manifest, source, base = self._fresh_update_manifest(root, include_remote=True)
             if not manifest:
+                self._clear_stale_update_ready(root)
+                self.audit("Desktop update check", f"No update available (build {APP_BUILD})")
                 return
-            remote_build = int(manifest.get("desktop_build") or 0)
-            remote_version = str(manifest.get("desktop_version") or "")
-            if remote_build <= APP_BUILD:
-                return
+            remote_build = self._manifest_build(manifest)
+            remote_version = self._manifest_version(manifest)
             expected = str(manifest.get("desktop_sha256") or "").upper()
-            zip_url = str(manifest.get("desktop_zip_url") or "")
+            zip_url = self._resolve_update_url(manifest, base, "desktop_zip_url")
             if not expected or not zip_url:
                 return
-            if not zip_url.startswith(("http://", "https://")):
-                zip_url = urllib.parse.urljoin(base + "/", zip_url.lstrip("/"))
 
             update_dir = os.path.join(root, "ops", "updates", "desktop", f"{remote_version}-build{remote_build}")
             os.makedirs(update_dir, exist_ok=True)
@@ -952,6 +1028,7 @@ class App:
                 "sha256": expected,
                 "target": target,
                 "source": stage,
+                "manifest_source": source,
                 "staged_at": datetime.datetime.now().isoformat(timespec="seconds"),
                 "status": "READY",
             }
@@ -1044,7 +1121,7 @@ class App:
             with urllib.request.urlopen(probe, timeout=0.8) as response:
                 if 200 <= response.status < 300:
                     self.receipt_server = None
-                    self.audit("Detected hidden receipt service", "8787 already healthy")
+                    self.audit("Receipt verification is active", "Verification check passed")
                     return
         except Exception:
             pass
@@ -1053,7 +1130,7 @@ class App:
             port = int(self._get_setting("receipt_port", "8787") or 8787)
             host = self._get_setting("receipt_host", "127.0.0.1") or "127.0.0.1"
             self.receipt_server = start_receipt_server(host=host, port=port)
-            self.audit("Started receipt verification service", self.receipt_server.url)
+            self.audit("Receipt verification is active")
         except Exception as exc:
             self.receipt_server = None
             try:
@@ -1373,6 +1450,180 @@ class App:
         widget.bind("<Button-1>", open_picker, add="+")
         return widget
 
+    def _package_fee_options(self):
+        """Live package names and fees shared by Income and Pay forms (read-only)."""
+        options, fees, rows = [], {}, []
+        try:
+            conn = get_db()
+            try:
+                for row in selectable_mero_course_rows(conn):
+                    if row[1]:
+                        options.append(str(row[1]))
+                        fees[str(row[1])] = float(row[4] or 0)
+                        rows.append(row)
+            finally:
+                conn.close()
+        except Exception:
+            pass
+        return options, fees, rows
+
+    def _money_form_fields(self, parent, issued_by_default=None, include_tax=True,
+                           include_bill_no=True):
+        """Package-based billing fields used by the Income, Pay and admission flows.
+
+        This is presentation/calculation only: callers keep their existing DB
+        writes and API calls. Field order intentionally ends with Issued by.
+        """
+        options, fees, rows = self._package_fee_options()
+        pkg = tk.StringVar()
+        amount = tk.StringVar(value="0")
+        advance = tk.StringVar(value="0")
+        discount = tk.StringVar(value="0")
+        tax = tk.StringVar(value="0")
+        method = tk.StringVar(value="Cash")
+        bill_no = tk.StringVar()
+        issued_by = tk.StringVar(value=str(issued_by_default or ""))
+
+        self.label(parent, "PACKAGE / driving course", bg=self.THEME["bg"]).pack(
+            anchor="w", pady=(5, 0))
+        pkg_box = ttk.Combobox(parent, textvariable=pkg, values=options,
+                               font=("Segoe UI", 10), state="readonly")
+        pkg_box.pack(fill="x", pady=3)
+
+        self.label(parent, "Package invoice amount (Rs.)", bg=self.THEME["bg"]).pack(
+            anchor="w", pady=(5, 0))
+        self.entry(parent, textvariable=amount).pack(fill="x", pady=3)
+
+        self.label(parent, "ADVANCE PAY / paid now (Rs.)", bg=self.THEME["bg"]).pack(
+            anchor="w", pady=(5, 0))
+        self.entry(parent, textvariable=advance).pack(fill="x", pady=3)
+
+        self.label(parent, "Discount amount (Rs.)", bg=self.THEME["bg"]).pack(
+            anchor="w", pady=(5, 0))
+        self.entry(parent, textvariable=discount).pack(fill="x", pady=3)
+
+        if include_tax:
+            self.label(parent, "Additional tax (Rs.)", bg=self.THEME["bg"]).pack(
+                anchor="w", pady=(5, 0))
+            self.entry(parent, textvariable=tax).pack(fill="x", pady=3)
+
+        total_lbl = self.label(parent, "", font=("Segoe UI", 9),
+                               fg=self.THEME["accent"], bg=self.THEME["bg"])
+        total_lbl.pack(anchor="w", pady=4)
+
+        self.label(parent, self.tr("method"), bg=self.THEME["bg"]).pack(
+            anchor="w", pady=(5, 0))
+        ttk.Combobox(parent, textvariable=method, values=PAYMENT_METHODS,
+                     font=("Segoe UI", 10), state="normal").pack(fill="x", pady=3)
+
+        if include_bill_no:
+            self.label(parent, "CUSTOM BILL NO (OPTIONAL)", bg=self.THEME["bg"]).pack(
+                anchor="w", pady=(5, 0))
+            bill_entry = self.entry(parent, textvariable=bill_no)
+            bill_entry.pack(fill="x", pady=3)
+            attach_text_limit(bill_entry, parent.winfo_toplevel(), 40)
+
+        self.label(parent, "Issued by", bg=self.THEME["bg"]).pack(
+            anchor="w", pady=(5, 0))
+        self.entry(parent, textvariable=issued_by).pack(fill="x", pady=3)
+
+        def fill_package_fee(*_args):
+            fee = fees.get(pkg.get().strip())
+            if fee is not None:
+                amount.set(f"{fee:.2f}")
+
+        pkg_box.bind("<<ComboboxSelected>>", fill_package_fee)
+        pkg.trace_add("write", fill_package_fee)
+
+        def recalc(*_args):
+            try:
+                total = compute_total(D(amount.get() or 0), D(tax.get() or 0),
+                                      D(discount.get() or 0))
+                paid = D(advance.get() or 0)
+                total_lbl.configure(
+                    text=(f"Total payable Rs. {total:,.2f} | "
+                          f"Advance paid Rs. {paid:,.2f} | "
+                          f"Due Rs. {compute_due(total, paid):,.2f} | "
+                          f"Credit Rs. {compute_credit(total, paid):,.2f}"))
+            except Exception:
+                pass
+
+        for var in (amount, advance, discount, tax):
+            var.trace_add("write", recalc)
+        recalc()
+
+        return {
+            "package": pkg, "package_rows": rows, "amount": amount,
+            "advance": advance, "discount": discount, "tax": tax,
+            "method": method, "bill_no": bill_no, "issued_by": issued_by,
+            "total_label": total_lbl, "recalc": recalc, "total": lambda: (
+                compute_total(D(amount.get() or 0), D(tax.get() or 0),
+                              D(discount.get() or 0))),
+        }
+
+    def _open_time_picker(self, variable, parent=None, title="Select time"):
+        """Small digital clock dialog: hour/minute spinboxes write to a StringVar."""
+        host = parent or self.root
+        win = tk.Toplevel(host)
+        win.title(title)
+        win.configure(bg=self.THEME["bg"])
+        win.transient(host)
+        win.resizable(False, False)
+        try:
+            x, y = host.winfo_rootx(), host.winfo_rooty()
+            win.geometry(f"+{max(0, x + 180)}+{max(0, y + 180)}")
+        except Exception:
+            pass
+        initial = str(variable.get() or "").strip()
+        hour_var, minute_var = tk.StringVar(value="09"), tk.StringVar(value="00")
+        try:
+            parts = initial.split(":")
+            hour_var.set(f"{max(0, min(23, int(parts[0]))):02d}")
+            minute_var.set(f"{max(0, min(59, int(parts[1]))):02d}")
+        except Exception:
+            now = datetime.datetime.now()
+            hour_var.set(f"{now.hour:02d}")
+            minute_var.set(f"{now.minute:02d}")
+
+        frame = tk.Frame(win, bg=self.THEME["bg"])
+        frame.pack(padx=18, pady=14)
+        self.label(frame, "Digital time (24-hour HH:MM)", font=("Segoe UI", 10, "bold"),
+                   bg=self.THEME["bg"]).grid(row=0, column=0, columnspan=3, pady=(0, 10))
+        tk.Spinbox(frame, from_=0, to=23, width=5, format="%02.0f",
+                   textvariable=hour_var, font=("Segoe UI", 12)).grid(row=1, column=0, padx=4)
+        self.label(frame, ":", font=("Segoe UI", 14, "bold"),
+                   bg=self.THEME["bg"]).grid(row=1, column=1)
+        tk.Spinbox(frame, from_=0, to=59, width=5, format="%02.0f",
+                   textvariable=minute_var, font=("Segoe UI", 12)).grid(row=1, column=2, padx=4)
+
+        def apply():
+            try:
+                hh = max(0, min(23, int(str(hour_var.get()).strip())))
+                mm = max(0, min(59, int(str(minute_var.get()).strip())))
+                variable.set(f"{hh:02d}:{mm:02d}")
+            except Exception:
+                pass
+            win.destroy()
+
+        buttons = tk.Frame(frame, bg=self.THEME["bg"])
+        buttons.grid(row=2, column=0, columnspan=3, pady=(14, 0))
+        self.button(buttons, "Use this time", apply, bg="#27ae60",
+                    font=("Segoe UI", 9, "bold")).pack(side="left", padx=4, ipadx=8)
+        self.button(buttons, self.tr("cancel"), win.destroy, bg="#e74c3c").pack(
+            side="left", padx=4, ipadx=8)
+        return win
+
+    def time_entry(self, parent, variable=None, **kw):
+        """Readable HH:MM entry; clicking it opens the digital time dialog."""
+        var = variable if variable is not None else tk.StringVar()
+        defaults = {"textvariable": var}
+        defaults.update(kw)
+        widget = self.entry(parent, **defaults)
+        widget.bind("<Button-1>", lambda _e: self._open_time_picker(var, parent),
+                    add="+")
+        widget.time_variable = var
+        return widget
+
     def attach_entry_suggestions(self, widget, provider, on_pick=None, limit=8):
         """Attach a live, read-only suggestion list to any Tk entry widget."""
         def hide():
@@ -1534,7 +1785,7 @@ class App:
             ("\U0001F4DA  "+S("courses"),"course"),
             ("\U0001F4D1  Enrollments","enroll"),
             ("\u2500\u2500 NAMASTE ACCOUNTING \u2500\u2500", None),
-            ("\U0001F4B0  Invoices","billing"),
+            ("\U0001F4B0  Income","billing"),
             ("\U0001F4B5  "+S("payments"),"payment"),
             ("\U0001F4C8  "+S("revenue"),"revenue"),
             ("\U0001F4B5  "+S("expenses"),"expense"),
@@ -3731,146 +3982,85 @@ class App:
             tree.bind("<Double-1>", lambda e: view())
 
     def _admission_form(self):
+        """Smart admission: only the four identity fields plus package payment."""
         S = self.tr
-        win = tk.Toplevel(self.root); win.title(S("new_registration")); win.geometry("520x780"); win.configure(bg=self.THEME["bg"])
+        default_issuer = (self.user.get("full_name") if self.user else "system")
+        win = tk.Toplevel(self.root); win.title(S("new_registration")); win.geometry("520x620"); win.configure(bg=self.THEME["bg"])
         fmain = tk.Frame(win, bg=self.THEME["bg"]); fmain.pack(fill="both",expand=True,padx=20,pady=10)
-        pkg_opts = []
-        pkg_fees = {}
-        try:
-            conn = get_db(); c = conn.cursor()
-            for row in selectable_mero_course_rows(c):
-                if row[1]:
-                    pkg_opts.append(row[1])
-                    pkg_fees[str(row[1])] = float(row[4] or 0)
-            conn.close()
-        except Exception:
-            pass
         fields = [
             ("admission_no", S("admission_no"), True),
             ("custom_bill_no", "CUSTOM BILL NO (OPTIONAL) / अनुकूल बिल नम्बर", False),
             ("name", S("name"), True),
-            ("father_name", S("father_name"), False),("phone", S("phone"), True),
-            ("address", S("address"), False),("temporary_address", S("temporary_address"), False),
-            ("license_category", S("license_category"), False),
-            ("package_name", S("package"), False),
-            ("admission_amount", S("amount") + " (Rs.)", False),
-            ("discount_amount", S("discount_amount") + " (Rs.)", False),
-            ("final_amount", S("final_amount") + " (" + S("automatic") + ")", False),
-            ("advance_amount", "ADVANCE PAY (Rs.)", False),
-            ("balance_amount", "BALANCE DUE (automatic) (Rs.)", False),
-            ("admission_date", S("admission_date"), False),
+            ("phone", S("phone"), True),
         ]
         entries = {}
         for key, lbl, req in fields:
             self.label(fmain, lbl+(" *" if req else ""), bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
-            if key == "license_category":
-                v = tk.StringVar(); cb = ttk.Combobox(fmain, textvariable=v, values=LICENSE_CATEGORIES, font=("Segoe UI",10), state="normal"); cb.pack(fill="x", pady=3)
-                entries[key] = v
-            elif key == "package_name":
-                v = tk.StringVar(); cb = ttk.Combobox(fmain, textvariable=v, values=pkg_opts, font=("Segoe UI",10), state="readonly"); cb.pack(fill="x", pady=3)
-                self.attach_combo_suggestions(cb, suggest_packages)
-                def _fill_package_fee(event=None, _v=v, _fees=pkg_fees):
-                    fee = _fees.get(_v.get().strip())
-                    if fee is not None:
-                        entries["admission_amount"].delete(0, "end")
-                        entries["admission_amount"].insert(0, f"{fee:.2f}")
-                cb.bind("<<ComboboxSelected>>", _fill_package_fee)
-                v.trace_add("write", lambda *_: _fill_package_fee())
-                entries[key] = v
-            elif key in ("final_amount", "balance_amount"):
-                e = self.entry(fmain, state="readonly"); e.pack(fill="x", pady=3)
-                entries[key] = e
-            elif key == "admission_date":
-                e = self.date_entry(fmain); e.insert(0, datetime.date.today().isoformat()); e.pack(fill="x", pady=3)
-                entries[key] = e
+            e = self.entry(fmain); e.pack(fill="x", pady=3)
+            if key == "phone":
+                attach_text_limit(e, win, 10, True)
+                self.attach_entry_suggestions(e, lambda q: suggest_students(q, style="phone"))
+            elif key == "name":
+                attach_text_limit(e, win, 100)
+                self.attach_entry_suggestions(e, lambda q: suggest_students(q, style="name"))
+            elif key == "custom_bill_no":
+                attach_text_limit(e, win, 40)
             else:
-                e = self.entry(fmain); e.pack(fill="x", pady=3)
-                if key == "phone":
-                    attach_text_limit(e, win, 10, True)
-                    self.attach_entry_suggestions(e, lambda q: suggest_students(q, style="phone"))
-                elif key in ("name", "father_name"):
-                    attach_text_limit(e, win, 100)
-                    if key == "name":
-                        self.attach_entry_suggestions(e, lambda q: suggest_students(q, style="name"))
-                elif key == "custom_bill_no":
-                    attach_text_limit(e, win, 40)
-                else:
-                    attach_text_limit(e, win, 200)
-                entries[key] = e
+                attach_text_limit(e, win, 200)
+            entries[key] = e
 
-        def calc_final_amount(*_args):
+        money = self._money_form_fields(fmain, issued_by_default=default_issuer,
+                                        include_tax=False, include_bill_no=False)
+        total_lbl = money["total_label"]
+        total_lbl.configure(font=("Segoe UI", 9, "bold"))
+
+        def show_total(*_args):
             try:
-                amount = D(entries["admission_amount"].get() or 0)
-                discount = D(entries["discount_amount"].get() or 0)
-                final = compute_total(amount, 0, discount)
-                advance = min(max(D(entries["advance_amount"].get() or 0), D(0)), final)
-                entries["final_amount"].configure(state="normal")
-                entries["final_amount"].delete(0, "end")
-                entries["final_amount"].insert(0, f"{final:.2f}")
-                entries["final_amount"].configure(state="readonly")
-                entries["balance_amount"].configure(state="normal")
-                entries["balance_amount"].delete(0, "end")
-                entries["balance_amount"].insert(0, f"{max(D(0), final - advance):.2f}")
-                entries["balance_amount"].configure(state="readonly")
+                total = money["total"]()
+                advance = min(max(D(money["advance"].get() or 0), D(0)), total)
+                total_lbl.configure(
+                    text=(f"Computed total Rs. {total:,.2f} | Advance Rs. {advance:,.2f} | "
+                          f"Balance Rs. {max(D(0), total - advance):,.2f}"))
             except Exception:
                 pass
+        for var in (money["amount"], money["discount"], money["advance"]):
+            var.trace_add("write", show_total)
+        show_total()
 
-        for _amount_key in ("admission_amount", "discount_amount", "advance_amount"):
-            entries[_amount_key].trace_add("write", calc_final_amount)
-        calc_final_amount()
-        photo_path_var = tk.StringVar()
-        self.label(fmain, S("photo"), bg=self.THEME["bg"]).pack(anchor="w", pady=(5, 0))
-        photo_frame = tk.Frame(fmain, bg=self.THEME["bg"]); photo_frame.pack(fill="x", pady=3)
-        self.entry(photo_frame, textvariable=photo_path_var, state="readonly").pack(
-            side="left", fill="x", expand=True)
-        def browse_admission_photo():
-            path = filedialog.askopenfilename(title=S("select_photo"),
-                                              filetypes=[("Images", "*.png *.jpg *.jpeg *.bmp *.gif")])
-            if path:
-                photo_path_var.set(path)
-        def capture_admission_photo():
-            path = self._capture_photo(win)
-            if path:
-                photo_path_var.set(path)
-        self.button(photo_frame, S("browse"), browse_admission_photo,
-                    font=("Segoe UI", 8)).pack(side="right", padx=2)
-        self.button(photo_frame, "Camera", capture_admission_photo,
-                    font=("Segoe UI", 8), bg="#2980b9").pack(side="right", padx=2)
         def save():
             try:
                 vals = {}
                 for key, lbl, req in fields:
                     v = entries[key].get().strip()
-                    if req and not v: messagebox.showwarning(S("warning"), f"{lbl} {S('is_required')}", parent=win); return
+                    if req and not v:
+                        messagebox.showwarning(S("warning"), f"{lbl} {S('is_required')}", parent=win)
+                        return
                     if key == "phone" and not valid_phone10(v):
-                        messagebox.showwarning(S("warning"), "Phone number must be exactly 10 digits.", parent=win); return
+                        messagebox.showwarning(S("warning"), "Phone number must be exactly 10 digits.", parent=win)
+                        return
                     vals[key] = normalize_phone10(v) if key == "phone" else v
-                vals["custom_bill_no"] = clean_custom_bill_no(vals.get("custom_bill_no", ""))
-                amount = D(vals.get("admission_amount") or 0)
-                discount = D(vals.get("discount_amount") or 0)
-                final_amount = compute_total(amount, 0, discount)
-                advance = min(max(D(vals.get("advance_amount") or 0), D(0)), final_amount)
+                custom_bill_no = clean_custom_bill_no(vals["custom_bill_no"])
+                amount = D(money["amount"].get() or 0)
+                discount = D(money["discount"].get() or 0)
+                final_amount = money["total"]()
+                advance = min(max(D(money["advance"].get() or 0), D(0)), final_amount)
+                package_name = money["package"].get().strip()
+                issued_by = money["issued_by"].get().strip() or default_issuer
+                admission_date = datetime.date.today().isoformat()
                 conn = get_db(); c = conn.cursor()
                 c.execute("""INSERT INTO students(admission_no,custom_bill_no,name,father_name,phone,address,temporary_address,
                              license_category,package_name,admission_amount,discount_amount,final_amount,advance_amount,
                              admission_date,photo_path,issued_by)
                              VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                    (vals["admission_no"],vals["custom_bill_no"],vals["name"],vals["father_name"],vals["phone"],
-                     vals["address"],vals["temporary_address"],vals["license_category"],vals["package_name"],
-                     float(amount), float(discount), float(final_amount), float(advance),
-                     vals["admission_date"],photo_path_var.get() or None,
-                     self.user.get("full_name") if self.user else "system"))
+                    (vals["admission_no"], custom_bill_no, vals["name"], "", vals["phone"],
+                     "", "", "", package_name, float(amount), float(discount), float(final_amount),
+                     float(advance), admission_date, None, issued_by))
                 student_id = c.lastrowid
                 enrollment_id = None
-                course = next((
-                    row for row in selectable_mero_course_rows(c)
-                    if row[1] == vals["package_name"]
-                ), None)
+                course = next((row for row in money["package_rows"]
+                               if row[1] == package_name), None)
                 if course:
-                    try:
-                        start_dt = datetime.date.fromisoformat(vals["admission_date"])
-                    except Exception:
-                        start_dt = datetime.date.today()
+                    start_dt = datetime.date.fromisoformat(admission_date)
                     end_dt = start_dt + datetime.timedelta(days=int(course[3]))
                     enr = c.execute(
                         """INSERT INTO student_courses(student_id,course_id,start_date,end_date,status,
@@ -3884,11 +4074,10 @@ class App:
                 if advance > 0:
                     try:
                         result = record_payment(
-                            student_id, float(advance), method="Cash",
+                            student_id, float(advance), method=money["method"].get() or "Cash",
                             notes="Advance payment at admission", enrollment_id=enrollment_id,
                             idempotency_key=f"admission-advance:{student_id}",
-                            user=self.user["username"] if self.user else "system",
-                            custom_bill_no=vals["custom_bill_no"])
+                            user=issued_by, custom_bill_no=custom_bill_no)
                         self._announce_receipt(result)
                         receipt = render_receipt(result["id"])
                     except Exception as pay_err:
@@ -4817,10 +5006,12 @@ class App:
         self.label(fmain, S("status"), bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
         stv = tk.StringVar(value="Present")
         stcb = ttk.Combobox(fmain, textvariable=stv, values=ATTENDANCE_STATUS, font=("Segoe UI",10), state="normal"); stcb.pack(fill="x", pady=3)
-        self.label(fmain, S("check_in")+" (HH:MM)", bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
-        civ = tk.StringVar(value=datetime.datetime.now().strftime("%H:%M")); cie = self.date_entry(fmain, mode="time", textvariable=civ); cie.pack(fill="x", pady=3)
-        self.label(fmain, S("check_out")+" (HH:MM)", bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
-        cov = tk.StringVar(); coe = self.date_entry(fmain, mode="time", textvariable=cov); coe.pack(fill="x", pady=3)
+        self.label(fmain, S("check_in")+" (HH:MM — click to pick)", bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
+        civ = tk.StringVar(value=datetime.datetime.now().strftime("%H:%M"))
+        cie = self.time_entry(fmain, variable=civ); cie.pack(fill="x", pady=3)
+        self.label(fmain, S("check_out")+" (HH:MM — click to pick)", bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
+        cov = tk.StringVar()
+        coe = self.time_entry(fmain, variable=cov); coe.pack(fill="x", pady=3)
         def save():
             try:
                 sid = selected["id"]
@@ -5001,22 +5192,19 @@ class App:
         self.attach_combo_suggestions(scb, lambda q: suggest_students(q, active_only=True))
         self.label(fmain, S("course")+" / enrollment", bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
         cv = tk.StringVar(); ccb = ttk.Combobox(fmain, textvariable=cv, font=("Segoe UI",10), state="normal"); ccb.pack(fill="x", pady=3)
-        self.label(fmain, S("amount")+" / advance pay * (Rs.)", bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
-        av = tk.StringVar(); ae = self.entry(fmain, textvariable=av); ae.pack(fill="x", pady=3)
-        self.label(fmain, S("method"), bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
-        mv = tk.StringVar(value="Cash"); mcb = ttk.Combobox(fmain, textvariable=mv, values=PAYMENT_METHODS, font=("Segoe UI",10), state="normal"); mcb.pack(fill="x", pady=3)
-        self.label(fmain, "Invoice number (optional)", bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
+        self.label(fmain, "Invoice number (optional) - link to an existing invoice", bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
         inv = tk.StringVar()
         inv_entry = self.entry(fmain, textvariable=inv)
         inv_entry.pack(fill="x", pady=3)
         self.attach_entry_suggestions(inv_entry, suggest_invoice_numbers)
-        self.label(fmain, "CUSTOM BILL NO (OPTIONAL)", bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
-        bill_no_var = tk.StringVar()
-        bill_no_entry = self.entry(fmain, textvariable=bill_no_var)
-        bill_no_entry.pack(fill="x", pady=3)
-        attach_text_limit(bill_no_entry, win, 40)
-        self.label(fmain, S("notes"), bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
-        nv = tk.StringVar(); ne = self.entry(fmain, textvariable=nv); ne.pack(fill="x", pady=3)
+        default_issuer = (self.user.get("full_name") if self.user else "system")
+        money = self._money_form_fields(fmain, issued_by_default=default_issuer)
+        av = money["amount"]
+        advance = money["advance"]
+        tv, div, mv = money["tax"], money["discount"], money["method"]
+        pkgv = money["package"]
+        bill_no_var = money["bill_no"]
+        issuer = money["issued_by"]
         balance_lbl = self.label(fmain, "", font=("Segoe UI",9), fg=self.THEME["accent"], bg=self.THEME["bg"])
         balance_lbl.pack(anchor="w", pady=5)
         credit_lbl = self.label(fmain, "Credit balance: Rs. 0.00", font=("Segoe UI",9), fg="#8e44ad", bg=self.THEME["bg"])
@@ -5072,15 +5260,48 @@ class App:
                 if not s_val: messagebox.showwarning(S("warning"), S("select_student"), parent=win); return
                 sid = int(s_val.split(":")[0])
                 c_val = cv.get(); enrollment_id = int(c_val.split(":")[0]) if c_val else None
-                amt = D(av.get() or 0)
-                if amt <= 0: messagebox.showwarning(S("warning"), S("enter_valid_amount"), parent=win); return
+                total = compute_total(D(av.get() or 0), D(tv.get() or 0),
+                                      D(div.get() or 0))
+                if total <= 0:
+                    messagebox.showwarning(S("warning"), S("enter_valid_amount"), parent=win)
+                    return
+                amt = min(max(D(advance.get() or 0), D(0)), total)
+                if amt <= 0:
+                    messagebox.showwarning(S("warning"), S("enter_valid_amount"), parent=win)
+                    return
+                issued_by = issuer.get().strip() or default_issuer
+                invoice_no = inv.get().strip() or make_id("INV")
+                custom_bill_no = clean_custom_bill_no(bill_no_var.get())
+                conn = get_db()
+                billing_id = None
+                try:
+                    existing = conn.execute(
+                        "SELECT id FROM billing WHERE invoice_no=?", (invoice_no,)
+                    ).fetchone()
+                    if not existing:
+                        cur = conn.execute(
+                            """INSERT INTO billing(invoice_no,student_id,amount,discount,tax,total,paid,due,method,date,notes,status,issued_by,custom_bill_no,advance_amount,package_name)
+                               VALUES(?,?,?,?,?,?,0,?,?,?,?,'Issued',?,?,?,?)""",
+                            (invoice_no, sid, float(D(av.get() or 0)), float(D(div.get() or 0)),
+                             float(D(tv.get() or 0)), float(total), float(total), mv.get(),
+                             datetime.date.today().isoformat(), "", issued_by, custom_bill_no,
+                             float(amt), pkgv.get().strip()))
+                        billing_id = cur.lastrowid
+                    conn.commit()
+                finally:
+                    conn.close()
                 result = record_payment(
-                    sid, amt, method=mv.get(), notes=nv.get().strip(),
-                    invoice_no=(inv.get().strip() or None),
-                    custom_bill_no=clean_custom_bill_no(bill_no_var.get()),
+                    sid, amt, method=mv.get(),
+                    notes=f"Payment for {invoice_no}", invoice_no=invoice_no,
+                    custom_bill_no=custom_bill_no,
                     enrollment_id=enrollment_id, idempotency_key=idempotency_key,
-                    user=self.user["username"] if self.user else "system",
+                    user=issued_by,
                 )
+                if billing_id:
+                    try:
+                        render_invoice(billing_id)
+                    except Exception:
+                        pass
                 self.audit("Recorded payment", f"Student {sid}, Amount {amt}, Receipt {display_number(result.get('receipt_no'))}")
                 self._announce_receipt(result)
                 receipt = None
@@ -5357,58 +5578,15 @@ class App:
         c.execute("SELECT id, name, admission_no, phone FROM students WHERE status='Active' ORDER BY name, admission_no"); students = c.fetchall(); conn.close()
         scb["values"] = [f"{r[0]}:{r[1]} ({r[2]}) — {r[3]}" for r in students]
         self.attach_combo_suggestions(scb, lambda q: suggest_students(q, active_only=True))
-        pkg_opts = []; pkg_fees = {}
-        try:
-            conn = get_db(); c = conn.cursor()
-            c.execute("SELECT name, fee FROM courses WHERE active=1 AND COALESCE(deleted,0)=0 ORDER BY name")
-            for _name, _fee in c.fetchall():
-                if _name:
-                    pkg_opts.append(_name); pkg_fees[str(_name)] = float(_fee or 0)
-            conn.close()
-        except Exception:
-            pass
-        self.label(fmain, "PACKAGE / driving course", bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
-        pkgv = tk.StringVar()
-        pkgcb = ttk.Combobox(fmain, textvariable=pkgv, values=pkg_opts, font=("Segoe UI",10), state="readonly"); pkgcb.pack(fill="x", pady=3)
-        def _bill_package_fee(event=None):
-            fee = pkg_fees.get(pkgv.get().strip())
-            if fee is not None:
-                av.set(f"{fee:.2f}")
-        pkgcb.bind("<<ComboboxSelected>>", _bill_package_fee)
-        pkgv.trace_add("write", lambda *_: _bill_package_fee())
-        self.label(fmain, S("amount")+" / course fee * (Rs.)", bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
-        av = tk.StringVar(); ae = self.entry(fmain, textvariable=av); ae.pack(fill="x", pady=3)
-        self.label(fmain, "Additional charges / tax (Rs.)", bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
-        tv = tk.StringVar(value="0"); te = self.entry(fmain, textvariable=tv); te.pack(fill="x", pady=3)
-        self.label(fmain, S("discount")+" (Rs.)", bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
-        div = tk.StringVar(value="0"); die = self.entry(fmain, textvariable=div); die.pack(fill="x", pady=3)
-        self.label(fmain, "ADVANCE PAY / paid now (Rs.)", bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
-        pv = tk.StringVar(value="0"); pe = self.entry(fmain, textvariable=pv); pe.pack(fill="x", pady=3)
-        total_lbl = self.label(fmain, "", font=("Segoe UI",9), fg=self.THEME["accent"], bg=self.THEME["bg"])
-        total_lbl.pack(anchor="w", pady=4)
-        self.label(fmain, S("method"), bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
-        mv = tk.StringVar(value="Cash"); mcb = ttk.Combobox(fmain, textvariable=mv, values=PAYMENT_METHODS, font=("Segoe UI",10), state="normal"); mcb.pack(fill="x", pady=3)
-        self.label(fmain, S("notes"), bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
-        nv = tk.StringVar(); ne = self.entry(fmain, textvariable=nv); ne.pack(fill="x", pady=3)
-        self.label(fmain, "CUSTOM BILL NO (OPTIONAL)", bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
-        bill_no_var = tk.StringVar()
-        bill_no_entry = self.entry(fmain, textvariable=bill_no_var)
-        bill_no_entry.pack(fill="x", pady=3)
-        attach_text_limit(bill_no_entry, win, 40)
-        def recalc(*args):
-            try:
-                total = compute_total(D(av.get() or 0), D(tv.get() or 0), D(div.get() or 0))
-                paid = D(pv.get() or 0)
-                due = compute_due(total, paid)
-                credit = compute_credit(total, paid)
-                total_lbl.configure(
-                    text=f"Total payable Rs. {total:,.2f} | Advance paid Rs. {paid:,.2f} | "
-                         f"Due Rs. {due:,.2f} | Credit Rs. {credit:,.2f}"
-                )
-            except Exception:
-                pass
-        for var in (av, tv, div, pv):
-            var.trace("w", recalc)
+        default_issuer = (self.user.get("full_name") if self.user else "system")
+        money = self._money_form_fields(fmain, issued_by_default=default_issuer)
+        pkgv = money["package"]
+        av, tv, div, pv = (money["amount"], money["tax"],
+                           money["discount"], money["advance"])
+        mv = money["method"]
+        bill_no_var = money["bill_no"]
+        issuer = money["issued_by"]
+        total_lbl = money["total_label"]
         idempotency_key = make_id("IDEM")
         def save():
             try:
@@ -5420,8 +5598,9 @@ class App:
                 total = compute_total(amt, additional, discount)
                 paid = min(max(D(pv.get() or 0), D(0)), total)
                 if total <= 0: messagebox.showwarning(S("warning"), S("enter_valid_amount"), parent=win); return
-                method = mv.get(); notes = nv.get().strip()
+                method = mv.get()
                 package_name = pkgv.get().strip()
+                issued_by = issuer.get().strip() or default_issuer
                 custom_bill_no = clean_custom_bill_no(bill_no_var.get())
                 conn = get_db()
                 billing_id = None
@@ -5437,8 +5616,8 @@ class App:
                         """INSERT INTO billing(invoice_no,student_id,amount,discount,tax,total,paid,due,method,date,notes,status,issued_by,custom_bill_no,advance_amount,package_name)
                            VALUES(?,?,?,?,?,?,0,?,?,?,?,'Issued',?,?,?,?)""",
                         (inv_no, sid, float(amt), float(discount), float(additional), float(total),
-                         float(total), method, datetime.date.today().isoformat(), notes,
-                         self.user["username"] if self.user else "system", custom_bill_no,
+                         float(total), method, datetime.date.today().isoformat(), "",
+                         issued_by, custom_bill_no,
                          float(paid), package_name),
                     )
                     billing_id = cur.lastrowid
@@ -5448,10 +5627,9 @@ class App:
                 receipt = None
                 if paid > 0:
                     result = record_payment(
-                        sid, paid, method=method, notes=f"Advance / payment for {inv_no} {notes}".strip(),
+                        sid, paid, method=method, notes=f"Advance / payment for {inv_no}",
                         invoice_no=inv_no, custom_bill_no=custom_bill_no,
-                        idempotency_key=idempotency_key,
-                        user=self.user["username"] if self.user else "system",
+                        idempotency_key=idempotency_key, user=issued_by,
                     )
                     try:
                         receipt = render_receipt(result["id"])
@@ -6103,22 +6281,15 @@ class App:
         self.label(pr, S("receipt_footer"), bg=self.THEME["bg"]).pack(pady=(15, 5))
         rf_v = tk.StringVar(value=self._get_setting("receipt_footer", "Thank you for choosing us"))
         self.entry(pr, textvariable=rf_v, width=60).pack(pady=5)
-        self.label(pr, "Receipt QR base URL (use this PC's LAN address for phones)", bg=self.THEME["bg"]).pack(pady=(15, 5))
         rb_v = tk.StringVar(value=self._get_setting("receipt_base_url", "http://127.0.0.1:8787"))
-        self.entry(pr, textvariable=rb_v, width=60).pack(pady=5)
-        self.label(pr, "Receipt service bind address (127.0.0.1 = this PC only; 0.0.0.0 = local network)", bg=self.THEME["bg"]).pack(pady=(10, 5))
         rh_v = tk.StringVar(value=self._get_setting("receipt_host", "127.0.0.1"))
-        ttk.Combobox(pr, textvariable=rh_v, values=["127.0.0.1", "0.0.0.0"], width=30,
-                     state="normal", font=("Segoe UI", 10)).pack(pady=5)
-        self.label(pr, "Changing the bind address takes effect after restarting the app.",
-                   font=("Segoe UI", 8), fg=self.THEME["accent"], bg=self.THEME["bg"]).pack()
         def save_printer():
             self._set_setting("printer_type", pv.get())
             self._set_setting("receipt_footer", rf_v.get().strip())
             self._set_setting("receipt_base_url", rb_v.get().strip().rstrip("/"))
             self._set_setting("receipt_host", rh_v.get())
             self.audit("Updated printer settings")
-            messagebox.showinfo(S("success"), "Printer and receipt settings saved. Restart the app to apply a bind-address change.", parent=self.root)
+            messagebox.showinfo(S("success"), "Printer and receipt settings saved. Restart the app to apply changes.", parent=self.root)
         self.button(pr, S("save"), save_printer, bg="#27ae60", font=("Segoe UI", 10, "bold")).pack(pady=12, ipadx=20, ipady=5)
 
         # --- Security tab ---
@@ -6273,7 +6444,7 @@ class App:
             relay_detail += f" | Errors: {', '.join(map(str, relay_errors))}"
         self.label(cloud, relay_detail, font=("Segoe UI", 10, "bold"), bg=self.THEME["bg"],
                    wraplength=850).pack(anchor="w", padx=30, pady=4)
-        self.label(cloud, "When OneDrive is connected, signed device changes and permission-filtered server deltas are polled automatically every second. No credentials are shown here.",
+        self.label(cloud, "When OneDrive is connected, signed device changes and permission-filtered updates are polled automatically every second. No credentials are shown here.",
                    font=("Segoe UI", 9), fg=self.THEME["accent"], bg=self.THEME["bg"],
                    wraplength=850).pack(anchor="w", padx=30, pady=(0, 8))
         self.label(cloud, "Google Drive (OAuth)", font=("Segoe UI", 13, "bold"), bg=self.THEME["bg"]).pack(pady=(4, 4))
@@ -6377,7 +6548,7 @@ class App:
         conn.close()
         db_size = os.path.getsize(DB_PATH) / 1024 / 1024 if os.path.exists(DB_PATH) else 0
         self.label(data, "Database", font=("Segoe UI", 13, "bold"), bg=self.THEME["bg"]).pack(pady=(25, 10))
-        self.label(data, DB_PATH, font=("Segoe UI", 9), bg=self.THEME["bg"]).pack()
+        self.label(data, "Local data vault", font=("Segoe UI", 9), bg=self.THEME["bg"]).pack()
         self.label(data, f"Size: {db_size:.2f} MB", font=("Segoe UI", 10), bg=self.THEME["bg"]).pack(pady=4)
         for table, count in counts.items():
             self.label(data, f"{table.replace('_',' ').title()}: {count}", font=("Segoe UI", 9),
@@ -6389,13 +6560,13 @@ class App:
                 messagebox.showerror("Data", str(ex), parent=self.root)
         self.button(data, "Open data folder", open_data).pack(pady=15, ipadx=15, ipady=4)
         if self.receipt_server is not None:
-            self.label(data, f"Receipt verification service: {self.receipt_server.url}",
+            self.label(data, "Receipt verification is active",
                        font=("Segoe UI", 9), fg="#27ae60", bg=self.THEME["bg"]).pack(pady=(8, 2))
             def open_receipt_service():
                 webbrowser.open(self.receipt_server.url + "/health")
             self.button(data, "Test receipt service", open_receipt_service).pack(pady=6, ipadx=12, ipady=3)
         else:
-            self.label(data, "Receipt verification service: not running",
+            self.label(data, "Receipt verification is standby",
                        font=("Segoe UI", 9), fg="#e74c3c", bg=self.THEME["bg"]).pack(pady=(8, 2))
 
     def _set_theme(self, theme_name):
@@ -7282,7 +7453,7 @@ class App:
             "kpi": ("Period received", "Receipts", "Average receipt", "Outstanding fees"),
         },
         "billing": {
-            "title": "Namaste Accounting - Billing Statement",
+            "title": "Namaste Accounting - Income Statement",
             "cols": ("Date", "Invoice", "Student", "Total", "Paid", "Due", "Status"),
             "sql": """SELECT b.date, COALESCE(b.invoice_no,''), COALESCE(s.name,''),
                              COALESCE(b.total,0), COALESCE(b.paid,0), COALESCE(b.due,0), COALESCE(b.status,'Issued')
@@ -7964,7 +8135,7 @@ class App:
                 received = c.fetchone()[0]
                 c.execute("SELECT COALESCE(SUM(amount),0) FROM expenses")
                 exp = c.fetchone()[0]
-                summary = [("Billed", f"Rs. {billed:,.2f}"), ("Collected (billing)", f"Rs. {collected:,.2f}"),
+                summary = [("Billed", f"Rs. {billed:,.2f}"), ("Collected (income)", f"Rs. {collected:,.2f}"),
                            ("Payments received", f"Rs. {received:,.2f}"), ("Outstanding", f"Rs. {due:,.2f}"),
                            ("Expenses", f"Rs. {exp:,.2f}"), ("Net profit", f"Rs. {received-exp:,.2f}")]
                 c.execute("SELECT category, SUM(amount) FROM expenses GROUP BY category ORDER BY SUM(amount) DESC")
@@ -8115,7 +8286,7 @@ class App:
             "Phone: 9862217325 / 9801033781",
             "",
             "A complete driving-center management system: admissions, students, courses,",
-            "enrollments, attendance, billing, payments, receipts, accounting, reports,",
+            "enrollments, attendance, income, payments, receipts, accounting, reports,",
             "instructors, vehicles, scheduling, license tests, certificates and backups.",
             "",
             "Technology: Python, Tkinter, SQLite, Pillow, ReportLab",
@@ -8126,6 +8297,90 @@ class App:
         for line in info:
             self.label(cf, line, font=("Segoe UI", 10), fg=self.THEME["fg"]).pack(anchor="center", pady=1)
 
+        tk_root = self.root
+        app_root = os.path.dirname(os.path.abspath(DB_PATH))
+        update_box = tk.Frame(cf, bg=self.THEME["bg"])
+        update_box.pack(pady=(16, 0))
+        self.label(update_box, f"Installed version: v{APP_VERSION} (build {APP_BUILD})",
+                   font=("Segoe UI", 9), fg=self.THEME["accent"]).pack()
+        status_label = self.label(update_box, "Checking for updates...",
+                                  font=("Segoe UI", 10, "bold"))
+        status_label.pack(pady=(3, 6))
+        controls = tk.Frame(update_box, bg=self.THEME["bg"])
+        controls.pack()
+        check_frame = tk.Frame(controls, bg=self.THEME["bg"])
+        check_frame.pack(side="left", padx=4)
+        downloads = tk.Frame(controls, bg=self.THEME["bg"])
+        downloads.pack(side="left", padx=4)
+        checking = [False]
+
+        def open_update_link(url, name):
+            if not url:
+                messagebox.showwarning(S("warning"), f"No update link is available for {name}.", parent=tk_root)
+                return
+            try:
+                webbrowser.open(url)
+                self.audit("Opened update link", f"{name}: {url}")
+            except Exception as ex:
+                messagebox.showerror(S("error"), str(ex), parent=tk_root)
+
+        def render_update(status, manifest=None, base=None, source=None):
+            status_label.configure(text=status, fg="#2ecc71" if manifest else self.THEME["accent"])
+            for child in list(downloads.winfo_children()):
+                child.destroy()
+            if not manifest:
+                return
+            apk_url = self._resolve_update_url(manifest, base, "android_apk")
+            desktop_url = self._resolve_update_url(manifest, base, "desktop_zip_url")
+            if apk_url:
+                self.button(downloads, "Update phone (APK)",
+                            lambda u=apk_url: open_update_link(u, "phone APK"),
+                            bg="#27ae60").pack(side="left", padx=4)
+            if desktop_url:
+                self.button(downloads, "Update desktop (ZIP)",
+                            lambda u=desktop_url: open_update_link(u, "desktop ZIP"),
+                            bg="#2980b9").pack(side="left", padx=4)
+            self.label(downloads, "Update check: secure",
+                       font=("Segoe UI", 8), fg=self.THEME["accent"]).pack(side="left", padx=8)
+
+        def check_updates():
+            if checking[0]:
+                return
+            checking[0] = True
+            status_label.configure(text="Checking for updates...", fg=self.THEME["accent"])
+            for child in list(downloads.winfo_children()):
+                child.destroy()
+
+            def worker():
+                try:
+                    result = self._update_status(root=app_root, include_remote=True)
+                except Exception:
+                    result = (f"No update available (current build {APP_BUILD}).", None, None, None)
+
+                def finish():
+                    checking[0] = False
+                    try:
+                        if not status_label.winfo_exists():
+                            return
+                    except Exception:
+                        return
+                    if result[1] is None:
+                        self._clear_stale_update_ready(app_root)
+                    render_update(*result)
+                    self.audit("Update status", result[0])
+
+                try:
+                    tk_root.after(0, finish)
+                except Exception:
+                    pass
+
+            threading.Thread(target=worker, name="about-update-check", daemon=True).start()
+
+        self.button(check_frame, "Check for updates", check_updates).pack(side="left")
+        initial_status, initial_manifest, initial_base, initial_source = self._update_status(
+            root=app_root, include_remote=False)
+        render_update(initial_status, initial_manifest, initial_base, initial_source)
+
     # --- BACKUP & RESTORE ---
     def show_backup(self):
         S = self.tr
@@ -8134,7 +8389,7 @@ class App:
         top = tk.Frame(m, bg=self.THEME["bg"]); top.pack(fill="x", padx=20, pady=15)
         self.label(top, S("backup_title"), font=("Segoe UI", 14, "bold")).pack(anchor="w")
         self.label(top, S("backup_desc"), font=("Segoe UI", 9), fg=self.THEME["accent"]).pack(anchor="w", pady=(2, 8))
-        self.label(top, f"Database: {DB_PATH}", font=("Segoe UI", 8)).pack(anchor="w")
+        self.label(top, "Local data vault", font=("Segoe UI", 8)).pack(anchor="w")
         last = self._get_setting("last_backup_at", "") or "Never"
         self.label(top, f"Last verified backup: {last}", font=("Segoe UI", 9)).pack(anchor="w", pady=(4, 8))
         buttons = tk.Frame(top, bg=self.THEME["bg"]); buttons.pack(anchor="w")

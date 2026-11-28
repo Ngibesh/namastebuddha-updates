@@ -176,7 +176,7 @@ def main(live=False, force_permanent=False):
     )
     if fallback:
         subtitle = ("One QR for Android and iPhone/iPad — live build " + code + " "
-                    "(the permanent mirror is behind, so this points at the office server).")
+                    "(the permanent mirror is behind, so this points at the current update link).")
     html = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Universal update — Namaste Buddha</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{{margin:0;font-family:Segoe UI,Arial,sans-serif;background:#0f1626;color:#eef2ff;display:flex;justify-content:center}}
@@ -194,7 +194,7 @@ li{{margin:10px 0}}b{{color:#f2b632}}.meta{{margin-top:22px;font-size:12px;color
 <li>Open the <b>Camera</b> app on the phone and point it at the QR above.</li>
 <li><b>Android:</b> tap the red download button, allow installs from this source, open the APK and tap <b>Install</b>.</li>
 <li><b>iPhone/iPad:</b> tap <b>Open web app</b>, then <b>Share → Add to Home Screen</b>.</li>
-<li>Sign in with the same ERP username and password. Records stay on the server.</li>
+<li>Sign in with the same ERP username and password. Records stay safe and sync automatically.</li>
 </ol>
 <div class="meta">Android build {code} · {size} bytes · SHA-256 {sha.upper()}<br>
 If scanning fails, open this exact link in Chrome/Safari:<br>

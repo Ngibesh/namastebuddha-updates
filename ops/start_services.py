@@ -25,7 +25,7 @@ from pathlib import Path
 OPS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = OPS_DIR.parent
 STATE_PATH = OPS_DIR / "service_state.json"
-BUNDLED_PYTHON = REPO_ROOT / "apk" / "devtools" / "python" / "python.exe"
+BUNDLED_PYTHON = REPO_ROOT / "apk" / "devtools" / "python" / "pythonw.exe"
 
 SERVICES = (
     {"name": "mobile", "script": "start_mobile_server.py", "port": 8789},

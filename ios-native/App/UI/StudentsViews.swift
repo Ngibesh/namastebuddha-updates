@@ -1,4 +1,3 @@
-import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -159,6 +158,7 @@ struct AdmissionDraft {
     var medicalNotes = ""
     var licenseCategory = ""
     var packageName = ""
+    private var originalPackageName = ""
     var courseID = 0
     var instructorID = 0
     var notes = ""
@@ -203,6 +203,7 @@ struct AdmissionDraft {
         notes = Self.boundedNotes(student.string("notes"))
         licenseCategory = student.string("license_category")
         packageName = student.string("package_name")
+        originalPackageName = packageName
         instructorID = max(0, student.int("instructor_id"))
         admissionAmount = student["admission_amount"]?.stringValue ?? ""
         discountAmount = student["discount_amount"]?.stringValue ?? ""
@@ -250,7 +251,7 @@ struct AdmissionDraft {
         if courseID > 0 && selectableCourseIDs.contains(courseID) { body["course_id"] = .number(Double(courseID)) }
         // Keep an unchanged historical package label on unrelated PATCHes so the
         // server does not try to reselect a package that is no longer selectable.
-        if !editing || courseID > 0 || packageName != student?.string("package_name") {
+        if !editing || courseID > 0 || packageName != originalPackageName {
             body["package_name"] = .string(packageName)
         }
         // Reference pickers use 0 for None; PATCH must include it so an assignment can be cleared.
@@ -271,7 +272,6 @@ struct AdmissionFormView: View {
     var student: [String: JSONValue]? = nil
     @Environment(\.dismiss) private var dismiss
     @State private var draft: AdmissionDraft
-    @State private var photoItem: PhotosPickerItem?
     @State private var validation = ""
     @State private var saving = false
 
@@ -279,7 +279,7 @@ struct AdmissionFormView: View {
     private var courses: [[String: JSONValue]] { repository.rows(.courses).compactMap { $0.objectValue } }
     private var courseOptions: [[String: JSONValue]] { CoursePackagePolicy.referenceRecords(courses, selectedID: draft.courseID) }
     private var selectableCourseIDs: Set<Int> { Set(CoursePackagePolicy.selectableRecords(courses).map { $0.int("id") }) }
-    private var instructors: [[String: JSONValue]] { repository.instructorReferences.compactMap { $0.objectValue } }
+    // Instructor assignments are preserved in the payload without a visible input.
     private var editing: Bool { student != nil }
 
     init(repository: ERPRepository, replay: ReplayController, student: [String: JSONValue]? = nil) {
@@ -293,39 +293,10 @@ struct AdmissionFormView: View {
     var body: some View {
         Form {
             Section(L10n.string("common.student", language: language)) {
-                NativeTextField(title: L10n.string("common.name", language: language), text: $draft.name, required: true)
                 NativeTextField(title: L10n.string("students.admission_no", language: language), text: $draft.admissionNo, capitalization: .never)
-                NativeTextField(title: L10n.string("students.father_name", language: language), text: $draft.fatherName)
-                NativeTextField(title: L10n.string("students.mother_name", language: language), text: $draft.motherName)
+                NativeTextField(title: L10n.string("students.custom_bill_no", language: language), text: $draft.customBillNo, capitalization: .never)
+                NativeTextField(title: L10n.string("common.name", language: language), text: $draft.name, required: true)
                 NativeTextField(title: L10n.string("common.phone", language: language), text: $draft.phone, keyboard: .phonePad, capitalization: .never)
-                NativeTextField(title: L10n.string("students.emergency_contact", language: language), text: $draft.emergencyContact, keyboard: .phonePad, capitalization: .never)
-                NativeTextField(title: L10n.string("common.email", language: language), text: $draft.email, keyboard: .emailAddress, capitalization: .never, content: .emailAddress)
-                NativeDateField(title: L10n.string("students.dob", language: language), text: $draft.dob)
-                Picker(L10n.string("students.blood_group", language: language), selection: $draft.bloodGroup) {
-                    Text(L10n.string("common.none", language: language)).tag("")
-                    ForEach(["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"], id: \.self) { Text($0).tag($0) }
-                }
-                NativeTextField(title: L10n.string("students.citizenship", language: language), text: $draft.citizenship)
-                NativeTextField(title: L10n.string("common.address", language: language), text: $draft.address, multiline: true)
-                NativeTextField(title: L10n.string("students.temporary_address", language: language), text: $draft.temporaryAddress, multiline: true)
-                NativeTextField(title: L10n.string("students.guardian", language: language), text: $draft.guardian)
-                Picker(L10n.string("students.license_category", language: language), selection: $draft.licenseCategory) {
-                    Text(L10n.string("common.none", language: language)).tag("")
-                    ForEach(["A (Motorcycle)", "B (Car/Jeep)", "C (Truck)", "D (Bus)", "E (Scooter)", "F (Other)"], id: \.self) { Text($0).tag($0) }
-                }
-                NativeTextField(title: L10n.string("students.medical_notes", language: language), text: $draft.medicalNotes, multiline: true)
-                NativeTextField(title: L10n.string("students.general_notes", language: language), text: $draft.notes, multiline: true)
-                    .onChange(of: draft.notes) { value in
-                        draft.notes = AdmissionDraft.boundedNotes(value)
-                    }
-            }
-            Section(L10n.string("students.photo", language: language)) {
-                PhotosPicker(selection: $photoItem, matching: .images, photoLibrary: .shared()) {
-                    Label(L10n.string("students.add_photo", language: language), systemImage: "photo.badge.plus")
-                }
-                if let data = Data(base64Encoded: draft.photoBase64), let image = UIImage(data: data) {
-                    Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 180).clipShape(RoundedRectangle(cornerRadius: 14))
-                }
             }
             Section(L10n.string("common.package", language: language)) {
                 Picker(L10n.string("common.package", language: language), selection: $draft.courseID) {
@@ -358,30 +329,10 @@ struct AdmissionFormView: View {
                         draft.admissionAmount = course["fee"]?.stringValue ?? "0"
                     }
                 }
-                Picker(L10n.string("students.instructor", language: language), selection: $draft.instructorID) {
-                    Text(L10n.string("common.none", language: language)).tag(0)
-                    ForEach(identifiedRecords(instructors)) { item in
-                        let instructor = item.record
-                        Text(instructor.string("name").isEmpty ? "ID #\(instructor.int("id"))" : instructor.string("name"))
-                            .tag(instructor.int("id"))
-                    }
-                    if draft.instructorID > 0 && !instructors.contains(where: { $0.int("id") == draft.instructorID }) {
-                        Text("ID #\(draft.instructorID)").tag(draft.instructorID)
-                    }
-                }
-                DecimalField(title: L10n.string("students.admission_amount", language: language), text: $draft.admissionAmount)
-                DecimalField(title: L10n.string("common.discount", language: language), text: $draft.discountAmount)
+                DecimalField(title: L10n.string("field.advance_amount", language: language), text: $draft.advanceAmount)
+                DecimalField(title: L10n.string("field.discount_amount", language: language), text: $draft.discountAmount)
                 FinancialSummaryRow(key: "common.final", amount: draft.figures.final, emphasized: true)
-                DecimalField(title: L10n.string("common.advance", language: language), text: $draft.advanceAmount)
-                FinancialSummaryRow(key: "common.paid", amount: draft.figures.paid)
                 FinancialSummaryRow(key: "common.due", amount: draft.figures.due)
-                NativeDateField(title: L10n.string("students.admission_date", language: language), text: $draft.admissionDate)
-                NativeTextField(title: L10n.string("students.custom_bill_no", language: language), text: $draft.customBillNo, capitalization: .never)
-                if editing {
-                    Picker(L10n.string("common.status", language: language), selection: $draft.status) {
-                        ForEach(["Active", "Archived", "Completed"], id: \.self) { Text($0).tag($0) }
-                    }
-                }
             }
             Section {
                 LabeledContent(L10n.string("common.issued_by", language: language), value: draft.issuedBy)
@@ -401,18 +352,7 @@ struct AdmissionFormView: View {
             }
         }
         .navigationTitle(L10n.string(editing ? "common.edit" : "students.admission", language: language))
-        .task {
-            await repository.loadDependencies([.courses])
-            await repository.loadInstructorReferences()
-        }
-        .onChange(of: photoItem?.itemIdentifier) { _ in
-            guard let item = photoItem else { return }
-            Task {
-                if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
-                    draft.photoBase64 = compressedPhoto(image).base64EncodedString()
-                }
-            }
-        }
+        .task { await repository.loadDependencies([.courses]) }
     }
 
     private func save() async {
@@ -432,13 +372,5 @@ struct AdmissionFormView: View {
             _ = try await replay.enqueue(descriptor)
             dismiss()
         } catch { validation = error.localizedDescription }
-    }
-
-    private func compressedPhoto(_ image: UIImage) -> Data {
-        let scale = min(1, 1600 / max(image.size.width, image.size.height))
-        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-        UIGraphicsImageRenderer(size: size).jpegData(withCompressionQuality: 0.72) { context in
-            image.draw(in: CGRect(origin: .zero, size: size))
-        }
     }
 }

@@ -78,23 +78,66 @@ struct NativeDateField: View {
 struct NativeTimeField: View {
     let title: String
     @Binding var text: String
+    @State private var showingPicker = false
+    @State private var selectedTime = Date()
 
-    private var time: Binding<Date> {
-        Binding(get: {
-            let parts = text.split(separator: ":")
-            var components = DateComponents()
-            components.hour = parts.count > 0 ? Int(parts[0]) : 9
-            components.minute = parts.count > 1 ? Int(parts[1]) : 0
-            return Calendar.current.date(from: components) ?? Date()
-        }, set: {
-            let components = Calendar.current.dateComponents([.hour, .minute], from: $0)
-            text = String(format: "%02d:%02d", components.hour ?? 9, components.minute ?? 0)
-        })
+    private static func parsed(_ value: String) -> Date {
+        let parts = value.split(separator: ":").compactMap { Int($0) }
+        let hour = min(max(parts.first ?? 9, 0), 23)
+        let minute = min(max(parts.count > 1 ? parts[1] : 0, 0), 59)
+        var components = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+        components.hour = hour
+        components.minute = minute
+        components.second = 0
+        return Calendar.current.date(from: components) ?? Date()
+    }
+
+    private static func formatted(_ date: Date) -> String {
+        let components = Calendar.current.dateComponents([.hour, .minute], from: date)
+        return String(format: "%02d:%02d", components.hour ?? 9, components.minute ?? 0)
     }
 
     var body: some View {
-        DatePicker(title, selection: time, displayedComponents: .hourAndMinute)
-            .datePickerStyle(.compact)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            Button {
+                selectedTime = Self.parsed(text)
+                showingPicker = true
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "clock").foregroundStyle(NativeTheme.accent)
+                    Text(text.isEmpty ? "--:--" : text)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(text.isEmpty ? .secondary : .primary)
+                    Spacer()
+                    Image(systemName: "chevron.up.chevron.down").foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.secondary.opacity(0.15)))
+            }
+            .buttonStyle(.plain)
+        }
+        .sheet(isPresented: $showingPicker) {
+            NavigationStack {
+                DatePicker(title, selection: $selectedTime, displayedComponents: .hourAndMinute)
+                    .datePickerStyle(.wheel)
+                    .labelsHidden()
+                    .padding()
+                    .onChange(of: selectedTime) { value in
+                        text = Self.formatted(value)
+                    }
+                    .navigationTitle(title)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button { showingPicker = false } label: { LocalizedText("common.done") }
+                        }
+                    }
+            }
+            .presentationDetents([.medium])
+        }
     }
 }
 

@@ -1,7 +1,12 @@
 package com.namastebuddha.nativeapp.ui
 
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,12 +18,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +49,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.namastebuddha.nativeapp.models.ApiResult
@@ -54,6 +63,10 @@ private sealed class Screen {
     object Login : Screen()
     object Dashboard : Screen()
     object Students : Screen()
+    object Entry : Screen()
+    object Income : Screen()
+    object Pay : Screen()
+    object Attendance : Screen()
     object Settings : Screen()
 }
 
@@ -84,9 +97,25 @@ fun NativeAppRoot(context: Context) {
             Screen.Dashboard -> DashboardScreen(
                 repo,
                 onStudents = { screen = Screen.Students },
+                onEntry = { screen = Screen.Entry },
+                onIncome = { screen = Screen.Income },
+                onPay = { screen = Screen.Pay },
+                onAttendance = { screen = Screen.Attendance },
                 onSettings = { screen = Screen.Settings },
             )
             Screen.Students -> StudentsScreen(repo, onBack = { screen = Screen.Dashboard })
+            Screen.Entry -> EntryScreen(repo, onBack = { screen = Screen.Dashboard })
+            Screen.Income -> BillingScreen(
+                repo,
+                title = "Income",
+                onBack = { screen = Screen.Dashboard },
+            )
+            Screen.Pay -> BillingScreen(
+                repo,
+                title = "Pay",
+                onBack = { screen = Screen.Dashboard },
+            )
+            Screen.Attendance -> AttendanceScreen(repo, onBack = { screen = Screen.Dashboard })
             Screen.Settings -> SettingsScreen(
                 repo,
                 onBack = { screen = Screen.Dashboard },
@@ -160,7 +189,7 @@ fun LoginScreen(repo: Repository, onSuccess: () -> Unit) {
         }
         Spacer(Modifier.height(32.dp))
         Text(
-            "Your server is discovered automatically. No setup is required.",
+            "Connection setup is automatic. No setup is required.",
             style = MaterialTheme.typography.bodySmall,
             color = Color(0xFF9AA3AF),
         )
@@ -172,6 +201,10 @@ fun LoginScreen(repo: Repository, onSuccess: () -> Unit) {
 fun DashboardScreen(
     repo: Repository,
     onStudents: () -> Unit,
+    onEntry: () -> Unit,
+    onIncome: () -> Unit,
+    onPay: () -> Unit,
+    onAttendance: () -> Unit,
     onSettings: () -> Unit,
 ) {
     var state by remember { mutableStateOf<ApiResult<DashboardData>?>(null) }
@@ -205,6 +238,12 @@ fun DashboardScreen(
                 )
                 NavigationBarItem(
                     selected = false,
+                    onClick = onEntry,
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    label = { Text("Entry") },
+                )
+                NavigationBarItem(
+                    selected = false,
                     onClick = onSettings,
                     icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
                     label = { Text("Settings") },
@@ -214,18 +253,20 @@ fun DashboardScreen(
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
             if (state is ApiResult.Cached<*>) {
-                Text("Offline — showing saved data", color = Color(0xFFF2B632))
+                Text("Offline — saved data is ready to use", color = Color(0xFFF2B632))
                 Spacer(Modifier.height(8.dp))
             }
             when (val s = state) {
                 null -> CircularProgressIndicator()
                 is ApiResult.Error -> {
-                    Text(s.message, color = MaterialTheme.colorScheme.error)
+                    Text("Offline — you can still enter data", color = Color(0xFFF2B632))
+                    Spacer(Modifier.height(6.dp))
+                    Text(s.message, color = Color(0xFF9AA3AF))
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = { scope.launch { state = repo.dashboard() } }) { Text("Retry") }
+                    Button(onClick = { scope.launch { state = repo.dashboard() } }) { Text("Refresh") }
                 }
-                is ApiResult.Success -> DashboardContent(s.data)
-                is ApiResult.Cached -> DashboardContent(s.data)
+                is ApiResult.Success -> DashboardContent(s.data, onIncome, onPay, onAttendance)
+                is ApiResult.Cached -> DashboardContent(s.data, onIncome, onPay, onAttendance)
                 is ApiResult.Queued -> Text(s.message)
             }
         }
@@ -233,8 +274,18 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun DashboardContent(data: DashboardData) {
+private fun DashboardContent(
+    data: DashboardData,
+    onIncome: () -> Unit,
+    onPay: () -> Unit,
+    onAttendance: () -> Unit,
+) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onIncome, modifier = Modifier.weight(1f)) { Text("Income") }
+            Button(onClick = onPay, modifier = Modifier.weight(1f)) { Text("Pay") }
+            Button(onClick = onAttendance, modifier = Modifier.weight(1f)) { Text("Attendance") }
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             KpiCard("Today revenue", money(data.todayRevenue), Modifier.weight(1f))
             KpiCard("Month revenue", money(data.monthRevenue), Modifier.weight(1f))
@@ -282,7 +333,7 @@ fun StudentsScreen(repo: Repository, onBack: () -> Unit) {
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(12.dp)) {
             if (state is ApiResult.Cached<*>) {
-                Text("Offline — showing saved students", color = Color(0xFFF2B632))
+                Text("Offline — saved students are ready", color = Color(0xFFF2B632))
             }
             OutlinedTextField(
                 value = query,
@@ -315,12 +366,471 @@ fun StudentsScreen(repo: Repository, onBack: () -> Unit) {
     }
 }
 
+private data class BillingDraft(
+    val packageName: String = "",
+    val amount: String = "0",
+    val paid: String = "0",
+    val discount: String = "0",
+    val tax: String = "0",
+    val method: String = "Cash",
+    val customBillNo: String = "",
+    val issuedBy: String = "",
+)
+
+private fun draftTotal(draft: BillingDraft): Double {
+    val amount = maxOf(0.0, draft.amount.toDoubleOrNull() ?: 0.0)
+    val tax = maxOf(0.0, draft.tax.toDoubleOrNull() ?: 0.0)
+    val discount = maxOf(0.0, draft.discount.toDoubleOrNull() ?: 0.0)
+    return maxOf(0.0, amount + tax - discount)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BillingFields(
+    draft: BillingDraft,
+    onChange: (BillingDraft) -> Unit,
+    includeTax: Boolean = true,
+    includeMethod: Boolean = true,
+    includeBillNo: Boolean = true,
+) {
+    var packageExpanded by remember { mutableStateOf(false) }
+    var methodExpanded by remember { mutableStateOf(false) }
+    val packages = listOf("Basic", "Standard", "Premium", "Professional")
+    val methods = listOf("Cash", "Bank", "UPI", "Card")
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box {
+            OutlinedTextField(
+                value = draft.packageName,
+                onValueChange = { onChange(draft.copy(packageName = it)) },
+                label = { Text("Package") },
+                singleLine = true,
+                trailingIcon = {
+                    IconButton(onClick = { packageExpanded = true }) {
+                        Icon(Icons.Filled.Add, contentDescription = "Choose package")
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            DropdownMenu(
+                expanded = packageExpanded,
+                onDismissRequest = { packageExpanded = false },
+            ) {
+                packages.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(option) },
+                        onClick = {
+                            onChange(draft.copy(packageName = option))
+                            packageExpanded = false
+                        },
+                    )
+                }
+            }
+        }
+        OutlinedTextField(
+            value = draft.amount,
+            onValueChange = { onChange(draft.copy(amount = it)) },
+            label = { Text("Package invoice amount (Rs)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = draft.paid,
+            onValueChange = { onChange(draft.copy(paid = it)) },
+            label = { Text("Advanced / paid now (Rs)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = draft.discount,
+            onValueChange = { onChange(draft.copy(discount = it)) },
+            label = { Text("Discount amount (Rs)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (includeTax) {
+            OutlinedTextField(
+                value = draft.tax,
+                onValueChange = { onChange(draft.copy(tax = it)) },
+                label = { Text("Additional tax (Rs)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (includeMethod) {
+            Box {
+                OutlinedTextField(
+                    value = draft.method,
+                    onValueChange = { onChange(draft.copy(method = it)) },
+                    label = { Text("Method") },
+                    singleLine = true,
+                    trailingIcon = {
+                        IconButton(onClick = { methodExpanded = true }) {
+                            Icon(Icons.Filled.Add, contentDescription = "Choose method")
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                DropdownMenu(
+                    expanded = methodExpanded,
+                    onDismissRequest = { methodExpanded = false },
+                ) {
+                    methods.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(option) },
+                            onClick = {
+                                onChange(draft.copy(method = option))
+                                methodExpanded = false
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        if (includeBillNo) {
+            OutlinedTextField(
+                value = draft.customBillNo,
+                onValueChange = { onChange(draft.copy(customBillNo = it)) },
+                label = { Text("Custom bill number") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        OutlinedTextField(
+            value = draft.issuedBy,
+            onValueChange = { onChange(draft.copy(issuedBy = it)) },
+            label = { Text("Issued by") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            "Total Rs. %.2f".format(draftTotal(draft)),
+            style = MaterialTheme.typography.titleMedium,
+            color = Color(0xFFF2B632),
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EntryScreen(repo: Repository, onBack: () -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var admissionNo by remember { mutableStateOf("") }
+    var customBillNo by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var draft by remember { mutableStateOf(BillingDraft(issuedBy = repo.issuedByLabel())) }
+    var message by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("New student") },
+                navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            OutlinedTextField(
+                value = admissionNo,
+                onValueChange = { admissionNo = it },
+                label = { Text("Admission no") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = customBillNo,
+                onValueChange = { customBillNo = it },
+                label = { Text("Custom bill number") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text("Name") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = phone,
+                onValueChange = { phone = it },
+                label = { Text("Phone") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            BillingFields(
+                draft = draft,
+                onChange = { draft = it },
+                includeTax = false,
+                includeMethod = false,
+                includeBillNo = false,
+            )
+            Button(
+                onClick = {
+                    if (name.isBlank() || admissionNo.isBlank() || customBillNo.isBlank() || phone.isBlank()) {
+                        message = "Enter admission no, custom bill number, name and phone"
+                        return@Button
+                    }
+                    busy = true
+                    message = ""
+                    scope.launch {
+                        val result = repo.addStudentOffline(
+                            name = name,
+                            admissionNo = admissionNo,
+                            customBillNo = customBillNo,
+                            phone = phone,
+                            packageName = draft.packageName,
+                            amount = draft.amount,
+                            discount = draft.discount,
+                        )
+                        busy = false
+                        message = when (result) {
+                            is ApiResult.Success, is ApiResult.Queued -> "Saved on this device; it will send automatically"
+                            else -> result.messageText()
+                        }
+                        if (result is ApiResult.Success || result is ApiResult.Queued) {
+                            name = ""
+                            admissionNo = ""
+                            customBillNo = ""
+                            phone = ""
+                            draft = BillingDraft(issuedBy = repo.issuedByLabel())
+                        }
+                    }
+                },
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(if (busy) "Saving..." else "Save") }
+            if (message.isNotBlank()) Text(message, color = Color(0xFFF2B632))
+            Text(
+                "Works offline. Saved entries send automatically when connected.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(0xFF9AA3AF),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BillingScreen(repo: Repository, title: String, onBack: () -> Unit) {
+    var studentId by remember { mutableStateOf("") }
+    var draft by remember { mutableStateOf(BillingDraft(issuedBy = repo.issuedByLabel())) }
+    var message by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(title) },
+                navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            OutlinedTextField(
+                value = studentId,
+                onValueChange = { studentId = it },
+                label = { Text("Student ID") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            BillingFields(draft = draft, onChange = { draft = it })
+            Button(
+                onClick = {
+                    if (studentId.isBlank()) {
+                        message = "Enter a student ID"
+                        return@Button
+                    }
+                    busy = true
+                    message = ""
+                    scope.launch {
+                        val result = repo.addIncome(
+                            studentId = studentId,
+                            packageName = draft.packageName,
+                            amount = draft.amount,
+                            paid = draft.paid,
+                            discount = draft.discount,
+                            tax = draft.tax,
+                            method = draft.method,
+                            customBillNo = draft.customBillNo,
+                        )
+                        busy = false
+                        message = when (result) {
+                            is ApiResult.Success, is ApiResult.Queued -> "Saved on this device; it will send automatically"
+                            else -> result.messageText()
+                        }
+                        if (result is ApiResult.Success || result is ApiResult.Queued) {
+                            studentId = ""
+                            draft = BillingDraft(issuedBy = repo.issuedByLabel())
+                        }
+                    }
+                },
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(if (busy) "Saving..." else "Save") }
+            if (message.isNotBlank()) Text(message, color = Color(0xFFF2B632))
+            Text(
+                "Works offline. Saved entries send automatically when connected.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(0xFF9AA3AF),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TimeBox(label: String, value: String, onChange: (String) -> Unit) {
+    val context = LocalContext.current
+    OutlinedTextField(
+        value = value,
+        onValueChange = {},
+        label = { Text(label) },
+        readOnly = true,
+        singleLine = true,
+        trailingIcon = {
+            IconButton(
+                onClick = {
+                    val parts = value.split(":")
+                    val hour = parts.getOrNull(0)?.toIntOrNull() ?: 9
+                    val minute = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                    TimePickerDialog(
+                        context,
+                        { _, h, m -> onChange("%02d:%02d".format(h, m)) },
+                        hour,
+                        minute,
+                        true,
+                    ).show()
+                },
+            ) { Icon(Icons.Filled.Add, contentDescription = "Choose time") }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AttendanceScreen(repo: Repository, onBack: () -> Unit) {
+    val context = LocalContext.current
+    var studentId by remember { mutableStateOf("") }
+    var date by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("Present") }
+    var checkIn by remember { mutableStateOf("") }
+    var checkOut by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Attendance") },
+                navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            OutlinedTextField(
+                value = studentId,
+                onValueChange = { studentId = it },
+                label = { Text("Student ID") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = date,
+                onValueChange = { date = it },
+                label = { Text("Date (YYYY-MM-DD)") },
+                readOnly = true,
+                singleLine = true,
+                trailingIcon = {
+                    IconButton(
+                        onClick = {
+                            val parts = date.split("-")
+                            val year = parts.getOrNull(0)?.toIntOrNull() ?: 2026
+                            val month = (parts.getOrNull(1)?.toIntOrNull() ?: 1) - 1
+                            val day = parts.getOrNull(2)?.toIntOrNull() ?: 1
+                            DatePickerDialog(
+                                context,
+                                { _, y, m, d -> date = "%04d-%02d-%02d".format(y, m + 1, d) },
+                                year,
+                                month,
+                                day,
+                            ).show()
+                        },
+                    ) { Icon(Icons.Filled.Add, contentDescription = "Choose date") }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = status,
+                onValueChange = { status = it },
+                label = { Text("Status") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            TimeBox("Check in", checkIn) { checkIn = it }
+            TimeBox("Check out", checkOut) { checkOut = it }
+            Text("Issued by: ${repo.issuedByLabel()}", style = MaterialTheme.typography.bodySmall)
+            Button(
+                onClick = {
+                    if (studentId.isBlank() || date.isBlank()) {
+                        message = "Enter a student ID and choose a date"
+                        return@Button
+                    }
+                    busy = true
+                    message = ""
+                    scope.launch {
+                        val result = repo.markAttendance(studentId, date, status, checkIn, checkOut)
+                        busy = false
+                        message = when (result) {
+                            is ApiResult.Success, is ApiResult.Queued -> "Saved on this device; it will send automatically"
+                            else -> result.messageText()
+                        }
+                    }
+                },
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(if (busy) "Saving..." else "Save") }
+            if (message.isNotBlank()) Text(message, color = Color(0xFFF2B632))
+            Text(
+                "Works offline. Saved entries send automatically when connected.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(0xFF9AA3AF),
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(repo: Repository, onBack: () -> Unit, onLogout: () -> Unit) {
+    val context = LocalContext.current
     var queued by remember { mutableStateOf(repo.pendingCount()) }
     var message by remember { mutableStateOf("") }
+    var updateUrl by remember { mutableStateOf<String?>(null) }
+    var updateInfo by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        when (val result = repo.checkUpdate()) {
+            is ApiResult.Success -> {
+                updateUrl = result.data
+                updateInfo = "Update ready"
+            }
+            else -> updateInfo = result.messageText()
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -333,6 +843,17 @@ fun SettingsScreen(repo: Repository, onBack: () -> Unit, onLogout: () -> Unit) {
         Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
             Text("Namaste Buddha ERP", style = MaterialTheme.typography.titleLarge)
             Text("Version 13.39 (build 52) — native")
+            if (updateInfo.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text(updateInfo, style = MaterialTheme.typography.bodySmall, color = Color(0xFF9AA3AF))
+            }
+            if (updateUrl != null) {
+                Spacer(Modifier.height(6.dp))
+                Button(
+                    onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(updateUrl))) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Install update") }
+            }
             Spacer(Modifier.height(16.dp))
             Text("Pending offline changes: $queued")
             Spacer(Modifier.height(10.dp))
@@ -341,11 +862,11 @@ fun SettingsScreen(repo: Repository, onBack: () -> Unit, onLogout: () -> Unit) {
                     scope.launch {
                         val sent = repo.syncNow()
                         queued = repo.pendingCount()
-                        message = if (sent > 0) "Replayed $sent change(s)" else "Nothing to replay"
+                        message = if (sent > 0) "Sent $sent saved change(s)" else "No changes waiting"
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Sync now") }
+            ) { Text("Send saved changes") }
             Spacer(Modifier.height(10.dp))
             TextButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }
             if (message.isNotBlank()) {
@@ -354,7 +875,7 @@ fun SettingsScreen(repo: Repository, onBack: () -> Unit, onLogout: () -> Unit) {
             }
             Spacer(Modifier.height(24.dp))
             Text(
-                "The ERP server is discovered automatically and is never shown in the app.",
+                "Connection setup is automatic and stays hidden.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFF9AA3AF),
             )

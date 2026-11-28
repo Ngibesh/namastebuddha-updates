@@ -11,13 +11,13 @@ public enum APIError: Error, LocalizedError, Sendable {
 
     public var errorDescription: String? {
         switch self {
-        case .invalidOrigin: return "The server origin is not permitted by the native security policy."
-        case .invalidResponse: return "The server returned an invalid response."
-        case .redirectRefused: return "The server attempted a redirect. The request was refused for security."
-        case .responseTooLarge: return "The server response exceeded the allowed size."
-        case .http(let status, let message): return message.isEmpty ? "ERP request failed (\(status))." : message
-        case .offline: return "No verified connection to the ERP server."
-        case .decoding: return "The ERP response format is not supported."
+        case .invalidOrigin: return "This connection is not permitted by the native security policy."
+        case .invalidResponse: return "The response was not valid."
+        case .redirectRefused: return "The request was refused for security."
+        case .responseTooLarge: return "The response exceeded the allowed size."
+        case .http(let status, _): return "Request could not be completed (\(status))."
+        case .offline: return "No verified connection is available."
+        case .decoding: return "The response format is not supported."
         }
     }
 }
