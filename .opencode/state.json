@@ -101,12 +101,14 @@
         "start_tunnel.py and tunnel_supervisor.py now use HTTP/2 because QUIC quick tunnels repeatedly returned HTTP 530 during full regression.",
         "python -B ops\\test_mobile_workflow_parity.py -> Ran 17 tests OK; offline billing/payment payload and envelope contracts pass.",
         "python -B ops\\test_native_android_core.py -> Ran 11 tests OK; PASS Android compile: 54 real source files; PASS NativeCoreTest: 309 checks.",
-        "ops\\test_mobile_sections_ui.py is a legacy Chrome/CDP harness with stale notes/description and old-editor expectations; excluded from release QA under the no-Chrome policy."
+        "ops\\test_mobile_sections_ui.py is a legacy Chrome/CDP harness with stale notes/description and old-editor expectations; excluded from release QA under the no-Chrome policy.",
+        "aapt/apksigner evidence: legacy package com.namastebuddha.app cert CN=Android Debug; native package com.namastebuddha.nativeapp cert CN=Namaste Buddha ERP."
       ],
       "blockers": [
         "Quick tunnels are volatile; Cloudflare Pages deployment and a named stable tunnel remain blocked without scoped credentials.",
         "ntfy address-book publishing returned HTTP 429 with a roughly 19-hour Retry-After; no bypass was attempted.",
-        "Signed IPA requires macOS xcodebuild and Apple signing secrets; Graph E2E and real-device E2E remain unverified."
+        "Signed IPA requires macOS xcodebuild and Apple signing secrets; Graph E2E and real-device E2E remain unverified.",
+        "Installed legacy APK is package com.namastebuddha.app signed with the Android Debug certificate; the native APK is package com.namastebuddha.nativeapp signed with the release certificate. Android blocks cross-package/cross-signature replacement, so a one-time uninstall of the old app is required. This is why the phone can still show the old v13.37 update path."
       ]
     },
     {
