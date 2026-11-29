@@ -1,0 +1,35 @@
+{
+  "generated_at": "2026-11-29T01:47:08.424139+00:00",
+  "base": "https://harold-dealers-refrigerator-und.trycloudflare.com",
+  "links": {
+    "apk": {
+      "url": "https://harold-dealers-refrigerator-und.trycloudflare.com/NamasteBuddha.apk",
+      "status": 200,
+      "content_type": "application/vnd.android.package-archive",
+      "content_length": "21844429"
+    },
+    "desktop": {
+      "url": "https://harold-dealers-refrigerator-und.trycloudflare.com/download/NamasteBuddha-desktop.zip",
+      "status": 200,
+      "content_type": "application/zip",
+      "content_length": "94975144"
+    },
+    "universal_update": {
+      "url": "https://harold-dealers-refrigerator-und.trycloudflare.com/u",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "content_length": ""
+    }
+  },
+  "qr_files": {
+    "apk": "F:\\NamasteBuddhaERP\\ops\\published\\QR-APK-13.39-build52.png",
+    "desktop": "F:\\NamasteBuddhaERP\\ops\\published\\QR-DESKTOP-13.39-build52.png",
+    "universal_update": "F:\\NamasteBuddhaERP\\ops\\published\\QR-UNIVERSAL_UPDATE-13.39-build52.png"
+  },
+  "ios_ipa": {
+    "available": false,
+    "reason": "No signed IPA exists. Signed IPA requires macOS xcodebuild and Apple signing secrets; Windows cannot produce it.",
+    "source": "ios-native/"
+  },
+  "note": "The current HTTPS origin is a quick tunnel and is not permanent. Re-run this script after refreshing the tunnel."
+}
