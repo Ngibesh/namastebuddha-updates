@@ -4,7 +4,7 @@
 
 - Repository: `https://github.com/Ngibesh/namastebuddha-updates.git`
 - Branch: `master`
-- Milestone commit: release source commit on `master` with message `Release v13.40 build 53`
+- Milestone commit: `68fa6f7` (`Release v13.40 build 53`)
 
 ```text
 git clone https://github.com/Ngibesh/namastebuddha-updates.git F:\NamasteBuddhaERP
