@@ -7,22 +7,59 @@
 <style>
 body{font-family:Segoe UI,Arial,sans-serif;background:#0f172a;color:#f8fafc;margin:0;padding:28px}
 h1{font-size:24px;margin:0 0 8px}.note{color:#cbd5e1;line-height:1.5;margin:0 0 22px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
 .card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:16px}
 .card h2{font-size:17px;margin:0 0 8px}.card p{color:#cbd5e1;font-size:13px;line-height:1.45;word-break:break-all}
 img{width:100%;max-width:260px;background:#fff;border-radius:10px;display:block;margin:0 auto 10px}
 .warn{border-color:#b45309;background:#291b0b}.warn h2{color:#fbbf24}
-code{color:#93c5fd;font-size:12px}
+code{color:#93c5fd;font-size:12px} a{color:#93c5fd}
 </style>
 </head>
 <body>
 <h1>Namaste Buddha 13.39 build 52</h1>
-<p class="note">Scan the QR for the current live session. The origin is a quick tunnel, not a permanent host. Re-run <code>python -B ops\generate_download_qr.py</code> after refreshing it.</p>
+<p class="note">Generated 2026-11-29T02:37:12.719963+00:00. HTTPS links use a quick tunnel and can expire; re-run <code>python -B ops\generate_download_qr.py</code> after refreshing it. LAN links work only on the same Wi-Fi as this laptop.</p>
 <div class="grid">
-  <div class="card"><h2>Android APK</h2><img src="QR-APK-13.39-build52.png" alt="APK QR"><p><a href="https://harold-dealers-refrigerator-und.trycloudflare.com/NamasteBuddha.apk">Download NamasteBuddha.apk</a></p><p>SHA-256 F53A8ACEBFCB0AFD6757A7A2A95FCD79977528B71282EFD02F09303AAC971173</p></div>
-  <div class="card"><h2>Client laptop / desktop</h2><img src="QR-DESKTOP-13.39-build52.png" alt="Desktop QR"><p><a href="https://harold-dealers-refrigerator-und.trycloudflare.com/download/NamasteBuddha-desktop.zip">Download desktop ZIP</a></p><p>SHA-256 7749BEC6709E557D4E374BD8E2BBE6F89A66400D27858032B8398963ACDC93A5</p></div>
-  <div class="card"><h2>Universal update page</h2><img src="QR-UNIVERSAL_UPDATE-13.39-build52.png" alt="Update page QR"><p><a href="https://harold-dealers-refrigerator-und.trycloudflare.com/u">Open update page</a></p><p>Android install and update instructions.</p></div>
-  <div class="card warn"><h2>iPhone / iPad IPA</h2><p>No signed IPA exists yet. A QR to an IPA is not generated because it would be a fake/broken link. Signing requires macOS <code>xcodebuild</code> and Apple signing secrets.</p></div>
+
+  <div class="card">
+    <h2>Android APK</h2>
+    <img src="QR-APK-13.39-build52.png" alt="Android APK QR">
+    <p><a href="https://yummy-icons-run.loca.lt/NamasteBuddha.apk">https://yummy-icons-run.loca.lt/NamasteBuddha.apk</a></p>
+    <p>SHA-256 F53A8ACEBFCB0AFD6757A7A2A95FCD79977528B71282EFD02F09303AAC971173</p>
+    <p>HTTP 206 bytes 0-0/21844429</p>
+  </div>
+
+  <div class="card">
+    <h2>Client laptop / desktop ZIP</h2>
+    <img src="QR-DESKTOP-13.39-build52.png" alt="Client laptop / desktop ZIP QR">
+    <p><a href="https://yummy-icons-run.loca.lt/download/NamasteBuddha-desktop.zip">https://yummy-icons-run.loca.lt/download/NamasteBuddha-desktop.zip</a></p>
+    <p>SHA-256 7749BEC6709E557D4E374BD8E2BBE6F89A66400D27858032B8398963ACDC93A5</p>
+    <p>HTTP 206 bytes 0-0/94975144</p>
+  </div>
+
+  <div class="card">
+    <h2>Universal update page</h2>
+    <img src="QR-UNIVERSAL_UPDATE-13.39-build52.png" alt="Universal update page QR">
+    <p><a href="https://yummy-icons-run.loca.lt/u">https://yummy-icons-run.loca.lt/u</a></p>
+    <p>Android install and update instructions.</p>
+    <p>HTTP 200 7611</p>
+  </div>
+
+  <div class="card">
+    <h2>Android APK - same Wi-Fi</h2>
+    <img src="QR-APK_LAN-13.39-build52.png" alt="Android APK - same Wi-Fi QR">
+    <p><a href="http://192.168.1.44:8787/NamasteBuddha.apk">http://192.168.1.44:8787/NamasteBuddha.apk</a></p>
+    <p>Use only while this laptop and the phone are on the same Wi-Fi.</p>
+    <p>HTTP 206 bytes 0-0/21844429</p>
+  </div>
+
+  <div class="card">
+    <h2>Desktop ZIP - same Wi-Fi</h2>
+    <img src="QR-DESKTOP_LAN-13.39-build52.png" alt="Desktop ZIP - same Wi-Fi QR">
+    <p><a href="http://192.168.1.44:8787/download/NamasteBuddha-desktop.zip">http://192.168.1.44:8787/download/NamasteBuddha-desktop.zip</a></p>
+    <p>Use only while this laptop and the client laptop are on the same Wi-Fi.</p>
+    <p>HTTP 206 bytes 0-0/94975144</p>
+  </div>
+  <div class="card warn"><h2>iPhone / iPad IPA</h2><p>No signed IPA exists yet. A QR to an IPA is intentionally not generated because it would be a fake or broken install link. Signing requires macOS <code>xcodebuild</code> and Apple signing secrets.</p><p>Native SwiftUI source: <code>ios-native/</code></p></div>
 </div>
 </body>
 </html>

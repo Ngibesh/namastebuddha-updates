@@ -1,9 +1,9 @@
-"""Launch (and, if needed, relaunch) a public quick tunnel until /health is green.
+"""Return a healthy public origin for Namaste Buddha ERP.
 
-Quick tunnels rarely fail registration, but when they do cloudflared exits after
-"context deadline exceeded". Regression and device update checks need a live
-public base, so this wrapper retries with a fresh tunnel instead of accepting a
-dead URL.
+The preferred origin is the self-healing localtunnel supervisor because account-less
+Cloudflare quick tunnels expired every 1-4 minutes on this host and caused error 1033
+plus truncated 95 MB desktop downloads. If localtunnel cannot be prepared, the
+original Cloudflare quick-tunnel retry loop remains as a fallback.
 """
 from __future__ import annotations
 
@@ -18,7 +18,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 START = HERE / "start_tunnel.py"
-URL_RE = re.compile(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com")
+LOCAL_RESTART = HERE / "restart_localtunnel_hidden.py"
+LOCAL_URL_FILE = HERE / "localtunnel_url.txt"
+URL_RE = re.compile(r"https://(?!api\.)[a-z0-9-]+\.(?:trycloudflare\.com|loca\.lt)")
 TOPICS = (
     "https://ntfy.sh/nb-erp-c58a1d72f3",
     "https://ntfy.sh/nb-erp-b71d4e90a2",
@@ -75,8 +77,52 @@ def launch_once() -> str:
     return matches[-1] if matches else ""
 
 
+def localtunnel_ready() -> str:
+    try:
+        url = LOCAL_URL_FILE.read_text(encoding="ascii").strip().rstrip("/")
+    except OSError:
+        return ""
+    return url if url and healthy(url) and native_ready(url) else ""
+
+
+def ensure_localtunnel() -> str:
+    """Start/adopt the stable fallback origin; return its healthy URL or ''."""
+    url = localtunnel_ready()
+    if url:
+        publish_address_book(url)
+        return url
+    if not LOCAL_RESTART.is_file():
+        return ""
+    try:
+        result = subprocess.run(
+            [sys.executable, "-B", str(LOCAL_RESTART), "start"],
+            cwd=str(ROOT), capture_output=True, text=True, timeout=60,
+        )
+        print((result.stdout + result.stderr).strip(), flush=True)
+    except Exception as exc:
+        print("LOCALTUNNEL_START_FAIL=%s" % type(exc).__name__, flush=True)
+        return ""
+    deadline = time.monotonic() + 180
+    while time.monotonic() < deadline:
+        url = localtunnel_ready()
+        if url:
+            publish_address_book(url)
+            return url
+        time.sleep(2)
+    print("LOCALTUNNEL_NOT_READY", flush=True)
+    return ""
+
+
 def main() -> int:
     attempts = int(sys.argv[1]) if len(sys.argv) > 1 else 5
+
+    # The next-laptop restore path uses this wrapper. Prefer the stable origin
+    # so QR links do not rotate while device updates are in progress.
+    local_url = ensure_localtunnel()
+    if local_url:
+        print("TUNNEL_READY=" + local_url)
+        return 0
+
     for attempt in range(1, attempts + 1):
         current = ""
         try:

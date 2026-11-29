@@ -1,35 +1,61 @@
 {
-  "generated_at": "2026-11-29T01:47:08.424139+00:00",
-  "base": "https://harold-dealers-refrigerator-und.trycloudflare.com",
+  "generated_at": "2026-11-29T02:37:12.719963+00:00",
+  "base": "https://yummy-icons-run.loca.lt",
+  "lan_base": "http://192.168.1.44:8787",
   "links": {
     "apk": {
-      "url": "https://harold-dealers-refrigerator-und.trycloudflare.com/NamasteBuddha.apk",
-      "status": 200,
+      "url": "https://yummy-icons-run.loca.lt/NamasteBuddha.apk",
+      "status": 206,
       "content_type": "application/vnd.android.package-archive",
-      "content_length": "21844429"
+      "content_length": "1",
+      "content_range": "bytes 0-0/21844429",
+      "probe_bytes": 1
     },
     "desktop": {
-      "url": "https://harold-dealers-refrigerator-und.trycloudflare.com/download/NamasteBuddha-desktop.zip",
-      "status": 200,
+      "url": "https://yummy-icons-run.loca.lt/download/NamasteBuddha-desktop.zip",
+      "status": 206,
       "content_type": "application/zip",
-      "content_length": "94975144"
+      "content_length": "1",
+      "content_range": "bytes 0-0/94975144",
+      "probe_bytes": 1
     },
     "universal_update": {
-      "url": "https://harold-dealers-refrigerator-und.trycloudflare.com/u",
+      "url": "https://yummy-icons-run.loca.lt/u",
       "status": 200,
       "content_type": "text/html; charset=utf-8",
-      "content_length": ""
+      "content_length": "7611",
+      "content_range": "",
+      "probe_bytes": 64
+    },
+    "apk_lan": {
+      "url": "http://192.168.1.44:8787/NamasteBuddha.apk",
+      "status": 206,
+      "content_type": "application/vnd.android.package-archive",
+      "content_length": "1",
+      "content_range": "bytes 0-0/21844429",
+      "probe_bytes": 1
+    },
+    "desktop_lan": {
+      "url": "http://192.168.1.44:8787/download/NamasteBuddha-desktop.zip",
+      "status": 206,
+      "content_type": "application/zip",
+      "content_length": "1",
+      "content_range": "bytes 0-0/94975144",
+      "probe_bytes": 1
     }
   },
   "qr_files": {
-    "apk": "F:\\NamasteBuddhaERP\\ops\\published\\QR-APK-13.39-build52.png",
-    "desktop": "F:\\NamasteBuddhaERP\\ops\\published\\QR-DESKTOP-13.39-build52.png",
-    "universal_update": "F:\\NamasteBuddhaERP\\ops\\published\\QR-UNIVERSAL_UPDATE-13.39-build52.png"
+    "apk": "QR-APK-13.39-build52.png",
+    "desktop": "QR-DESKTOP-13.39-build52.png",
+    "universal_update": "QR-UNIVERSAL_UPDATE-13.39-build52.png",
+    "apk_lan": "QR-APK_LAN-13.39-build52.png",
+    "desktop_lan": "QR-DESKTOP_LAN-13.39-build52.png"
   },
   "ios_ipa": {
     "available": false,
     "reason": "No signed IPA exists. Signed IPA requires macOS xcodebuild and Apple signing secrets; Windows cannot produce it.",
-    "source": "ios-native/"
+    "source": "ios-native/",
+    "qr_generated": false
   },
-  "note": "The current HTTPS origin is a quick tunnel and is not permanent. Re-run this script after refreshing the tunnel."
+  "note": "The HTTPS origin is a quick tunnel and is not permanent. The LAN links work only while this laptop and the client device are on the same Wi-Fi."
 }

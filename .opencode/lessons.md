@@ -39,3 +39,17 @@
 - The regression harness expectations for neutral offline wording and removal of camera boxes were updated to match the simplified UI requirement. Assertions were not weakened; they now check the current visible contract.
 - `ops/test_mobile_sections_ui.py` is a legacy Chrome/CDP harness whose expectations include the old notes/description fields and old editor buttons that the new simplified contract intentionally removes. It was run once during triage and is excluded from release QA. Do not use Chrome/Chromium/Puppeteer/Playwright for this project; use `ops/final_regression.py`, `ops/test_mobile_workflow_parity.py`, `ops/test_native_android_core.py`, and the focused source gates instead.
 - The installed old APK is package `com.namastebuddha.app`, version 13.39, signed with the Android Debug certificate. The new native APK is package `com.namastebuddha.nativeapp`, version 13.39, signed with the Namaste Buddha release certificate. Android cannot replace one package/signature with the other, which explains the phone still opening the old app and its v13.37 update path. A one-time uninstall of the old debug app is required; silent cross-package/cross-signature replacement is not permitted by Android and must not be bypassed.
+
+## Cloudflare quick-tunnel link stability (2026-11-29)
+- Error 1033 means the QR still points to an expired account-less quick tunnel hostname, not an app bug.
+- HTTP/2 quick tunnels re-registered/rotated hostnames quickly; QUIC gave a usable tunnel and a full APK hash verification, but it can still expire during a 95 MB ZIP download.
+- `tunnel_supervisor.py` must truncate `cloudflared_supervisor.log` before launching a replacement process, otherwise stale URLs from previous tunnels are adopted.
+- QR codes and `.url` shortcuts must be regenerated automatically after every hostname change; `start_tunnel.py` now runs `generate_download_qr.py` during publish.
+- Permanent internet links require a scoped Cloudflare token for Pages or a named tunnel; none is available. Same-Wi-Fi LAN links and the local ZIP are the reliable ACER/client-laptop setup path.
+
+## Stable origin fallback for link QA (2026-11-29)
+- QUIC reduced Cloudflare quick-tunnel churn but did not eliminate it; hostnames still expired every 1-4 minutes and stale QRs returned 1033.
+- A localtunnel process stayed healthy through a 95 MB hash-verified ZIP download and the full 325-check live regression.
+- `localtunnel_supervisor.py` adopts a healthy origin, kills only node processes running `localtunnel/bin/lt.js`, publishes through `start_tunnel.py`, and regenerates QR/.url files automatically.
+- `ensure_tunnel.py` now prefers that origin and keeps the Cloudflare retry loop only as fallback. Node.exe is resolved from PATH, never a hardcoded username.
+- QR error correction Q decodes reliably on this host; default M failed for the shorter `*.loca.lt` URL even though it previously worked for trycloudflare hostnames.

@@ -119,7 +119,7 @@ def launch_detached(binary: str) -> int:
         # no flashing console, and no WMI/VBS dependency. Breakaway keeps the
         # tunnel alive after the launcher shell exits.
         command = [binary, "tunnel", "--url", ORIGIN, "--no-autoupdate",
-                   "--protocol", "http2", "--edge-ip-version", "4"]
+                   "--protocol", "quic", "--edge-ip-version", "4"]
         flags = DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW
         with LOG_PATH.open("ab") as log_file:
             try:
@@ -136,7 +136,7 @@ def launch_detached(binary: str) -> int:
                 )
         return proc.pid
     command = [binary, "tunnel", "--url", ORIGIN, "--no-autoupdate",
-               "--protocol", "http2", "--edge-ip-version", "4"]
+               "--protocol", "quic", "--edge-ip-version", "4"]
     with LOG_PATH.open("ab") as log_file:
         proc = subprocess.Popen(
             command,
@@ -189,15 +189,21 @@ def publish_url(url: str) -> None:
 
 
 def regenerate_sheets() -> tuple[int, str]:
-    result = subprocess.run(
-        [sys.executable, "-B", str(OPS_DIR / "make_update_sheet.py")],
-        cwd=str(REPO_ROOT),
-        capture_output=True,
-        text=True,
-        timeout=120,
-        check=False,
-    )
-    return result.returncode, (result.stdout + result.stderr).strip()
+    """Refresh every published link and QR with the newly adopted origin."""
+    outputs: list[str] = []
+    return_code = 0
+    for script in ("make_update_sheet.py", "generate_download_qr.py"):
+        result = subprocess.run(
+            [sys.executable, "-B", str(OPS_DIR / script)],
+            cwd=str(REPO_ROOT),
+            capture_output=True,
+            text=True,
+            timeout=300,
+            check=False,
+        )
+        return_code = return_code or result.returncode
+        outputs.append((result.stdout + result.stderr).strip())
+    return return_code, "\n".join(outputs)
 
 
 def main() -> int:

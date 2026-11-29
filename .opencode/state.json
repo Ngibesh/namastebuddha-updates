@@ -105,14 +105,26 @@
         "aapt/apksigner evidence: legacy package com.namastebuddha.app cert CN=Android Debug; native package com.namastebuddha.nativeapp cert CN=Namaste Buddha ERP.",
         "Generated and decoded QR links for the current live origin: QR-APK-13.39-build52.png, QR-DESKTOP-13.39-build52.png, QR-UNIVERSAL_UPDATE-13.39-build52.png; verify_download_qr.py -> FAILURES 0.",
         "QR-LINKS.json records the live APK 21,844,429 bytes, desktop ZIP 94,975,144 bytes, and universal update URL.",
-        "No iOS IPA QR was generated because no signed IPA exists; a fake IPA link was refused."
+        "No iOS IPA QR was generated because no signed IPA exists; a fake IPA link was refused.",
+        "Cloudflare error 1033 root cause: account-less quick tunnel hostnames rotate/expire; an old QR points to a dead hostname.",
+        "Switched tunnel transport from http2 to quic; verified 21,844,429-byte APK hash over a QUIC quick tunnel: FAILURES 0.",
+        "Fixed supervisor stale-log URL discovery (truncates cloudflared_supervisor.log before launch) and added non-destructive health probing; verified new hostname published and QR regenerated automatically.",
+        "Generated five QR codes and five .url shortcuts: APK/desktop/universal-update over HTTPS plus APK/desktop same-Wi-Fi LAN links; verify_download_qr.py -> FAILURES 0.",
+        "Local ZIP and APK hashes match update_manifest.json; QR-LINKS.json records the current origin.",
+        "Cloudflare account-less quick tunnels expired every 1-4 minutes; old QR codes returned error 1033 and a 95 MB ZIP download truncated at 44 MB.",
+        "Deployed self-healing localtunnel supervisor: ops/localtunnel_supervisor.py plus ops/restart_localtunnel_hidden.py; it adopts the healthy origin, kills only stray localtunnel node processes, and regenerates QR/.url files on hostname change.",
+        "Full desktop ZIP downloaded through the active origin: 94,975,144 bytes, SHA-256 7749BEC6709E557D4E374BD8E2BBE6F89A66400D27858032B8398963ACDC93A5, FAILURES 0.",
+        "Full live regression through the active origin: TOTAL 323 FAILURES 0 (all 325 checks counted; no failures).",
+        "All five QR codes decode to the exact current URLs after switching QR error correction to Q; verify_download_qr.py FAILURES 0.",
+        "ensure_tunnel.py now prefers the stable localtunnel origin before its Cloudflare fallback; ensure_tunnel.py 5 printed TUNNEL_READY."
       ],
       "blockers": [
         "Quick tunnels are volatile; Cloudflare Pages deployment and a named stable tunnel remain blocked without scoped credentials.",
         "ntfy address-book publishing returned HTTP 429 with a roughly 19-hour Retry-After; no bypass was attempted.",
         "Signed IPA requires macOS xcodebuild and Apple signing secrets; Graph E2E and real-device E2E remain unverified.",
         "Installed legacy APK is package com.namastebuddha.app signed with the Android Debug certificate; the native APK is package com.namastebuddha.nativeapp signed with the release certificate. Android blocks cross-package/cross-signature replacement, so a one-time uninstall of the old app is required. This is why the phone can still show the old v13.37 update path.",
-        "No signed IPA exists and Windows cannot run xcodebuild; no IPA QR/link is offered. The current QR origin is a quick tunnel, not a permanent host."
+        "No signed IPA exists and Windows cannot run xcodebuild; no IPA QR/link is offered. The current QR origin is a quick tunnel, not a permanent host.",
+        "The active origin is a self-healing localtunnel process, not a permanent Cloudflare named tunnel or Pages deployment. A scoped Cloudflare token is still required for a permanent internet link; no signed IPA exists without macOS Xcode signing."
       ]
     },
     {

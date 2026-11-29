@@ -31,6 +31,13 @@ CREATE_BREAKAWAY_FROM_JOB = 0x01000000
 URL_RE = re.compile(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com")
 EXPECTED_SHA = "F53A8ACEBFCB0AFD6757A7A2A95FCD79977528B71282EFD02F09303AAC971173"
 EXPECTED_CODE = 52
+PROBE_INTERVAL_SECONDS = 20
+PROBE_TIMEOUT_SECONDS = 30
+# A large APK/ZIP download can briefly starve the edge probe. Do not discard a
+# live quick-tunnel hostname because of transient congestion: the hostname is
+# bound to the cloudflared process, and killing it guarantees a new URL (and a
+# 1033 error for every QR code already printed).
+MAX_CONSECUTIVE_PROBE_FAILURES = 30
 TOPICS = (
     "https://ntfy.sh/nb-erp-c58a1d72f3",
     "https://ntfy.sh/nb-erp-b71d4e90a2",
@@ -53,7 +60,7 @@ def env() -> dict[str, str]:
 
 def http_ok(url: str) -> bool:
     try:
-        with urllib.request.urlopen(url.rstrip("/") + "/health", timeout=12) as response:
+        with urllib.request.urlopen(url.rstrip("/") + "/health", timeout=PROBE_TIMEOUT_SECONDS) as response:
             if not 200 <= response.status < 300:
                 return False
             body = response.read(4096).decode("utf-8", "replace")
@@ -66,7 +73,7 @@ def native_ready(url: str) -> bool:
     """Only publish origins that serve the verified signed native APK."""
     import json
     try:
-        with urllib.request.urlopen(url.rstrip("/") + "/api/app/version", timeout=12) as response:
+        with urllib.request.urlopen(url.rstrip("/") + "/api/app/version", timeout=PROBE_TIMEOUT_SECONDS) as response:
             if response.status != 200:
                 return False
             meta = json.loads(response.read(4096).decode("utf-8", "replace"))
@@ -85,6 +92,41 @@ def pid_alive(pid: int) -> bool:
         return str(pid) in check.stdout
     except Exception:
         return False
+
+
+def cloudflared_pids() -> list[int]:
+    """Return live cloudflared PIDs without relying on a fragile shell quote."""
+    try:
+        check = subprocess.run(
+            ["tasklist", "/FI", "IMAGENAME eq cloudflared.exe", "/FO", "CSV", "/NH"],
+            capture_output=True, text=True, timeout=15,
+        )
+    except Exception:
+        return []
+    pids: list[int] = []
+    for line in check.stdout.splitlines():
+        columns = [part.strip('"') for part in line.split('","')]
+        if len(columns) < 2:
+            continue
+        try:
+            pids.append(int(columns[1]))
+        except ValueError:
+            continue
+    return pids
+
+
+def adopted_cloudflared_pid() -> int:
+    """Find the process behind an adopted tunnel, if one is still running."""
+    try:
+        import json
+        state = json.loads((OPS / "tunnel_state.json").read_text(encoding="utf-8"))
+        pid = int(state.get("pid") or 0)
+    except (OSError, ValueError, TypeError):
+        pid = 0
+    if pid_alive(pid):
+        return pid
+    pids = cloudflared_pids()
+    return pids[0] if pids else 0
 
 
 def terminate_pid(pid: int) -> None:
@@ -113,10 +155,12 @@ def current_url() -> str:
 def launch_cloudflared() -> int:
     """Launch cloudflared directly with no console window and no cmd.exe hop."""
     command = [str(CLOUD), "tunnel", "--url", ORIGIN, "--no-autoupdate",
-               "--protocol", "http2", "--edge-ip-version", "4"]
+               "--protocol", "quic", "--edge-ip-version", "4"]
     flags = DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW
     try:
-        with CLOUD_LOG.open("ab") as log_file:
+        # Truncate stale URLs from earlier tunnels before discovering this
+        # launch's hostname. Otherwise find_url() adopts a dead URL.
+        with CLOUD_LOG.open("wb") as log_file:
             try:
                 proc = subprocess.Popen(
                     command, cwd=str(ROOT), stdin=subprocess.DEVNULL,
@@ -206,21 +250,30 @@ def main() -> int:
                 # cloudflared. Competing quick tunnels die within minutes.
                 log("adopted healthy tunnel " + adopted)
                 publish(adopted)
+                pid = adopted_cloudflared_pid()
+                log("adopted cloudflared pid=" + str(pid))
                 failures = 0
                 while True:
-                    time.sleep(10)
+                    time.sleep(PROBE_INTERVAL_SECONDS)
                     if LOCK.exists():
                         try:
                             LOCK.write_text(str(os.getpid()), encoding="ascii")
                         except OSError:
                             pass
+                    live_pid = pid if pid_alive(pid) else adopted_cloudflared_pid()
+                    if not live_pid:
+                        log("adopted cloudflared exited; restarting " + adopted)
+                        break
+                    pid = live_pid
                     if http_ok(adopted) and native_ready(adopted):
+                        if failures:
+                            log("adopted tunnel recovered after " + str(failures) + " probe failures")
                         failures = 0
                         continue
                     failures += 1
-                    log(f"adopted health probe failure {failures}/3 for {adopted}")
-                    if failures >= 3:
-                        log("adopted tunnel lost; restarting")
+                    log(f"adopted health probe failure {failures}/{MAX_CONSECUTIVE_PROBE_FAILURES} for {adopted}")
+                    if failures >= MAX_CONSECUTIVE_PROBE_FAILURES:
+                        log("adopted tunnel unhealthy for too long; restarting " + adopted)
                         terminate_all_cloudflared()
                         time.sleep(5)
                         break
@@ -258,7 +311,7 @@ def main() -> int:
             log("tunnel healthy " + url)
             failures = 0
             while True:
-                time.sleep(10)
+                time.sleep(PROBE_INTERVAL_SECONDS)
                 if LOCK.exists():
                     try:
                         LOCK.write_text(str(os.getpid()), encoding="ascii")
@@ -267,15 +320,18 @@ def main() -> int:
                 if not pid_alive(pid):
                     log("cloudflared exited; restarting " + url)
                     break
-                # A single slow edge probe is not an outage. Require three
-                # consecutive failures before discarding a live URL.
+                # A large file transfer can make the edge probe slow. Keep the
+                # same hostname while the cloudflared process is alive; only
+                # recycle it after a sustained outage, never after one timeout.
                 if http_ok(url) and native_ready(url):
+                    if failures:
+                        log("tunnel recovered after " + str(failures) + " probe failures")
                     failures = 0
                     continue
                 failures += 1
-                log(f"health probe failure {failures}/3 for {url}")
-                if failures >= 3:
-                    log("tunnel lost: " + url + "; restarting")
+                log(f"health probe failure {failures}/{MAX_CONSECUTIVE_PROBE_FAILURES} for {url}")
+                if failures >= MAX_CONSECUTIVE_PROBE_FAILURES:
+                    log("tunnel lost for too long: " + url + "; restarting")
                     terminate_pid(pid)
                     time.sleep(5)
                     break
