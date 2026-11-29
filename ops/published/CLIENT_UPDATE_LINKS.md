@@ -1,5 +1,18 @@
 # Client update links — v13.39 build 52
 
+## Source restore (next laptop)
+
+- Repository: `https://github.com/Ngibesh/namastebuddha-updates.git`
+- Branch: `master`
+- Milestone commit: `a85cc91`
+
+```text
+git clone https://github.com/Ngibesh/namastebuddha-updates.git F:\NamasteBuddhaERP
+cd F:\NamasteBuddhaERP
+python -B ops\start_services.py
+python -B ops\ensure_tunnel.py 5
+```
+
 ## ACER / client laptop setup
 
 - Shortcut: `F:\NamasteBuddhaERP\ops\published\ACER client laptop setup - v13.39 build 52.lnk`

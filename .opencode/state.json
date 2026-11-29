@@ -1,9 +1,18 @@
 {
-  "updated_at": "2026-11-29T10:48:51+05:45",
+  "updated_at": "2026-11-29T10:51:53+05:45",
   "release": {
     "version_name": "13.39",
     "version_code": 52,
-    "authoritative_root": "F:\\NamasteBuddhaERP"
+    "authoritative_root": "F:\\NamasteBuddhaERP",
+    "source_remote": "https://github.com/Ngibesh/namastebuddha-updates.git",
+    "source_branch": "master",
+    "source_commit": "a85cc91045da311482c2894d4d9f1eb26205217b",
+    "source_commit_short": "a85cc91",
+    "remote_push": {
+      "pushed": true,
+      "pushed_at": "2026-11-29T10:51:53+05:45",
+      "target": "https://github.com/Ngibesh/namastebuddha-updates.git (master)"
+    }
   },
   "swarm": [
     {
