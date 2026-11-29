@@ -6511,7 +6511,7 @@ def _apk_release_info():
     import re
 
     info = {
-        "path": None, "version_code": 52, "version_name": "13.39",
+        "path": None, "version_code": 53, "version_name": "13.40",
         "size": 0, "sha256": "", "public_base": "",
     }
     try:
@@ -6563,7 +6563,7 @@ def _desktop_release_info():
     import json as _json
 
     info = {
-        "path": None, "version_name": "13.39", "version_code": 52,
+        "path": None, "version_name": "13.40", "version_code": 53,
         "size": 0, "sha256": "",
     }
     try:
@@ -6605,6 +6605,20 @@ def _published_download_urls(base: str, fallback_apk: str) -> tuple[str, str]:
     except Exception:
         pass
     return apk, desktop
+
+
+def _published_release_page(fallback: str) -> str:
+    """Permanent release page for QR codes; never a rotating tunnel."""
+    root = os.path.dirname(os.path.abspath(__file__))
+    path = os.path.join(root, "ops", "published", "update_manifest.json")
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            value = str(json.load(fh).get("release_page") or "").strip()
+        if value.startswith("https://"):
+            return value
+    except Exception:
+        pass
+    return fallback
 
 
 @app.get("/download/NamasteBuddha.apk")
@@ -6720,14 +6734,12 @@ def install_page():
         base = ""
     if not base:
         base = ""
-    # Public/Pages installs always use the permanent root APK path; the local
-    # LAN download button below still uses the Python route above.
-    abs_download = f"{base}/NamasteBuddha.apk" if base else ""
-    # Relative link keeps LAN-only phones working even with no internet.
-    download_url = "/download/NamasteBuddha.apk"
+    # Client installs always use the permanent release asset; the live
+    # origin is transport only and can expire without warning.
+    apk_url, _ = _published_download_urls(base, f"{base}/NamasteBuddha.apk")
 
     qr = qrcode.QRCode(version=None, box_size=9, border=2)
-    qr.add_data(abs_download or download_url)
+    qr.add_data(apk_url)
     qr.make(fit=True)
     img = qr.make_image(fill_color="#12224a", back_color="white").convert("RGB")
     buf = io.BytesIO()
@@ -6778,8 +6790,8 @@ li{{margin:7px 0}}
     <span class="pill">ANDROID APP</span>
     <h2 style="margin-top:12px">Scan to install on your phone</h2>
     <div class="qrbox"><img src="data:image/png;base64,{qr_b64}" alt="APK download QR"></div>
-    <div class="small" style="margin-top:12px">Point your phone camera at this QR. It downloads the signed APK directly from this server — no OneDrive, no waiting.</div>
-    <a class="btn primary" href="{safe(download_url)}" download="NamasteBuddha.apk">Download &amp; install v{safe(version_name)}</a>
+    <div class="small" style="margin-top:12px">Point your phone camera at this QR. It downloads the signed APK from the permanent release link — no OneDrive, no waiting.</div>
+    <a class="btn primary" href="{safe(apk_url)}" download="NamasteBuddha.apk">Download &amp; install v{safe(version_name)}</a>
     <div id="autodl-hint" class="hint">Download did not start by itself — tap the red button above.</div>
     <a class="btn ghost" href="/mobile">Open the mobile ERP</a>
     <a class="btn ghost" href="/devices">See connected phones &amp; versions</a>
@@ -6825,7 +6837,7 @@ li{{margin:7px 0}}
     try {{ sessionStorage.setItem(key, String(Date.now())); }} catch (e) {{}}
     setTimeout(function(){{
       var a = document.createElement('a');
-      a.href = "{safe(download_url)}";
+      a.href = "{safe(apk_url)}";
       a.setAttribute('download', 'NamasteBuddha.apk');
       document.body.appendChild(a);
       a.click();
@@ -6853,11 +6865,9 @@ def universal_update_page(request: Request):
 
     rel = _apk_release_info()
     safe = html.escape
-    base = rel["public_base"]
-    if not base:
-        base = str(request.base_url).rstrip("/")
-    update_url = base + "/update"
-    apk_url = "/download/NamasteBuddha.apk"
+    base = str(request.base_url).rstrip("/")
+    update_url = _published_release_page(base + "/update")
+    apk_url, _ = _published_download_urls(base, "/download/NamasteBuddha.apk")
     pwa_url = "/mobile"
 
     qr = qrcode.QRCode(version=None, box_size=8, border=2)

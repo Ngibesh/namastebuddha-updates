@@ -52,6 +52,19 @@ def public_url():
     return PERMANENT_PAGES_URL
 
 
+def release_page():
+    """Permanent GitHub release page; never a rotating tunnel."""
+    path = os.path.join(ROOT, "ops", "published", "update_manifest.json")
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            value = str(json.load(fh).get("release_page") or "").strip()
+        if value.startswith("https://"):
+            return value
+    except (OSError, ValueError):
+        pass
+    return public_url()
+
+
 def api_base():
     # The PWA and manifest API origin must follow the current HTTPS tunnel.
     for name in ("public_url.txt", "tunnel_url.txt"):
@@ -159,8 +172,8 @@ def main(live=False, force_permanent=False):
         base = api
         url = base + "/u"
     else:
-        base = public_url().rstrip("/")
-        url = base + "/"
+        base = release_page().rstrip("/")
+        url = base
     # Larger modules and medium error correction make the live sheet easier to
     # scan from a low-quality phone camera or a small printed copy.
     qr = qrcode.QRCode(box_size=14 if live else 10, border=3 if live else 2,
@@ -249,7 +262,7 @@ If scanning fails, open this exact link in Chrome/Safari:<br>
         "version": {"version_name": version, "version_code": int(code)},
         "version_name": version,
         "version_code": int(code),
-        "android_apk": base + "/NamasteBuddha.apk",
+        "android_apk": str(json.loads(open(os.path.join(ROOT, "ops", "published", "update_manifest.json"), "r", encoding="utf-8").read()).get("apk_permanent_url") or base + "/NamasteBuddha.apk"),
         "ios_pwa": api + "/mobile",
         "universal_update": url,
         "apk_sha256": sha.upper(),

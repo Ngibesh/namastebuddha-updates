@@ -63,3 +63,12 @@
 - `C:\Users\hp\.android\analytics.settings` was the only path-hygiene violation left outside `F:`; remove SDK-generated home caches before the final path gate. Approved temp remains only `C:\Users\hp\AppData\Local\Temp\opencode`.
 - Exact release QA for this milestone: final regression `325/0`; live native, desktop, new-UI, iOS contract, path hygiene, Android core (11 tests / 309 checks), workflow parity (17 tests), download QR, and APK icon gates all `FAILURES 0`.
 - Permanent GitHub release assets are the reliable client download path. Cloudflare Pages is still stale, ntfy publishing is still rate-limited, no signed IPA exists, and real-device migration/E2E remains outstanding; do not convert the green host QA into a production-deployment claim.
+
+
+## v13.40/build53 native parity release (2026-11-29)
+- Rebuilds must bump the version in every identity source together: `build.gradle`, the Gradle merged/packaged manifests used by the manual AAPT2 step, `Info.plist`, `project.pbxproj`, `main.py`, `auto_update.json`, `server.py`, legacy `android/AndroidManifest.xml`, legacy `MainActivity.java` User-Agent, codemagic, QR names, state and docs. A rebuild kept at build 52 would not be detected by installed clients.
+- `verify_live_tunnel_native.py` must compare the live APK and live manifest against the local signed manifest, not a copied hash constant; stale constants made a correct artifact report `apk_sha_mismatch`.
+- GitHub release asset downloads can return 404 to a bare `urllib` probe but succeed with `Accept: application/octet-stream`; `generate_download_qr.py` now sends a browser-like User-Agent and Accept header before refusing to generate QR codes.
+- An over-specific iOS source assertion expected the custom-bill literal inside `NativeTextField`; the shared `BillingFormFields` now receives it through `BillingFormFieldLabels`, so the gate checks both the label definition and the shared field. No duplicate field was added.
+- Desktop PyInstaller can succeed into a fresh `dist_v53_rebuild` folder while `publish_desktop.py` refuses a new `dist_v53` final folder with no prior EXE. Promote the verified staged folder first, then compare stage/final SHA-256 before packaging.
+- Full live regression requires a fresh transport immediately before the run; a quick tunnel that expired mid-run produced HTTP 530 error pages and invalid hash/version readings. The invalid run was discarded, not counted as a pass.

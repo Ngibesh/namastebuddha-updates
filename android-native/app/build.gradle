@@ -17,8 +17,8 @@ android {
         applicationId 'com.namastebuddha.nativeapp'
         minSdk 26
         targetSdk 34
-        versionCode 52
-        versionName '13.39'
+        versionCode 53
+        versionName '13.40'
     }
 
     signingConfigs {

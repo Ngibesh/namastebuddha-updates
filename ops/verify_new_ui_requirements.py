@@ -128,7 +128,8 @@ for needle in (
     'DatePicker(',
     '.hourAndMinute',
     'NativeTextField(title: L10n.string("students.admission_no"',
-    'NativeTextField(title: L10n.string("students.custom_bill_no"',
+    'customBillNo: L10n.string("students.custom_bill_no"',
+    'NativeTextField(title: labels.customBillNo',
 ):
     check(f"ios:source:{needle}", needle in ios_sources)
 
@@ -150,8 +151,8 @@ manifest_path = ROOT / "ops/published/update_manifest.json"
 manifest = json.loads(read(manifest_path))
 apk = ROOT / "ops/published/NamasteBuddha.apk"
 apk_hash = hashlib.sha256(apk.read_bytes()).hexdigest().upper()
-check("manifest:version_name", manifest.get("version_name") == "13.39")
-check("manifest:version_code", manifest.get("version_code") == 52)
+check("manifest:version_name", manifest.get("version_name") == "13.40")
+check("manifest:version_code", manifest.get("version_code") == 53)
 check("manifest:apk_sha256", manifest.get("apk_sha256") == apk_hash)
 check("manifest:apk_bytes", manifest.get("apk_bytes") == apk.stat().st_size)
 check("manifest:apk_https", str(manifest.get("android_apk", "")).startswith("https://"))

@@ -82,15 +82,12 @@ struct StudentDetailView: View {
 
     private var language: AppLanguage { preferences.language }
     private var record: [String: JSONValue] { detail ?? student }
-    private var instructorName: String {
-        if let name = record["instructor_name"]?.stringValue, !name.isEmpty { return name }
-        let id = record.int("instructor_id")
-        guard id > 0 else { return L10n.string("common.none", language: language) }
-        if let name = repository.instructorReferences.compactMap(\.objectValue)
-            .first(where: { $0.int("id") == id })?.string("name"), !name.isEmpty {
-            return name
-        }
-        return "ID #\(id)"
+    private var admissionDateTime: String {
+        let date = record.string("admission_date")
+        let time = record.string("admission_time")
+        if date.isEmpty { return time }
+        if time.isEmpty { return date }
+        return "\(date) \(time)"
     }
 
     var body: some View {
@@ -99,25 +96,8 @@ struct StudentDetailView: View {
                 LabeledContent(L10n.string("common.name", language: language), value: record.string("name"))
                 LabeledContent(L10n.string("students.admission_no", language: language), value: record.string("admission_no"))
                 LabeledContent(L10n.string("common.phone", language: language), value: record.string("phone"))
-                LabeledContent(L10n.string("common.email", language: language), value: record.string("email"))
-                LabeledContent(L10n.string("students.father_name", language: language), value: record.string("father_name"))
-                LabeledContent(L10n.string("students.mother_name", language: language), value: record.string("mother_name"))
-                LabeledContent(L10n.string("students.guardian", language: language), value: record.string("guardian"))
-                LabeledContent(L10n.string("students.emergency_contact", language: language), value: record.string("emergency_contact"))
-                LabeledContent(L10n.string("students.dob", language: language), value: record.string("dob"))
-                LabeledContent(L10n.string("students.blood_group", language: language), value: record.string("blood_group"))
-                LabeledContent(L10n.string("students.citizenship", language: language), value: record.string("citizenship"))
-                LabeledContent(L10n.string("students.license_category", language: language), value: record.string("license_category"))
                 LabeledContent(L10n.string("common.address", language: language), value: record.string("address"))
-                LabeledContent(L10n.string("students.temporary_address", language: language), value: record.string("temporary_address"))
-            }
-            Section(L10n.string("common.package", language: language)) {
-                LabeledContent(L10n.string("common.package", language: language), value: record.string("package_name"))
-                LabeledContent(L10n.string("students.instructor", language: language), value: instructorName)
-                LabeledContent(L10n.string("students.medical_notes", language: language), value: record.string("medical_notes"))
-            }
-            Section(L10n.string("students.general_notes", language: language)) {
-                Text(record.string("notes")).foregroundStyle(.secondary)
+                LabeledContent(L10n.string("students.admission_date", language: language), value: admissionDateTime)
             }
             Section(L10n.string("students.financials", language: language)) {
                 FinancialSummaryRow(key: "common.total", amount: financials?["total_fee"].map(NBFinancials.decimal) ?? NBFinancials.decimal(record["final_amount"]))
@@ -136,7 +116,6 @@ struct StudentDetailView: View {
         }
         .navigationTitle(record.string("name"))
         .task {
-            await repository.loadInstructorReferences()
             detail = await repository.loadStudent(id: student.int("id"))
             financials = await repository.loadStudentFinancials(id: student.int("id"))
         }
@@ -146,47 +125,25 @@ struct StudentDetailView: View {
 struct AdmissionDraft {
     var name = ""
     var admissionNo = ""
-    var fatherName = ""
-    var motherName = ""
     var phone = ""
-    var email = ""
     var address = ""
-    var temporaryAddress = ""
-    var citizenship = ""
-    var dob = ""
-    var bloodGroup = ""
-    var medicalNotes = ""
-    var licenseCategory = ""
+    var admissionDate = NBDate.string(Date())
+    var admissionTime = "09:00"
     var packageName = ""
     private var originalPackageName = ""
     var courseID = 0
-    var instructorID = 0
-    var notes = ""
     var admissionAmount = ""
     var discountAmount = ""
     var advanceAmount = ""
-    // Tax and method feed the shared billing display; the student endpoint stores
-    // the supported amount/discount/advance/custom-bill fields from payload below.
     var additionalAmount = ""
     var method = "Cash"
-    var guardian = ""
-    var emergencyContact = ""
-    var photoBase64 = ""
     var customBillNo = ""
-    var admissionDate = NBDate.string(Date())
-    var status = "Active"
     var issuedBy = ""
-    static let notesMaxLength = 2000
-
-    static func boundedNotes(_ text: String) -> String {
-        String(text.unicodeScalars.prefix(notesMaxLength))
-    }
 
     static let fieldOrder = [
-        "name", "admission_no", "father_name", "mother_name", "phone", "email", "dob", "blood_group",
-        "citizenship", "address", "temporary_address", "guardian", "emergency_contact", "license_category",
-        "medical_notes", "course_id", "instructor_id", "admission_amount", "discount_amount", "final_amount", "advance_amount",
-        "custom_bill_no", "admission_date", "status", "notes", "issued_by"
+        "admission_no", "custom_bill_no", "name", "phone", "address", "admission_date", "admission_time",
+        "course_id", "package_name", "admission_amount", "discount_amount", "final_amount", "advance_amount",
+        "additional_amount", "method"
     ]
 
     init(student: [String: JSONValue]? = nil, courses: [JSONValue] = [], issuedBy: String = "") {
@@ -194,31 +151,18 @@ struct AdmissionDraft {
         guard let student else { return }
         name = student.string("name")
         admissionNo = student.string("admission_no")
-        fatherName = student.string("father_name")
-        motherName = student.string("mother_name")
         phone = student.string("phone")
-        email = student.string("email")
         address = student.string("address")
-        temporaryAddress = student.string("temporary_address")
-        citizenship = student.string("citizenship")
-        dob = student.string("dob")
-        bloodGroup = student.string("blood_group")
-        medicalNotes = student.string("medical_notes")
-        notes = Self.boundedNotes(student.string("notes"))
-        licenseCategory = student.string("license_category")
+        admissionDate = student.string("admission_date").isEmpty ? NBDate.string(Date()) : student.string("admission_date")
+        admissionTime = student.string("admission_time").isEmpty ? "09:00" : student.string("admission_time")
         packageName = student.string("package_name")
         originalPackageName = packageName
-        instructorID = max(0, student.int("instructor_id"))
         admissionAmount = student["admission_amount"]?.stringValue ?? ""
         discountAmount = student["discount_amount"]?.stringValue ?? ""
         advanceAmount = student["advance_amount"]?.stringValue ?? ""
-        additionalAmount = student["additional"]?.stringValue ?? ""
+        additionalAmount = student["additional"]?.stringValue ?? student["additional_amount"]?.stringValue ?? ""
         method = student.string("method").isEmpty ? "Cash" : student.string("method")
-        guardian = student.string("guardian")
-        emergencyContact = student.string("emergency_contact")
         customBillNo = student.string("custom_bill_no")
-        admissionDate = student.string("admission_date").isEmpty ? NBDate.string(Date()) : student.string("admission_date")
-        status = student.string("status").isEmpty ? "Active" : student.string("status")
         courseID = max(0, student.int("course_id"))
         if courseID == 0 {
             let historicalNames = [student.string("course_name"), student.string("package_name")]
@@ -241,34 +185,22 @@ struct AdmissionDraft {
         var body: [String: JSONValue] = [
             "name": .string(name.trimmingCharacters(in: .whitespaces)),
             "admission_no": .string(admissionNo.trimmingCharacters(in: .whitespaces)),
-            "father_name": .string(fatherName), "mother_name": .string(motherName),
-            "phone": .string(phone), "email": .string(email), "address": .string(address),
-            "temporary_address": .string(temporaryAddress), "citizenship": .string(citizenship),
-            "dob": .string(dob), "blood_group": .string(bloodGroup), "medical_notes": .string(medicalNotes),
-            "license_category": .string(licenseCategory), "package_name": .string(packageName),
+            "phone": .string(phone),
+            "address": .string(address),
+            "admission_date": .string(admissionDate),
+            "admission_time": .string(admissionTime),
             "admission_amount": NBFinancials.jsonNumber(figures.amount),
             "discount_amount": NBFinancials.jsonNumber(figures.discount),
             "final_amount": NBFinancials.jsonNumber(figures.final),
             "advance_amount": NBFinancials.jsonNumber(figures.paid),
-            "guardian": .string(guardian), "emergency_contact": .string(emergencyContact),
-            "custom_bill_no": .string(customBillNo), "admission_date": .string(admissionDate),
-            "status": .string(status), "notes": .string(Self.boundedNotes(notes))
+            "additional_amount": NBFinancials.jsonNumber(figures.additional),
+            "method": .string(method),
+            "custom_bill_no": .string(customBillNo)
         ]
-        // A historical tombstone stays selected for display, but an unrelated
-        // student edit must not try to reassign that retired package.
         if courseID > 0 && selectableCourseIDs.contains(courseID) { body["course_id"] = .number(Double(courseID)) }
-        // Keep an unchanged historical package label on unrelated PATCHes so the
-        // server does not try to reselect a package that is no longer selectable.
         if !editing || courseID > 0 || packageName != originalPackageName {
             body["package_name"] = .string(packageName)
         }
-        // Reference pickers use 0 for None; PATCH must include it so an assignment can be cleared.
-        if editing {
-            body["instructor_id"] = .number(Double(max(0, instructorID)))
-        } else if instructorID > 0 {
-            body["instructor_id"] = .number(Double(instructorID))
-        }
-        if !photoBase64.isEmpty { body["photo_base64"] = .string(photoBase64) }
         return body
     }
 }
@@ -287,7 +219,6 @@ struct AdmissionFormView: View {
     private var courses: [[String: JSONValue]] { repository.rows(.courses).compactMap { $0.objectValue } }
     private var courseOptions: [[String: JSONValue]] { CoursePackagePolicy.referenceRecords(courses, selectedID: draft.courseID) }
     private var selectableCourseIDs: Set<Int> { Set(CoursePackagePolicy.selectableRecords(courses).map { $0.int("id") }) }
-    // Instructor assignments are preserved in the payload without a visible input.
     private var editing: Bool { student != nil }
 
     init(repository: ERPRepository, replay: ReplayController, student: [String: JSONValue]? = nil) {
@@ -302,9 +233,11 @@ struct AdmissionFormView: View {
         Form {
             Section(L10n.string("common.student", language: language)) {
                 NativeTextField(title: L10n.string("students.admission_no", language: language), text: $draft.admissionNo, capitalization: .never)
-                NativeTextField(title: L10n.string("students.custom_bill_no", language: language), text: $draft.customBillNo, capitalization: .never)
                 NativeTextField(title: L10n.string("common.name", language: language), text: $draft.name, required: true)
                 NativeTextField(title: L10n.string("common.phone", language: language), text: $draft.phone, keyboard: .phonePad, capitalization: .never)
+                NativeTextField(title: L10n.string("common.address", language: language), text: $draft.address)
+                NativeDateField(title: L10n.string("students.admission_date", language: language), text: $draft.admissionDate)
+                NativeTimeField(title: L10n.string("common.time", language: language), text: $draft.admissionTime)
             }
             Section(L10n.string("common.package", language: language)) {
                 Picker(L10n.string("common.package", language: language), selection: $draft.courseID) {
@@ -379,9 +312,8 @@ struct AdmissionFormView: View {
 
     private func save() async {
         let digits = draft.phone.filter(\.isNumber)
-        let emergency = draft.emergencyContact.filter(\.isNumber)
         guard !draft.name.trimmingCharacters(in: .whitespaces).isEmpty else { validation = L10n.string("validation.name", language: language); return }
-        guard digits.isEmpty || digits.count == 10, emergency.isEmpty || emergency.count == 10 else { validation = L10n.string("validation.phone", language: language); return }
+        guard digits.isEmpty || digits.count == 10 else { validation = L10n.string("validation.phone", language: language); return }
         guard editing || selectableCourseIDs.contains(draft.courseID) else { validation = L10n.string("validation.package", language: language); return }
         saving = true
         defer { saving = false }

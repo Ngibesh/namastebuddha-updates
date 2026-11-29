@@ -174,6 +174,11 @@ public class MainActivity extends Activity {
         static final String ONEDRIVE_KEY_ALIAS = "namaste_buddha_onedrive_v1";
         static final String RELAY_DEVICE_KEY_ALIAS = "namaste_buddha_relay_device_v1";
         static final String UPDATE_ORIGIN = "https://namaste-buddha-updates.pages.dev";
+        static final String PERMANENT_RELEASE_ORIGIN = "https://github.com";
+        static final String PERMANENT_RELEASE_PATH = "/Ngibesh/namastebuddha-updates/releases/download/";
+        static final Set<String> REDIRECT_DOWNLOAD_HOSTS = Collections.unmodifiableSet(
+                new HashSet<String>(Arrays.asList("github.com", "objects.githubusercontent.com",
+                        "release-assets.githubusercontent.com")));
         private static final SecureRandom RANDOM = new SecureRandom();
 
         private static URI parseHttpUri(String raw) {
@@ -368,7 +373,18 @@ public class MainActivity extends Activity {
             String path = uri.getPath() == null ? "" : uri.getPath();
             if (!path.endsWith("/NamasteBuddha.apk")) return false;
             String origin = canonicalOrigin(raw);
-            return UPDATE_ORIGIN.equals(origin) || (erpOrigin != null && erpOrigin.equals(origin));
+            return UPDATE_ORIGIN.equals(origin)
+                    || (PERMANENT_RELEASE_ORIGIN.equals(origin)
+                        && path.startsWith(PERMANENT_RELEASE_PATH))
+                    || (erpOrigin != null && erpOrigin.equals(origin));
+        }
+
+        static boolean isTrustedDownloadUrl(URI uri) {
+            if (uri == null || !"https".equalsIgnoreCase(uri.getScheme())
+                    || uri.getRawFragment() != null || uri.getRawUserInfo() != null
+                    || uri.getHost() == null) return false;
+            String host = uri.getHost().toLowerCase(Locale.ROOT);
+            return REDIRECT_DOWNLOAD_HOSTS.contains(host);
         }
 
         static SecretKey keyForAlias(String alias) throws GeneralSecurityException {
@@ -775,7 +791,7 @@ public class MainActivity extends Activity {
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-        settings.setUserAgentString(settings.getUserAgentString() + " NamasteBuddha/13.39");
+        settings.setUserAgentString(settings.getUserAgentString() + " NamasteBuddha/13.40");
         settings.setSupportMultipleWindows(false);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -2258,13 +2274,24 @@ public class MainActivity extends Activity {
                         throw new Exception("Updates require HTTPS from the permanent host or this confirmed ERP origin");
                     }
                     byte[] wanted = hexBytes(expectedSha256);
-                    conn = (HttpURLConnection) new URL(url).openConnection();
-                    conn.setConnectTimeout(15000);
-                    conn.setReadTimeout(90000);
-                    conn.setInstanceFollowRedirects(false);
-                    conn.setUseCaches(false);
-                    int status = conn.getResponseCode();
+                    conn = openUpdateConnection(new URL(url));
+                    int redirects = 0;
+                    int status;
+                    while (true) {
+                        status = conn.getResponseCode();
+                        if (status != HttpURLConnection.HTTP_MOVED_PERM
+                                && status != HttpURLConnection.HTTP_MOVED_TEMP
+                                && status != 303 && status != 307 && status != 308) break;
+                        if (++redirects > 5) throw new Exception("Too many update redirects");
+                        URI next = NativeSecurity.parseHttpUri(conn.getHeaderField("Location"));
+                        if (next == null || !NativeSecurity.isTrustedDownloadUrl(next))
+                            throw new Exception("Update redirect is not trusted");
+                        conn.disconnect();
+                        conn = openUpdateConnection(next.toURL());
+                    }
                     if (status != HttpURLConnection.HTTP_OK) throw new Exception("Update server returned HTTP " + status);
+                    if (!NativeSecurity.isTrustedDownloadUrl(URI.create(conn.getURL().toString())))
+                        throw new Exception("Final update link is not trusted");
                     long declared = conn.getContentLengthLong();
                     if (declared > MAX_APK_BYTES) throw new Exception("APK exceeds the 64 MiB limit");
                     String type = String.valueOf(conn.getContentType() == null ? "" : conn.getContentType()).toLowerCase(Locale.ROOT);
@@ -2318,6 +2345,15 @@ public class MainActivity extends Activity {
                 }
             }
         }, "apk-update").start();
+    }
+
+    private HttpURLConnection openUpdateConnection(URL target) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) target.openConnection();
+        connection.setConnectTimeout(15000);
+        connection.setReadTimeout(90000);
+        connection.setInstanceFollowRedirects(false);
+        connection.setUseCaches(false);
+        return connection;
     }
 
     private void verifyInstalledSignerMatches(File apk) throws Exception {

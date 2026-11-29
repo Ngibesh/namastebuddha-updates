@@ -14,7 +14,7 @@
   "failed": [],
   "evidence": [
     "manual native pipeline BUILD EXIT 0 aapt2_link=0, kotlinc_compose=0, d8_split=0, package_and_apksigner=0",
-    "F:\\NamasteBuddhaERP\\android-native\\app\\build\\outputs\\apk\\release\\app-release.apk bytes=21951331 sha256=82443FB8A28134ED6C16A78F9AAEC388E732F014B3A797251FE6A81103952018",
+    "F:\\NamasteBuddhaERP\\android-native\\app\\build\\outputs\\apk\\release\\app-release.apk bytes=22347549 sha256=BE54FE3F9BD41D4740A6C922ED6F16B6E63A2726FEADEB05C5CAEA57BB5E711F",
     "apksigner: Verifies",
     "apksigner: Verified using v1 scheme (JAR signing): false",
     "apksigner: Verified using v2 scheme (APK Signature Scheme v2): true",
@@ -22,10 +22,10 @@
     "apksigner: Verified using v3.1 scheme (APK Signature Scheme v3.1): false",
     "apksigner: Verified using v4 scheme (APK Signature Scheme v4): false",
     "apksigner: Number of signers: 1",
-    "aapt: package: name='com.namastebuddha.nativeapp' versionCode='52' versionName='13.39'",
-    "scan: FILES 163 FAILURES 0",
-    "verification: SHA-256=82443FB8A28134ED6C16A78F9AAEC388E732F014B3A797251FE6A81103952018 bytes=21951331",
-    "published: F:\\NamasteBuddhaERP\\ops\\published\\NamasteBuddha.apk sha256=82443FB8A28134ED6C16A78F9AAEC388E732F014B3A797251FE6A81103952018 bytes=21951331",
-    "updated F:\\NamasteBuddhaERP\\ops\\published\\update_manifest.json apk_sha256=82443FB8A28134ED6C16A78F9AAEC388E732F014B3A797251FE6A81103952018 apk_bytes=21951331"
+    "aapt: package: name='com.namastebuddha.nativeapp' versionCode='53' versionName='13.40'",
+    "scan: FILES 255 FAILURES 0",
+    "verification: SHA-256=BE54FE3F9BD41D4740A6C922ED6F16B6E63A2726FEADEB05C5CAEA57BB5E711F bytes=22347549",
+    "published: F:\\NamasteBuddhaERP\\ops\\published\\NamasteBuddha.apk sha256=BE54FE3F9BD41D4740A6C922ED6F16B6E63A2726FEADEB05C5CAEA57BB5E711F bytes=22347549",
+    "updated F:\\NamasteBuddhaERP\\ops\\published\\update_manifest.json apk_sha256=BE54FE3F9BD41D4740A6C922ED6F16B6E63A2726FEADEB05C5CAEA57BB5E711F apk_bytes=22347549"
   ]
 }

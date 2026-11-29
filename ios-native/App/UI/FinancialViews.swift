@@ -31,9 +31,12 @@ struct BillingFormFields: View {
         DecimalField(title: labels.paidNow, text: $paidNow)
         DecimalField(title: labels.discount, text: $discount)
         DecimalField(title: labels.additional, text: $additional)
-        FinancialSummaryRow(key: "common.total", amount: figures.final, emphasized: true)
+        FinancialSummaryRow(key: "common.total", amount: figures.final)
+        FinancialSummaryRow(key: "common.final", amount: figures.final, emphasized: true)
         FinancialSummaryRow(key: "common.paid", amount: figures.paid)
-        FinancialSummaryRow(key: "common.due", amount: figures.due, emphasized: true)
+        FinancialSummaryRow(key: "common.advance", amount: figures.paid, emphasized: true)
+        FinancialSummaryRow(key: "common.due", amount: figures.due)
+        FinancialSummaryRow(key: "common.balance_due", amount: figures.due, emphasized: true)
         Picker(labels.method, selection: $method) {
             ForEach(methodOptions, id: \.self) { Text($0).tag($0) }
         }
@@ -271,9 +274,10 @@ struct PaymentFormView: View {
                         let course = item.record
                         let selected = course.int("id") == draft.courseID
                         let historicalLabel = course.bool("deleted") || !CoursePackagePolicy.isSelectable(course)
-                        Text(historicalLabel && selected && !course.bool("deleted")
-                             ? "\(course.string("name")) (\(L10n.string("common.status", language: language)))"
-                             : course.string("name"))
+                        let packageLabel = historicalLabel && selected && !course.bool("deleted")
+                            ? "\(course.string("name")) (\(L10n.string("common.status", language: language)))"
+                            : course.string("name")
+                        Text("\(packageLabel) · \(MoneyFormatter.string(NBFinancials.decimal(course["fee"]), language: language))")
                             .tag(course.int("id"))
                             .disabled(!CoursePackagePolicy.isSelectable(course))
                     }
@@ -360,7 +364,8 @@ struct InvoiceListView: View {
     private var language: AppLanguage { preferences.language }
     private var invoices: [[String: JSONValue]] {
         repository.rows(.billing).compactMap(\.objectValue).filter { row in
-            search.isEmpty || [row.string("student_name"), row.string("invoice_no"), row.string("custom_bill_no")]
+            search.isEmpty || [row.string("student_name"), row.string("invoice_no"), row.string("custom_bill_no"),
+                               row.string("package_name"), row.string("issued_by")]
                 .contains { $0.localizedCaseInsensitiveContains(search) }
         }
     }

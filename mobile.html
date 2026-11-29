@@ -6937,8 +6937,9 @@ function isAppShell(){
 }
 let updateInfo = null;
 let autoUpdateStarted = false;
-const PERMANENT_UPDATE_BASE = 'https://namaste-buddha-updates.pages.dev';
+const PERMANENT_UPDATE_BASE = 'https://github.com/Ngibesh/namastebuddha-updates/releases/download/v13.39-build52';
 const PERMANENT_MANIFEST_URL = PERMANENT_UPDATE_BASE + '/update_manifest.json';
+const PERMANENT_RELEASE_PATH = '/Ngibesh/namastebuddha-updates/releases/download/';
 function positiveUpdateInteger(value){
   if (typeof value === 'number') return Number.isSafeInteger(value) && value > 0 ? value : null;
   if (typeof value === 'string' && /^\d+$/.test(value.trim())){
@@ -6955,7 +6956,7 @@ function normalizeUpdateCandidate(raw, source){
   const versionCode = positiveUpdateInteger(raw.version_code ?? nested.version_code);
   const rawName = raw.version_name ?? nested.version_name;
   const versionName = typeof rawName === 'string' ? rawName.trim() : '';
-  const apk = parseHttpUrl(raw.apk_url ?? raw.android_apk);
+  const apk = parseHttpUrl(raw.apk_permanent_url ?? raw.apk_url ?? raw.android_apk);
   const sha256 = String(raw.apk_sha256 || '').trim();
   const apkSize = positiveUpdateInteger(raw.apk_size ?? raw.apk_bytes);
   if (versionCode === null || !versionName || !apk
@@ -6983,6 +6984,20 @@ async function fetchPermanentManifest(){
     return normalizeUpdateCandidate(await r.json(), 'permanent');
   } catch (e) { return null; }
 }
+function isPermanentReleaseUrl(raw){
+  try {
+    const u = new URL(String(raw));
+    return u.protocol === 'https:' && u.hostname === 'github.com'
+      && u.pathname.startsWith(PERMANENT_RELEASE_PATH)
+      && u.pathname.endsWith('/NamasteBuddha.apk');
+  } catch (e) { return false; }
+}
+function updateDismissedFor(version){
+  try { return localStorage.getItem('nb_update_dismissed') === ('v' + version); } catch (e) { return false; }
+}
+function rememberUpdateDismissal(version){
+  try { localStorage.setItem('nb_update_dismissed', 'v' + version); } catch (e) {}
+}
 function showApkBanner(title, sub){
   const b = $('#apk-banner'); if (!b) return;
   $('#apk-banner-title').textContent = title;
@@ -7000,6 +7015,10 @@ function startApkUpdate(){
   const native = window.NamasteNative;
   const candidate = updateInfo;
   if (!candidate || !native || !(native.updateAppVerified || native.updateApp)) return false;
+  if (isPermanentReleaseUrl(candidate.apk_url)) {
+    toast('Opening the permanent install link…');
+    return false;
+  }
   try {
     if (native.updateAppVerified) native.updateAppVerified(candidate.apk_url, candidate.apk_sha256);
     else native.updateApp(candidate.apk_url);
@@ -7025,7 +7044,7 @@ function openInstallSheet(){
     + '<div style="width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#d9252a,#8d0f14);display:flex;align-items:center;justify-content:center;font-weight:800;color:#ffd76a">NB</div>'
     + '<div><div style="font-size:16px;font-weight:700">Install ' + v + '</div><div style="font-size:12px;color:#9fb0c9">Downloads from the update link, then Android asks you to confirm.</div></div></div>'
     + '<a id="nbi-dl" href="' + apk + '" download="NamasteBuddha.apk" style="display:block;text-align:center;text-decoration:none;font-weight:700;border-radius:14px;padding:15px;background:linear-gradient(135deg,#e8323a,#b31219);color:#fff;box-shadow:0 12px 26px rgba(217,37,42,.35)">Download APK</a>'
-    + '<div style="font-size:12px;color:#9fb0c9;line-height:1.6;margin-top:12px">1. Tap Download APK and wait for “Download complete”.<br>2. Open the file and tap Install.<br>If it says “App not installed”, uninstall the old Namaste Buddha first — your data stays on the server.</div>'
+    + '<div style="font-size:12px;color:#9fb0c9;line-height:1.6;margin-top:12px">1. Tap Download APK and wait for “Download complete”.<br>2. Open the file and tap Install.<br>If it says “App not installed”, uninstall the old Namaste Buddha first — your saved data stays on this device and syncs when connected.</div>'
     + '<div style="display:flex;gap:10px;margin-top:14px">'
     + '<button id="nbi-close" type="button" style="flex:1;background:transparent;border:1px solid #2b3d59;color:#9fb0c9;border-radius:12px;padding:12px;font-size:14px">Close</button></div>'
     + '</div>';
@@ -7068,21 +7087,29 @@ async function checkUpdate(manual){
     if (btn) { btn.textContent = 'Check for updates'; btn.dataset.mode = 'check'; }
     return;
   }
-  if (canSelfInstall) {
+  const needsManualInstall = isPermanentReleaseUrl(candidate.apk_url);
+  if (canSelfInstall && !needsManualInstall) {
     if (st) st.textContent = 'Update available · ' + label + ' (you have v' + (native.name || have) + ')';
     if (btn) { btn.textContent = 'Update app now'; btn.dataset.mode = 'update'; }
-    showApkBanner('App update ready · ' + label, 'Installs from the update link — tap Update');
+    if (!updateDismissedFor(candidate.version_name)) showApkBanner('App update ready · ' + label, 'Installs from the update link — tap Update');
     if (!autoUpdateStarted && document.body.classList.contains('logged-in')) {
       autoUpdateStarted = true;
       setTimeout(() => { startApkUpdate(); }, 2500);
     }
   } else {
-    if (st) st.textContent = 'Android app ' + label + ' is ready to install from the update link.';
+    if (st) st.textContent = needsManualInstall
+      ? 'Update ready · ' + label + ' · tap Download APK'
+      : 'Android app ' + label + ' is ready to install from the update link.';
     if (btn) { btn.textContent = 'Download APK'; btn.dataset.mode = 'download'; }
+    if (needsManualInstall && !updateDismissedFor(candidate.version_name))
+      showApkBanner('App update ready · ' + label, 'Tap to open the permanent install link');
   }
 }
 $('#apk-banner-btn').addEventListener('click', () => { if (!startApkUpdate()) openInstallSheet(); });
-$('#apk-banner-x').addEventListener('click', hideApkBanner);
+$('#apk-banner-x').addEventListener('click', () => {
+  if (updateInfo) rememberUpdateDismissal(updateInfo.version_name);
+  hideApkBanner();
+});
 $('#update-now').addEventListener('click', async () => {
   const btn = $('#update-now');
   const mode = btn.dataset.mode || 'check';

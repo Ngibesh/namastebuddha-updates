@@ -132,7 +132,7 @@ struct SettingsView: View {
                 Label(L10n.string("settings.privacy", language: language), systemImage: "lock.shield")
                 Text(L10n.string("settings.privacy_detail", language: language))
                     .font(.footnote).foregroundStyle(.secondary)
-                Text(verbatim: "Connection setup is automatic. No setup is required.")
+                Text(L10n.string("login.server_discovery", language: language))
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section {

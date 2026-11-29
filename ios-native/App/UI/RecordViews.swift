@@ -78,7 +78,11 @@ struct RecordListView: View {
     private var records: [[String: JSONValue]] {
         repository.rows(section).compactMap(\.objectValue).filter { record in
             guard !search.isEmpty else { return true }
-            let haystack = [record[metadata.titleKeyPath]?.stringValue ?? ""] + metadata.subtitleKeyPaths.map { record[$0]?.stringValue ?? "" }
+            var haystack = [record[metadata.titleKeyPath]?.stringValue ?? ""] + metadata.subtitleKeyPaths.map { record[$0]?.stringValue ?? "" }
+            if section == .attendance {
+                haystack.append(record.string("check_in"))
+                haystack.append(record.string("check_out"))
+            }
             return haystack.contains { $0.localizedCaseInsensitiveContains(search) }
         }
     }

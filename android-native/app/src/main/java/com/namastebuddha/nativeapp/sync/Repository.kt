@@ -16,6 +16,9 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** A package as advertised by the app's own data, including its current fee. */
+data class BillingPackage(val name: String, val fee: Double)
+
 class Repository(context: Context) {
     private val appContext = context.applicationContext
     private val sessions = SecureSessionStore(appContext)
@@ -104,6 +107,35 @@ class Repository(context: Context) {
         }
     }
 
+    /** Live package names and fees, served from the same cached API data as the rest of the app. */
+    suspend fun packages(): ApiResult<List<BillingPackage>> = withContext(Dispatchers.IO) {
+        if (current == null) return@withContext ApiResult.Error("No session")
+        api.get("/api/courses").map { raw ->
+            val array = JSONObject(raw).optJSONArray("courses") ?: JSONArray()
+            (0 until array.length()).mapNotNull { index ->
+                val item = array.getJSONObject(index)
+                val selectable = item.optBoolean("selectable", item.optInt("active", 0) == 1)
+                val name = item.optString("name", "").trim()
+                if (!selectable || name.isBlank()) null
+                else BillingPackage(name, maxOf(0.0, item.optDouble("fee", 0.0)))
+            }.distinctBy { it.name }
+        }
+    }
+
+    /** Saved-but-not-yet-sent entries, so locally entered details stay visible in every section. */
+    suspend fun localEntries(): List<JSONObject> = withContext(Dispatchers.IO) {
+        val session = current ?: return@withContext emptyList()
+        val sections = setOf("/api/students", "/api/billing", "/api/attendance")
+        offline.pending(session.fence).mapNotNull { queued ->
+            if (queued.path !in sections || queued.body.isNullOrBlank()) return@mapNotNull null
+            try {
+                JSONObject(queued.body)
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+
     private fun issuedBy(): String {
         val user = current?.user ?: return ""
         return user.fullName.ifBlank { user.username }
@@ -116,20 +148,36 @@ class Repository(context: Context) {
         admissionNo: String,
         customBillNo: String,
         phone: String,
+        address: String,
+        admissionDate: String,
+        admissionTime: String,
         packageName: String,
         amount: String,
+        paid: String,
         discount: String,
+        tax: String,
+        method: String,
     ): ApiResult<String> = withContext(Dispatchers.IO) {
         if (current == null) return@withContext ApiResult.Error("No saved session")
+        val amountValue = maxOf(0.0, amount.toDoubleOrNull() ?: 0.0)
+        val paidValue = maxOf(0.0, paid.toDoubleOrNull() ?: 0.0)
+        val discountValue = maxOf(0.0, discount.toDoubleOrNull() ?: 0.0)
+        val taxValue = maxOf(0.0, tax.toDoubleOrNull() ?: 0.0)
         val body = JSONObject()
             .put("name", name.trim())
             .put("admission_no", admissionNo.trim())
             .put("custom_bill_no", customBillNo.trim())
             .put("phone", phone.trim())
+            .put("address", address.trim())
+            .put("admission_date", admissionDate.trim())
+            .put("admission_time", admissionTime.trim())
+            .put("time", admissionTime.trim())
             .put("package_name", packageName.trim())
-            .put("admission_amount", amount.toDoubleOrNull() ?: 0.0)
-            .put("discount_amount", discount.toDoubleOrNull() ?: 0.0)
-            .put("status", "Active")
+            .put("admission_amount", amountValue)
+            .put("discount_amount", discountValue)
+            .put("final_amount", maxOf(0.0, amountValue + taxValue - discountValue))
+            .put("advance_amount", paidValue)
+            .put("method", method.trim())
             .put("issued_by", issuedBy())
             .toString()
         api.mutate("POST", "/api/students", body)

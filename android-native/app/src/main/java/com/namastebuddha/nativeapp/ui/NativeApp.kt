@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -63,6 +64,7 @@ import com.namastebuddha.nativeapp.models.Student
 import com.namastebuddha.nativeapp.models.map
 import com.namastebuddha.nativeapp.models.messageText
 import com.namastebuddha.nativeapp.storage.OfflineStore
+import com.namastebuddha.nativeapp.sync.BillingPackage
 import com.namastebuddha.nativeapp.sync.Repository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -77,6 +79,7 @@ private sealed class Screen {
     object Income : Screen()
     object Pay : Screen()
     object Attendance : Screen()
+    object Search : Screen()
     object Settings : Screen()
 }
 
@@ -111,6 +114,7 @@ fun NativeAppRoot(context: Context) {
                 onIncome = { screen = Screen.Income },
                 onPay = { screen = Screen.Pay },
                 onAttendance = { screen = Screen.Attendance },
+                onSearch = { screen = Screen.Search },
                 onSettings = { screen = Screen.Settings },
             )
             Screen.Students -> StudentsScreen(repo, onBack = { screen = Screen.Dashboard })
@@ -126,6 +130,7 @@ fun NativeAppRoot(context: Context) {
                 onBack = { screen = Screen.Dashboard },
             )
             Screen.Attendance -> AttendanceScreen(repo, onBack = { screen = Screen.Dashboard })
+            Screen.Search -> GlobalSearchScreen(repo, onBack = { screen = Screen.Dashboard })
             Screen.Settings -> SettingsScreen(
                 repo,
                 onBack = { screen = Screen.Dashboard },
@@ -199,7 +204,7 @@ fun LoginScreen(repo: Repository, onSuccess: () -> Unit) {
         }
         Spacer(Modifier.height(32.dp))
         Text(
-            "Connection setup is automatic. No setup is required.",
+            "Connection status: Ready when available.",
             style = MaterialTheme.typography.bodySmall,
             color = Color(0xFF9AA3AF),
         )
@@ -215,6 +220,7 @@ fun DashboardScreen(
     onIncome: () -> Unit,
     onPay: () -> Unit,
     onAttendance: () -> Unit,
+    onSearch: () -> Unit,
     onSettings: () -> Unit,
 ) {
     var state by remember { mutableStateOf<ApiResult<DashboardData>?>(null) }
@@ -226,6 +232,9 @@ fun DashboardScreen(
             TopAppBar(
                 title = { Text("Namaste Buddha ERP") },
                 actions = {
+                    IconButton(onClick = onSearch) {
+                        Icon(Icons.Filled.Search, contentDescription = "Search all records")
+                    }
                     IconButton(onClick = { scope.launch { state = repo.dashboard() } }) {
                         Icon(Icons.Filled.Refresh, contentDescription = "Refresh")
                     }
@@ -275,8 +284,8 @@ fun DashboardScreen(
                     Spacer(Modifier.height(12.dp))
                     Button(onClick = { scope.launch { state = repo.dashboard() } }) { Text("Refresh") }
                 }
-                is ApiResult.Success -> DashboardContent(s.data, onIncome, onPay, onAttendance)
-                is ApiResult.Cached -> DashboardContent(s.data, onIncome, onPay, onAttendance)
+                is ApiResult.Success -> DashboardContent(s.data, onIncome, onPay, onAttendance, onSearch)
+                is ApiResult.Cached -> DashboardContent(s.data, onIncome, onPay, onAttendance, onSearch)
                 is ApiResult.Queued -> Text(s.message)
             }
         }
@@ -289,8 +298,12 @@ private fun DashboardContent(
     onIncome: () -> Unit,
     onPay: () -> Unit,
     onAttendance: () -> Unit,
+    onSearch: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Button(onClick = onSearch, modifier = Modifier.fillMaxWidth()) {
+            Text("Search all records")
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onIncome, modifier = Modifier.weight(1f)) { Text("Income") }
             Button(onClick = onPay, modifier = Modifier.weight(1f)) { Text("Pay") }
@@ -370,6 +383,29 @@ private fun nativeRecord(json: JSONObject): NativeRecord {
     )
 }
 
+private val localDetailKeys = listOf(
+    "admission_no", "custom_bill_no", "student_id", "student_name", "name", "phone", "address",
+    "admission_date", "admission_time", "time", "date", "package_name", "amount",
+    "admission_amount", "paid", "advance_amount", "discount_amount", "discount", "additional",
+    "total", "final_amount", "due", "method", "check_in", "check_out", "issued_by",
+)
+
+private fun localRecord(json: JSONObject, section: String): NativeRecord {
+    val base = nativeRecord(json)
+    val details = localDetailKeys.mapNotNull { key ->
+        jsonText(json, key)
+            .takeIf { it.isNotBlank() && it !in setOf("0", "0.0") }
+            ?.let { "$key: $it" }
+    }.joinToString("  ")
+    return NativeRecord(
+        id = base.id,
+        title = "${base.title} ($section)",
+        subtitle = details.ifBlank { base.subtitle },
+        trailing = base.trailing,
+        searchable = listOf(section, base.searchable, details).joinToString(" "),
+    )
+}
+
 private fun Student.asNativeRecord(): NativeRecord = NativeRecord(
     id = id.toString(),
     title = name,
@@ -400,8 +436,29 @@ private class RecordReader(context: Context, private val repo: Repository) {
     suspend fun attendanceHistory(): ApiResult<List<NativeRecord>> =
         rows("/api/records?table=attendance&limit=200", "records")
 
-    suspend fun admissionRows(): ApiResult<List<NativeRecord>> = withContext(Dispatchers.IO) {
-        repo.students().map { students -> students.map { it.asNativeRecord() } }
+    suspend fun admissionRows(): ApiResult<List<NativeRecord>> =
+        rows("/api/students?limit=500", "students")
+
+    suspend fun dashboardRows(): ApiResult<List<NativeRecord>> = withContext(Dispatchers.IO) {
+        repo.dashboard().map { data ->
+            val summary = listOf(
+                "Today revenue: Rs ${money(data.todayRevenue)}",
+                "Month revenue: Rs ${money(data.monthRevenue)}",
+                "Active students: ${data.activeStudents}",
+                "Outstanding: Rs ${money(data.outstandingFees)}",
+                "Pending sync: ${data.pendingSync}",
+            )
+            listOf(
+                NativeRecord(
+                    id = "dashboard",
+                    title = "Dashboard",
+                    subtitle = summary.joinToString("\n"),
+                    trailing = "",
+                    searchable = (listOf("dashboard", "income", "pay", "revenue", "students", "outstanding", "pending sync") + summary)
+                        .joinToString(" "),
+                ),
+            )
+        }
     }
 
     private suspend fun rows(
@@ -549,10 +606,17 @@ private fun draftTotal(draft: BillingDraft): Double {
     return maxOf(0.0, amount + tax - discount)
 }
 
+private fun draftPaid(draft: BillingDraft): Double =
+    maxOf(0.0, draft.paid.toDoubleOrNull() ?: 0.0)
+
+private fun draftBalance(draft: BillingDraft): Double =
+    maxOf(0.0, draftTotal(draft) - draftPaid(draft))
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BillingFields(
     draft: BillingDraft,
+    packages: List<BillingPackage>,
     onChange: (BillingDraft) -> Unit,
     includeTax: Boolean = true,
     includeMethod: Boolean = true,
@@ -560,7 +624,6 @@ private fun BillingFields(
 ) {
     var packageExpanded by remember { mutableStateOf(false) }
     var methodExpanded by remember { mutableStateOf(false) }
-    val packages = listOf("Basic", "Standard", "Premium", "Professional")
     val methods = listOf("Cash", "Bank", "UPI", "Card")
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -581,11 +644,22 @@ private fun BillingFields(
                 expanded = packageExpanded,
                 onDismissRequest = { packageExpanded = false },
             ) {
+                if (packages.isEmpty()) {
+                    DropdownMenuItem(
+                        text = { Text("No packages available yet") },
+                        onClick = { packageExpanded = false },
+                    )
+                }
                 packages.forEach { option ->
                     DropdownMenuItem(
-                        text = { Text(option) },
+                        text = { Text("${option.name} — Rs ${money(option.fee)}") },
                         onClick = {
-                            onChange(draft.copy(packageName = option))
+                            val amount = if (draft.amount.isBlank() || draft.amount == "0") {
+                                option.fee.toString()
+                            } else {
+                                draft.amount
+                            }
+                            onChange(draft.copy(packageName = option.name, amount = amount))
                             packageExpanded = false
                         },
                     )
@@ -673,25 +747,44 @@ private fun BillingFields(
             style = MaterialTheme.typography.titleMedium,
             color = Color(0xFFF2B632),
         )
+        Text("Final amount Rs. %.2f".format(draftTotal(draft)))
+        Text("Advance pay Rs. %.2f".format(draftPaid(draft)))
+        Text("Balance due Rs. %.2f".format(draftBalance(draft)))
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EntryScreen(repo: Repository, onBack: () -> Unit) {
+    val context = LocalContext.current
     var name by remember { mutableStateOf("") }
     var admissionNo by remember { mutableStateOf("") }
     var customBillNo by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
+    var address by remember { mutableStateOf("") }
+    var admissionDate by remember { mutableStateOf("") }
+    var admissionTime by remember { mutableStateOf("") }
+    var packages by remember { mutableStateOf<List<BillingPackage>>(emptyList()) }
     var draft by remember { mutableStateOf(BillingDraft(issuedBy = repo.issuedByLabel())) }
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var admissionQuery by remember { mutableStateOf("") }
     var admissionRows by remember { mutableStateOf<ApiResult<List<NativeRecord>>?>(null) }
+    var localAdmissions by remember { mutableStateOf<List<NativeRecord>>(emptyList()) }
     val scope = rememberCoroutineScope()
     val reader = rememberRecordReader(repo)
-    LaunchedEffect(Unit) { admissionRows = reader.admissionRows() }
-    val matchingAdmissions = admissionRows.rowsOrEmpty().filter {
+    LaunchedEffect(Unit) {
+        admissionRows = reader.admissionRows()
+        packages = when (val result = repo.packages()) {
+            is ApiResult.Success -> result.data
+            is ApiResult.Cached -> result.data
+            else -> emptyList()
+        }
+        localAdmissions = repo.localEntries()
+            .filter { jsonText(it, "admission_no").isNotBlank() || jsonText(it, "name").isNotBlank() }
+            .map { localRecord(it, "Admission") }
+    }
+    val matchingAdmissions = (localAdmissions + admissionRows.rowsOrEmpty()).filter {
         it.searchable.contains(admissionQuery.trim(), true)
     }
 
@@ -735,11 +828,43 @@ fun EntryScreen(repo: Repository, onBack: () -> Unit) {
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+            OutlinedTextField(
+                value = address,
+                onValueChange = { address = it },
+                label = { Text("Address") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = admissionDate,
+                onValueChange = { admissionDate = it },
+                label = { Text("Admission date") },
+                readOnly = true,
+                singleLine = true,
+                trailingIcon = {
+                    IconButton(
+                        onClick = {
+                            val parts = admissionDate.split("-")
+                            val year = parts.getOrNull(0)?.toIntOrNull() ?: 2026
+                            val month = (parts.getOrNull(1)?.toIntOrNull() ?: 1) - 1
+                            val day = parts.getOrNull(2)?.toIntOrNull() ?: 1
+                            DatePickerDialog(
+                                context,
+                                { _, y, m, d -> admissionDate = "%04d-%02d-%02d".format(y, m + 1, d) },
+                                year,
+                                month,
+                                day,
+                            ).show()
+                        },
+                    ) { Icon(Icons.Filled.Add, contentDescription = "Choose admission date") }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            TimeBox("Admission time", admissionTime) { admissionTime = it }
             BillingFields(
                 draft = draft,
+                packages = packages,
                 onChange = { draft = it },
-                includeTax = false,
-                includeMethod = false,
                 includeBillNo = false,
             )
             Button(
@@ -756,9 +881,15 @@ fun EntryScreen(repo: Repository, onBack: () -> Unit) {
                             admissionNo = admissionNo,
                             customBillNo = customBillNo,
                             phone = phone,
+                            address = address,
+                            admissionDate = admissionDate,
+                            admissionTime = admissionTime,
                             packageName = draft.packageName,
                             amount = draft.amount,
+                            paid = draft.paid,
                             discount = draft.discount,
+                            tax = draft.tax,
+                            method = draft.method,
                         )
                         busy = false
                         message = when (result) {
@@ -770,8 +901,16 @@ fun EntryScreen(repo: Repository, onBack: () -> Unit) {
                             admissionNo = ""
                             customBillNo = ""
                             phone = ""
+                            address = ""
+                            admissionDate = ""
+                            admissionTime = ""
                             draft = BillingDraft(issuedBy = repo.issuedByLabel())
                             admissionRows = reader.admissionRows()
+                            localAdmissions = repo.localEntries()
+                                .filter {
+                                    jsonText(it, "admission_no").isNotBlank() || jsonText(it, "name").isNotBlank()
+                                }
+                                .map { localRecord(it, "Admission") }
                         }
                     }
                 },
@@ -788,7 +927,7 @@ fun EntryScreen(repo: Repository, onBack: () -> Unit) {
             SearchField(
                 query = admissionQuery,
                 onQueryChange = { admissionQuery = it },
-                label = "Search name, admission no or phone",
+                label = "Search name, admission no, phone, address or date",
             )
             if (admissionRows is ApiResult.Cached<*>) {
                 Text("Offline — saved admissions are ready", color = Color(0xFFF2B632))
@@ -817,10 +956,26 @@ fun BillingScreen(repo: Repository, title: String, onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var historyQuery by remember { mutableStateOf("") }
     var historyRows by remember { mutableStateOf<ApiResult<List<NativeRecord>>?>(null) }
+    var packages by remember { mutableStateOf<List<BillingPackage>>(emptyList()) }
+    var localBills by remember { mutableStateOf<List<NativeRecord>>(emptyList()) }
     val scope = rememberCoroutineScope()
     val reader = rememberRecordReader(repo)
-    LaunchedEffect(Unit) { historyRows = reader.billingHistory() }
-    val matchingBills = historyRows.rowsOrEmpty().filter {
+    LaunchedEffect(Unit) {
+        historyRows = reader.billingHistory()
+        packages = when (val result = repo.packages()) {
+            is ApiResult.Success -> result.data
+            is ApiResult.Cached -> result.data
+            else -> emptyList()
+        }
+        localBills = repo.localEntries()
+            .filter {
+                jsonText(it, "student_id").isNotBlank() &&
+                    (jsonText(it, "amount").isNotBlank() || jsonText(it, "paid").isNotBlank() ||
+                        jsonText(it, "custom_bill_no").isNotBlank())
+            }
+            .map { localRecord(it, title) }
+    }
+    val matchingBills = (localBills + historyRows.rowsOrEmpty()).filter {
         it.searchable.contains(historyQuery.trim(), true)
     }
 
@@ -843,7 +998,7 @@ fun BillingScreen(repo: Repository, title: String, onBack: () -> Unit) {
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            BillingFields(draft = draft, onChange = { draft = it })
+            BillingFields(draft = draft, packages = packages, onChange = { draft = it })
             Button(
                 onClick = {
                     if (studentId.isBlank()) {
@@ -872,6 +1027,13 @@ fun BillingScreen(repo: Repository, title: String, onBack: () -> Unit) {
                             studentId = ""
                             draft = BillingDraft(issuedBy = repo.issuedByLabel())
                             historyRows = reader.billingHistory()
+                            localBills = repo.localEntries()
+                                .filter {
+                                    jsonText(it, "student_id").isNotBlank() &&
+                                        (jsonText(it, "amount").isNotBlank() || jsonText(it, "paid").isNotBlank() ||
+                                            jsonText(it, "custom_bill_no").isNotBlank())
+                                }
+                                .map { localRecord(it, title) }
                         }
                     }
                 },
@@ -884,7 +1046,7 @@ fun BillingScreen(repo: Repository, title: String, onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFF9AA3AF),
             )
-            Text("Billing history", style = MaterialTheme.typography.titleMedium)
+            Text("$title history", style = MaterialTheme.typography.titleMedium)
             SearchField(
                 query = historyQuery,
                 onQueryChange = { historyQuery = it },
@@ -950,10 +1112,16 @@ fun AttendanceScreen(repo: Repository, onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var attendanceQuery by remember { mutableStateOf("") }
     var attendanceRows by remember { mutableStateOf<ApiResult<List<NativeRecord>>?>(null) }
+    var localAttendance by remember { mutableStateOf<List<NativeRecord>>(emptyList()) }
     val scope = rememberCoroutineScope()
     val reader = rememberRecordReader(repo)
-    LaunchedEffect(Unit) { attendanceRows = reader.attendanceHistory() }
-    val matchingAttendance = attendanceRows.rowsOrEmpty().filter {
+    LaunchedEffect(Unit) {
+        attendanceRows = reader.attendanceHistory()
+        localAttendance = repo.localEntries()
+            .filter { jsonText(it, "date").isNotBlank() && jsonText(it, "student_id").isNotBlank() }
+            .map { localRecord(it, "Attendance") }
+    }
+    val matchingAttendance = (localAttendance + attendanceRows.rowsOrEmpty()).filter {
         it.searchable.contains(attendanceQuery.trim(), true)
     }
 
@@ -1028,6 +1196,11 @@ fun AttendanceScreen(repo: Repository, onBack: () -> Unit) {
                         }
                         if (result is ApiResult.Success || result is ApiResult.Queued) {
                             attendanceRows = reader.attendanceHistory()
+                            localAttendance = repo.localEntries()
+                                .filter {
+                                    jsonText(it, "date").isNotBlank() && jsonText(it, "student_id").isNotBlank()
+                                }
+                                .map { localRecord(it, "Attendance") }
                         }
                     }
                 },
@@ -1044,7 +1217,7 @@ fun AttendanceScreen(repo: Repository, onBack: () -> Unit) {
             SearchField(
                 query = attendanceQuery,
                 onQueryChange = { attendanceQuery = it },
-                label = "Search by student, admission no, phone or date",
+                label = "Search by student, admission no, phone, date or check-in/out time",
             )
             if (attendanceRows is ApiResult.Cached<*>) {
                 Text("Offline — saved attendance is ready", color = Color(0xFFF2B632))
@@ -1059,6 +1232,101 @@ fun AttendanceScreen(repo: Repository, onBack: () -> Unit) {
             RecordList(matchingAttendance, Modifier.fillMaxWidth().heightIn(max = 240.dp))
             if (attendanceQuery.isNotBlank() && matchingAttendance.isEmpty()) {
                 Text("No matching attendance records", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+private suspend fun searchGroups(
+    repo: Repository,
+    reader: RecordReader,
+): List<Pair<String, List<NativeRecord>>> {
+    val students = when (val result = repo.students()) {
+        is ApiResult.Success -> result.data.map { it.asNativeRecord() }
+        is ApiResult.Cached -> result.data.map { it.asNativeRecord() }
+        else -> emptyList()
+    }
+    val admissions = reader.admissionRows().rowsOrEmpty()
+    val billing = reader.billingHistory().rowsOrEmpty()
+    val attendance = reader.attendanceHistory().rowsOrEmpty()
+    val dashboards = reader.dashboardRows().rowsOrEmpty()
+    val local = repo.localEntries().map { json ->
+        val section = when {
+            jsonText(json, "date").isNotBlank() && jsonText(json, "student_id").isNotBlank() -> "Attendance"
+            jsonText(json, "student_id").isNotBlank() -> "Income / Pay billing"
+            jsonText(json, "admission_no").isNotBlank() || jsonText(json, "name").isNotBlank() -> "Admission records"
+            else -> "Saved here"
+        }
+        section to localRecord(json, section)
+    }
+    fun merged(section: String, remote: List<NativeRecord>): List<NativeRecord> =
+        remote + local.filter { it.first == section }.map { it.second }
+    return listOf(
+        "Students" to merged("Students", students),
+        "Admission records" to merged("Admission records", admissions),
+        "Income / Pay billing" to merged("Income / Pay billing", billing),
+        "Attendance" to merged("Attendance", attendance),
+        "Dashboards" to dashboards,
+        "Saved here" to local.filter { it.first == "Saved here" }.map { it.second },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GlobalSearchScreen(repo: Repository, onBack: () -> Unit) {
+    var query by remember { mutableStateOf("") }
+    var groups by remember { mutableStateOf<List<Pair<String, List<NativeRecord>>>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    val scope = rememberCoroutineScope()
+    val reader = rememberRecordReader(repo)
+    LaunchedEffect(Unit) {
+        groups = searchGroups(repo, reader)
+        loading = false
+    }
+    val term = query.trim()
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Search") },
+                navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            scope.launch {
+                                loading = true
+                                groups = searchGroups(repo, reader)
+                                loading = false
+                            }
+                        },
+                    ) { Icon(Icons.Filled.Refresh, contentDescription = "Refresh") }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            SearchField(
+                query = query,
+                onQueryChange = { query = it },
+                label = "Search students, admissions, bills, attendance and dashboards",
+            )
+            if (loading) CircularProgressIndicator()
+            val matches = groups.map { section ->
+                section.first to section.second.filter {
+                    term.isBlank() || it.searchable.contains(term, true)
+                }
+            }
+            if (!loading && term.isNotBlank() && matches.none { it.second.isNotEmpty() }) {
+                Text("No matching records", style = MaterialTheme.typography.bodySmall)
+            }
+            matches.forEach { (section, rows) ->
+                if (rows.isNotEmpty()) {
+                    Text(section, style = MaterialTheme.typography.titleMedium)
+                    RecordList(rows, Modifier.fillMaxWidth().heightIn(max = 200.dp))
+                }
             }
         }
     }
@@ -1126,7 +1394,7 @@ fun SettingsScreen(repo: Repository, onBack: () -> Unit, onLogout: () -> Unit) {
             }
             Spacer(Modifier.height(24.dp))
             Text(
-                "Connection setup is automatic and stays hidden.",
+                "Connection status updates automatically.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFF9AA3AF),
             )

@@ -5,7 +5,9 @@ import urllib.request
 from pathlib import Path
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else Path("F:/NamasteBuddhaERP/public_url.txt").read_text(encoding="ascii").strip()).rstrip("/")
-EXPECTED = "82443FB8A28134ED6C16A78F9AAEC388E732F014B3A797251FE6A81103952018"
+LOCAL_MANIFEST = json.loads(Path("F:/NamasteBuddhaERP/ops/published/update_manifest.json").read_text(encoding="utf-8"))
+EXPECTED = str(LOCAL_MANIFEST.get("apk_sha256", "")).upper()
+EXPECTED_CODE = int(LOCAL_MANIFEST.get("version_code") or 0)
 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 with opener.open(BASE + "/update_manifest.json", timeout=30) as resp:
@@ -27,6 +29,6 @@ if digest.hexdigest().upper() != EXPECTED:
     failures.append("apk_sha_mismatch")
 if str(manifest.get("apk_sha256", "")).upper() != EXPECTED:
     failures.append("manifest_sha_mismatch")
-if int(manifest.get("version_code") or 0) != 52:
+if int(manifest.get("version_code") or 0) != EXPECTED_CODE:
     failures.append("manifest_version_code")
 print("FAILURES", len(failures), ",".join(failures))

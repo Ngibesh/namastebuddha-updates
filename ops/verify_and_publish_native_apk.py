@@ -108,7 +108,7 @@ if APK.is_file():
     if rc == 0 and match:
         badging_line = match.group(0)
         package, code, name = match.groups()
-        if package == "com.namastebuddha.nativeapp" and code == "52" and name == "13.39":
+        if package == "com.namastebuddha.nativeapp" and code == "53" and name == "13.40":
             badging_ok = True
             passed.append("aapt_package_version")
             evidence.append("aapt: " + badging_line)
@@ -155,6 +155,10 @@ if all_ok and published_copy_ok:
     manifest = json.loads(UPDATE_MANIFEST.read_text(encoding="utf-8"))
     manifest["apk_sha256"] = sha256
     manifest["apk_bytes"] = size
+    manifest["version_name"] = "13.40"
+    manifest["version_code"] = 53
+    manifest["version"]["version_name"] = "13.40"
+    manifest["version"]["version_code"] = 53
     UPDATE_MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     manifest_updated = True
     passed.append("local_manifest_hash_updated")
@@ -166,8 +170,8 @@ evidence_doc = {
     "verified_at": datetime.now(timezone.utc).isoformat(),
     "apk_source": str(APK),
     "apk_published": str(PUBLISHED) if published_copy_ok else None,
-    "version_name": "13.39",
-    "version_code": 52,
+    "version_name": "13.40",
+    "version_code": 53,
     "package": "com.namastebuddha.nativeapp",
     "sha256": sha256,
     "bytes": size,

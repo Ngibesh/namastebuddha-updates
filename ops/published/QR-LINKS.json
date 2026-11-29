@@ -1,26 +1,26 @@
 {
-  "generated_at": "2026-11-29T04:56:57.181332+00:00",
-  "base": "https://yacht-substantially-weeks-indicating.trycloudflare.com",
+  "generated_at": "2026-11-29T06:45:38.778139+00:00",
+  "base": "https://divided-introduced-mobiles-postings.trycloudflare.com",
   "lan_base": "http://192.168.1.44:8787",
   "links": {
     "apk": {
-      "url": "https://github.com/Ngibesh/namastebuddha-updates/releases/download/v13.39-build52/NamasteBuddha.apk",
+      "url": "https://github.com/Ngibesh/namastebuddha-updates/releases/download/v13.40-build53/NamasteBuddha.apk",
       "status": 206,
       "content_type": "application/vnd.android.package-archive",
       "content_length": "1",
-      "content_range": "bytes 0-0/21951331",
+      "content_range": "bytes 0-0/22347549",
       "probe_bytes": 1
     },
     "desktop": {
-      "url": "https://github.com/Ngibesh/namastebuddha-updates/releases/download/v13.39-build52/NamasteBuddha-desktop-v13.39-build52.zip",
+      "url": "https://github.com/Ngibesh/namastebuddha-updates/releases/download/v13.40-build53/NamasteBuddha-desktop-v13.40-build53.zip",
       "status": 206,
       "content_type": "application/octet-stream",
       "content_length": "1",
-      "content_range": "bytes 0-0/94975144",
+      "content_range": "bytes 0-0/94980542",
       "probe_bytes": 1
     },
     "universal_update": {
-      "url": "https://github.com/Ngibesh/namastebuddha-updates/releases/tag/v13.39-build52",
+      "url": "https://github.com/Ngibesh/namastebuddha-updates/releases/tag/v13.40-build53",
       "status": 200,
       "content_type": "text/html; charset=utf-8",
       "content_length": "",
@@ -32,7 +32,7 @@
       "status": 206,
       "content_type": "application/vnd.android.package-archive",
       "content_length": "1",
-      "content_range": "bytes 0-0/21951331",
+      "content_range": "bytes 0-0/22347549",
       "probe_bytes": 1
     },
     "desktop_lan": {
@@ -40,16 +40,16 @@
       "status": 206,
       "content_type": "application/zip",
       "content_length": "1",
-      "content_range": "bytes 0-0/94975144",
+      "content_range": "bytes 0-0/94980542",
       "probe_bytes": 1
     }
   },
   "qr_files": {
-    "apk": "QR-APK-13.39-build52.png",
-    "desktop": "QR-DESKTOP-13.39-build52.png",
-    "universal_update": "QR-UNIVERSAL_UPDATE-13.39-build52.png",
-    "apk_lan": "QR-APK_LAN-13.39-build52.png",
-    "desktop_lan": "QR-DESKTOP_LAN-13.39-build52.png"
+    "apk": "QR-APK-13.40-build53.png",
+    "desktop": "QR-DESKTOP-13.40-build53.png",
+    "universal_update": "QR-UNIVERSAL_UPDATE-13.40-build53.png",
+    "apk_lan": "QR-APK_LAN-13.40-build53.png",
+    "desktop_lan": "QR-DESKTOP_LAN-13.40-build53.png"
   },
   "ios_ipa": {
     "available": false,

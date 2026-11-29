@@ -484,7 +484,7 @@ public final class ERPRepository: ObservableObject {
     private func localSearch(_ query: String, user: ERPUser) -> [ERPSearchResult] {
         let keys = ["name", "full_name", "student_name", "admission_no", "phone", "email", "reg_no",
                     "model", "license_no", "cert_no", "invoice_no", "receipt_no", "item", "message",
-                    "action", "course_name", "package_name", "type", "asset_no"]
+                    "action", "course_name", "package_name", "type", "asset_no", "check_in", "check_out", "admission_date"]
         var results: [ERPSearchResult] = []
         for section in ERPSection.businessSections where section.isVisible(to: user) {
             for row in rows(section).compactMap(\.objectValue) {

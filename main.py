@@ -181,7 +181,7 @@ THEMES = {
 }
 
 APP_NAME = "Namaste Buddha"
-APP_VERSION = "13.39"
+APP_VERSION = "13.40"
 APP_BUILD = 52
 _SETTING_MISSING = object()
 
@@ -1450,17 +1450,27 @@ class App:
         widget.bind("<Button-1>", open_picker, add="+")
         return widget
 
+    @staticmethod
+    def _package_choice_name(value):
+        """Return the package name from a ``name — Rs. fee`` dropdown label."""
+        return str(value or "").strip().split(" — Rs.", 1)[0].strip()
+
     def _package_fee_options(self):
-        """Live package names and fees shared by Income and Pay forms (read-only)."""
-        options, fees, rows = [], {}, []
+        """Live package rows shared by Income, Pay and admission (read-only)."""
+        options, fees, rows, seen = [], {}, [], set()
         try:
             conn = get_db()
             try:
                 for row in selectable_mero_course_rows(conn):
-                    if row[1]:
-                        options.append(str(row[1]))
-                        fees[str(row[1])] = float(row[4] or 0)
-                        rows.append(row)
+                    name = str(row[1] or "").strip()
+                    if not name or name in seen:
+                        continue
+                    seen.add(name)
+                    fee = float(row[4] or 0)
+                    label = f"{name} — Rs. {fee:,.2f}"
+                    options.append(label)
+                    fees[label] = fee
+                    rows.append(row)
             finally:
                 conn.close()
         except Exception:
@@ -1510,6 +1520,17 @@ class App:
         total_lbl = self.label(parent, "", font=("Segoe UI", 9),
                                fg=self.THEME["accent"], bg=self.THEME["bg"])
         total_lbl.pack(anchor="w", pady=4)
+        final_lbl = self.label(parent, "Final amount: Rs. 0.00",
+                               font=("Segoe UI", 9, "bold"),
+                               fg=self.THEME["fg"], bg=self.THEME["bg"])
+        advance_lbl = self.label(parent, "Advance pay: Rs. 0.00",
+                                 font=("Segoe UI", 9),
+                                 fg=self.THEME["fg"], bg=self.THEME["bg"])
+        balance_lbl = self.label(parent, "Balance due: Rs. 0.00",
+                                 font=("Segoe UI", 9, "bold"),
+                                 fg=self.THEME["accent"], bg=self.THEME["bg"])
+        for detail_lbl in (final_lbl, advance_lbl, balance_lbl):
+            detail_lbl.pack(anchor="w", pady=1)
 
         self.label(parent, self.tr("method"), bg=self.THEME["bg"]).pack(
             anchor="w", pady=(5, 0))
@@ -1540,11 +1561,16 @@ class App:
                 total = compute_total(D(amount.get() or 0), D(tax.get() or 0),
                                       D(discount.get() or 0))
                 paid = D(advance.get() or 0)
+                applied = min(max(paid, D(0)), total)
                 total_lbl.configure(
                     text=(f"Total payable Rs. {total:,.2f} | "
                           f"Advance paid Rs. {paid:,.2f} | "
                           f"Due Rs. {compute_due(total, paid):,.2f} | "
                           f"Credit Rs. {compute_credit(total, paid):,.2f}"))
+                final_lbl.configure(text=f"Final amount: Rs. {total:,.2f}")
+                advance_lbl.configure(text=f"Advance pay: Rs. {applied:,.2f}")
+                balance_lbl.configure(
+                    text=f"Balance due: Rs. {max(D(0), total - applied):,.2f}")
             except Exception:
                 pass
 
@@ -1553,10 +1579,14 @@ class App:
         recalc()
 
         return {
-            "package": pkg, "package_rows": rows, "amount": amount,
-            "advance": advance, "discount": discount, "tax": tax,
-            "method": method, "bill_no": bill_no, "issued_by": issued_by,
-            "total_label": total_lbl, "recalc": recalc, "total": lambda: (
+            "package": pkg, "package_values": options, "package_rows": rows,
+            "amount": amount, "advance": advance, "discount": discount,
+            "tax": tax, "method": method, "bill_no": bill_no,
+            "issued_by": issued_by, "total_label": total_lbl,
+            "final_label": final_lbl, "advance_label": advance_lbl,
+            "balance_label": balance_lbl, "recalc": recalc,
+            "package_name": lambda: self._package_choice_name(pkg.get()),
+            "total": lambda: (
                 compute_total(D(amount.get() or 0), D(tax.get() or 0),
                               D(discount.get() or 0))),
         }
@@ -2859,7 +2889,7 @@ class App:
                    fg=self.THEME["highlight"]).pack()
         self.label(f, "Official Management Software", font=("Segoe UI",11),
                    fg=self.THEME["accent"]).pack(pady=(2, 0))
-        self.label(f, "First-run administrator setup", font=("Segoe UI",14)).pack(pady=10)
+        self.label(f, "First-run administrator account", font=("Segoe UI",14)).pack(pady=10)
         lf = tk.LabelFrame(f, text="Create Administrator", font=("Segoe UI",12),
                            fg=self.THEME["fg"], bg=self.THEME["card"], relief=tk.FLAT, bd=0)
         lf.pack(padx=30, pady=10, ipadx=20, ipady=15)
@@ -2901,7 +2931,7 @@ class App:
                 )
                 conn.commit()
             except Exception as exc:
-                messagebox.showerror("Setup failed", str(exc), parent=f)
+                messagebox.showerror("Could not create the administrator account", str(exc), parent=f)
                 return
             finally:
                 conn.close()
@@ -3982,20 +4012,25 @@ class App:
             tree.bind("<Double-1>", lambda e: view())
 
     def _admission_form(self):
-        """Smart admission: only the four identity fields plus package payment."""
+        """Smart admission: identity, address, date/time and shared package billing."""
         S = self.tr
         default_issuer = (self.user.get("full_name") if self.user else "system")
-        win = tk.Toplevel(self.root); win.title(S("new_registration")); win.geometry("520x620"); win.configure(bg=self.THEME["bg"])
-        fmain = tk.Frame(win, bg=self.THEME["bg"]); fmain.pack(fill="both",expand=True,padx=20,pady=10)
+        win = tk.Toplevel(self.root)
+        win.title(S("new_registration")); win.geometry("520x720")
+        win.configure(bg=self.THEME["bg"])
+        fmain = tk.Frame(win, bg=self.THEME["bg"])
+        fmain.pack(fill="both", expand=True, padx=20, pady=10)
         fields = [
             ("admission_no", S("admission_no"), True),
             ("custom_bill_no", "CUSTOM BILL NO (OPTIONAL) / अनुकूल बिल नम्बर", False),
             ("name", S("name"), True),
             ("phone", S("phone"), True),
+            ("address", S("address"), False),
         ]
         entries = {}
         for key, lbl, req in fields:
-            self.label(fmain, lbl+(" *" if req else ""), bg=self.THEME["bg"]).pack(anchor="w",pady=(5,0))
+            self.label(fmain, lbl + (" *" if req else ""), bg=self.THEME["bg"]).pack(
+                anchor="w", pady=(5, 0))
             e = self.entry(fmain); e.pack(fill="x", pady=3)
             if key == "phone":
                 attach_text_limit(e, win, 10, True)
@@ -4009,6 +4044,13 @@ class App:
                 attach_text_limit(e, win, 200)
             entries[key] = e
 
+        self.label(fmain, S("admission_date"), bg=self.THEME["bg"]).pack(anchor="w", pady=(5, 0))
+        admission_date_var = tk.StringVar(value=datetime.date.today().isoformat())
+        self.date_entry(fmain, textvariable=admission_date_var).pack(fill="x", pady=3)
+        self.label(fmain, "Time", bg=self.THEME["bg"]).pack(anchor="w", pady=(5, 0))
+        admission_time_var = tk.StringVar(value=datetime.datetime.now().strftime("%H:%M"))
+        self.time_entry(fmain, variable=admission_time_var).pack(fill="x", pady=3)
+
         money = self._money_form_fields(fmain, issued_by_default=default_issuer,
                                         include_tax=False, include_bill_no=False)
         total_lbl = money["total_label"]
@@ -4019,10 +4061,12 @@ class App:
                 total = money["total"]()
                 advance = min(max(D(money["advance"].get() or 0), D(0)), total)
                 total_lbl.configure(
-                    text=(f"Computed total Rs. {total:,.2f} | Advance Rs. {advance:,.2f} | "
-                          f"Balance Rs. {max(D(0), total - advance):,.2f}"))
+                    text=(f"Final amount Rs. {total:,.2f} | "
+                          f"Advance pay Rs. {advance:,.2f} | "
+                          f"Balance due Rs. {max(D(0), total - advance):,.2f}"))
             except Exception:
-                pass
+                total_lbl.configure(
+                    text="Final amount Rs. 0.00 | Advance pay Rs. 0.00 | Balance due Rs. 0.00")
         for var in (money["amount"], money["discount"], money["advance"]):
             var.trace_add("write", show_total)
         show_total()
@@ -4044,23 +4088,28 @@ class App:
                 discount = D(money["discount"].get() or 0)
                 final_amount = money["total"]()
                 advance = min(max(D(money["advance"].get() or 0), D(0)), final_amount)
-                package_name = money["package"].get().strip()
+                package_name = money["package_name"]()
                 issued_by = money["issued_by"].get().strip() or default_issuer
-                admission_date = datetime.date.today().isoformat()
+                admission_date = admission_date_var.get().strip() or datetime.date.today().isoformat()
+                try:
+                    start_dt = datetime.date.fromisoformat(admission_date)
+                except ValueError:
+                    messagebox.showwarning(S("warning"), "Admission date must be YYYY-MM-DD.", parent=win)
+                    return
+                admission_time = admission_time_var.get().strip()
                 conn = get_db(); c = conn.cursor()
-                c.execute("""INSERT INTO students(admission_no,custom_bill_no,name,father_name,phone,address,temporary_address,
-                             license_category,package_name,admission_amount,discount_amount,final_amount,advance_amount,
-                             admission_date,photo_path,issued_by)
-                             VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                    (vals["admission_no"], custom_bill_no, vals["name"], "", vals["phone"],
-                     "", "", "", package_name, float(amount), float(discount), float(final_amount),
-                     float(advance), admission_date, None, issued_by))
+                c.execute("""INSERT INTO students(admission_no,custom_bill_no,name,address,phone,
+                             package_name,admission_amount,discount_amount,final_amount,
+                             advance_amount,admission_date,issued_by)
+                             VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    (vals["admission_no"], custom_bill_no, vals["name"], vals["address"],
+                     vals["phone"], package_name, float(amount), float(discount),
+                     float(final_amount), float(advance), start_dt.isoformat(), issued_by))
                 student_id = c.lastrowid
                 enrollment_id = None
                 course = next((row for row in money["package_rows"]
                                if row[1] == package_name), None)
                 if course:
-                    start_dt = datetime.date.fromisoformat(admission_date)
                     end_dt = start_dt + datetime.timedelta(days=int(course[3]))
                     enr = c.execute(
                         """INSERT INTO student_courses(student_id,course_id,start_date,end_date,status,
@@ -4075,7 +4124,8 @@ class App:
                     try:
                         result = record_payment(
                             student_id, float(advance), method=money["method"].get() or "Cash",
-                            notes="Advance payment at admission", enrollment_id=enrollment_id,
+                            notes=f"Advance payment at admission {admission_time}".strip(),
+                            enrollment_id=enrollment_id,
                             idempotency_key=f"admission-advance:{student_id}",
                             user=issued_by, custom_bill_no=custom_bill_no)
                         self._announce_receipt(result)
@@ -4084,7 +4134,7 @@ class App:
                         messagebox.showwarning("Advance payment",
                                                f"Student saved, but the advance receipt could not be generated:\n{pay_err}",
                                                parent=win)
-                self.audit("Admitted student", vals["name"])
+                self.audit("Admitted student", f"{vals['name']} at {admission_time}")
                 self._announce_admission(vals["name"])
                 messagebox.showinfo(S("success"), f"{S('student')} {vals['name']} {S('admitted_successfully')}", parent=win)
                 win.destroy(); self.show_admission()
@@ -4537,7 +4587,7 @@ class App:
                 elif png_path and os.path.exists(png_path):
                     os.startfile(png_path)
                 else:
-                    messagebox.showinfo("Invoice", "Invoice file is being generated. Try again.", parent=win)
+                    messagebox.showinfo("Invoice", "Invoice file is still being prepared.", parent=win)
             except Exception as ex:
                 messagebox.showerror(S("error"), str(ex), parent=win)
         self.button(footer, "Open Invoice", open_invoice_here, bg="#16a085").pack(side="left", padx=4, ipadx=10)
@@ -5237,7 +5287,6 @@ class App:
         av = money["amount"]
         advance = money["advance"]
         tv, div, mv = money["tax"], money["discount"], money["method"]
-        pkgv = money["package"]
         bill_no_var = money["bill_no"]
         issuer = money["issued_by"]
         balance_lbl = self.label(fmain, "", font=("Segoe UI",9), fg=self.THEME["accent"], bg=self.THEME["bg"])
@@ -5307,6 +5356,7 @@ class App:
                 issued_by = issuer.get().strip() or default_issuer
                 invoice_no = inv.get().strip() or make_id("INV")
                 custom_bill_no = clean_custom_bill_no(bill_no_var.get())
+                package_name = money["package_name"]()
                 conn = get_db()
                 billing_id = None
                 try:
@@ -5320,7 +5370,7 @@ class App:
                             (invoice_no, sid, float(D(av.get() or 0)), float(D(div.get() or 0)),
                              float(D(tv.get() or 0)), float(total), float(total), mv.get(),
                              datetime.date.today().isoformat(), "", issued_by, custom_bill_no,
-                             float(amt), pkgv.get().strip()))
+                             float(amt), package_name))
                         billing_id = cur.lastrowid
                     conn.commit()
                 finally:
@@ -5475,7 +5525,7 @@ class App:
                 elif png_path and os.path.exists(png_path):
                     os.startfile(png_path)
                 else:
-                    messagebox.showinfo("Invoice", "Invoice file is being generated. Try again.", parent=self.root)
+                    messagebox.showinfo("Invoice", "Invoice file is still being prepared.", parent=self.root)
             except Exception as ex:
                 messagebox.showerror(S("error"), str(ex), parent=self.root)
         def open_invoice_folder():
@@ -5615,7 +5665,6 @@ class App:
         self.attach_combo_suggestions(scb, lambda q: suggest_students(q, active_only=True))
         default_issuer = (self.user.get("full_name") if self.user else "system")
         money = self._money_form_fields(fmain, issued_by_default=default_issuer)
-        pkgv = money["package"]
         av, tv, div, pv = (money["amount"], money["tax"],
                            money["discount"], money["advance"])
         mv = money["method"]
@@ -5634,7 +5683,7 @@ class App:
                 paid = min(max(D(pv.get() or 0), D(0)), total)
                 if total <= 0: messagebox.showwarning(S("warning"), S("enter_valid_amount"), parent=win); return
                 method = mv.get()
-                package_name = pkgv.get().strip()
+                package_name = money["package_name"]()
                 issued_by = issuer.get().strip() or default_issuer
                 custom_bill_no = clean_custom_bill_no(bill_no_var.get())
                 conn = get_db()
@@ -8255,11 +8304,29 @@ class App:
                 widget.destroy()
             q = sv.get().strip()
             if len(q) < 2:
-                self.label(rf, "Type at least two characters to search students, invoices, payments, courses and records.",
+                self.label(rf, "Type at least two characters to search students, attendance, enrollments, invoices, payments, income, expenses, courses and records.",
                            font=("Segoe UI", 10), fg=self.THEME["accent"]).pack(anchor="w", pady=10)
                 return
             like = "%" + q + "%"
             conn = get_db(); c = conn.cursor()
+
+            def add_section(sql, params, formatter, action=None, button_text="Open",
+                            row_action=None):
+                """Add one search section; a missing/older table cannot break others."""
+                try:
+                    c.execute(sql, params)
+                    found = c.fetchall()
+                except sqlite3.Error:
+                    return
+                for row in found:
+                    try:
+                        text = formatter(row)
+                    except Exception:
+                        continue
+                    specific = row_action(row) if row_action else None
+                    result_row(text, specific or action,
+                               button_text if (specific or action) else None)
+
             try:
                 c.execute("SELECT id,admission_no,name,phone FROM students WHERE name LIKE ? OR admission_no LIKE ? OR phone LIKE ? OR citizenship LIKE ? ORDER BY name LIMIT 15", (like, like, like, like))
                 for r in c.fetchall():
@@ -8296,6 +8363,97 @@ class App:
                 c.execute("SELECT id,cert_no,type,issue_date FROM certificates WHERE cert_no LIKE ? LIMIT 10", (like,))
                 for r in c.fetchall():
                     result_row(f"Certificate: {r[1]} ({r[2]}) {r[3]}", self.show_certificates, "Open")
+
+                add_section(
+                    """SELECT a.id,s.id,s.name,s.admission_no,s.phone,a.date,a.check_in,a.check_out
+                         FROM daily_attendance a JOIN students s ON s.id=a.student_id
+                        WHERE s.name LIKE ? OR s.admission_no LIKE ? OR s.phone LIKE ?
+                          OR a.date LIKE ? OR a.check_in LIKE ? OR a.check_out LIKE ?
+                        ORDER BY a.date DESC,a.id DESC LIMIT 15""",
+                    (like, like, like, like, like, like),
+                    lambda r: (f"Attendance: {r[2]} ({r[3]}) {r[5]} "
+                               f"{r[6] or '-'}-{r[7] or '-'}"),
+                    button_text=S("view_detail"),
+                    row_action=lambda r: (lambda sid=r[1]: self._student_detail(sid)),
+                )
+                add_section(
+                    """SELECT sc.id,s.id,s.name,s.admission_no,s.phone,c.name,sc.start_date,
+                              sc.end_date,sc.status
+                         FROM student_courses sc JOIN students s ON s.id=sc.student_id
+                         LEFT JOIN courses c ON c.id=sc.course_id
+                        WHERE s.name LIKE ? OR s.admission_no LIKE ? OR s.phone LIKE ?
+                          OR c.name LIKE ? OR sc.start_date LIKE ? OR sc.end_date LIKE ?
+                          OR sc.status LIKE ?
+                        ORDER BY sc.id DESC LIMIT 15""",
+                    (like, like, like, like, like, like, like),
+                    lambda r: (f"Enrollment: {r[2]} ({r[3]}) {r[5] or '-'} "
+                               f"{r[6] or '-'} to {r[7] or '-'} {r[8] or ''}"),
+                    button_text=S("view_detail"),
+                    row_action=lambda r: (lambda sid=r[1]: self._student_detail(sid)),
+                )
+                add_section(
+                    """SELECT id,category,amount,date,description,COALESCE(vendor,'')
+                         FROM expenses
+                        WHERE category LIKE ? OR date LIKE ? OR description LIKE ?
+                          OR COALESCE(vendor,'') LIKE ? OR COALESCE(method,'') LIKE ?
+                        ORDER BY date DESC,id DESC LIMIT 15""",
+                    (like, like, like, like, like),
+                    lambda r: (f"Expense: {r[1]} Rs. {r[2]:,.2f} {r[3] or ''} "
+                               f"{r[5] or ''} {r[4] or ''}"),
+                    action=self.show_expenses,
+                )
+                add_section(
+                    """SELECT id,category,amount,date,description,COALESCE(source,'')
+                         FROM incomes
+                        WHERE category LIKE ? OR date LIKE ? OR description LIKE ?
+                          OR COALESCE(source,'') LIKE ? OR COALESCE(method,'') LIKE ?
+                        ORDER BY date DESC,id DESC LIMIT 15""",
+                    (like, like, like, like, like),
+                    lambda r: (f"Income: {r[1]} Rs. {r[2]:,.2f} {r[3] or ''} "
+                               f"{r[5] or ''} {r[4] or ''}"),
+                    action=self.show_revenue,
+                )
+                add_section(
+                    """SELECT s.id,s.name,s.admission_no,s.phone,SUM(COALESCE(sc.balance,0))
+                         FROM student_courses sc JOIN students s ON s.id=sc.student_id
+                         LEFT JOIN courses c ON c.id=sc.course_id
+                        WHERE COALESCE(sc.status,'Active')='Active'
+                          AND (s.name LIKE ? OR s.admission_no LIKE ? OR s.phone LIKE ?
+                               OR c.name LIKE ?)
+                        GROUP BY s.id HAVING SUM(COALESCE(sc.balance,0))>0
+                        ORDER BY SUM(COALESCE(sc.balance,0)) DESC,s.name LIMIT 15""",
+                    (like, like, like, like),
+                    lambda r: (f"Debtor: {r[1]} ({r[2]}) {r[3] or ''} "
+                               f"balance Rs. {r[4]:,.2f}"),
+                    action=self.show_debtors,
+                )
+                add_section(
+                    """SELECT sa.id,COALESCE(sa.staff_name,u.full_name,''),sa.date,
+                              sa.status,sa.check_in,sa.check_out
+                         FROM staff_attendance sa LEFT JOIN users u ON u.id=sa.user_id
+                        WHERE COALESCE(sa.staff_name,'') LIKE ?
+                          OR COALESCE(u.full_name,'') LIKE ? OR sa.date LIKE ?
+                          OR COALESCE(sa.status,'') LIKE ? OR COALESCE(sa.check_in,'') LIKE ?
+                          OR COALESCE(sa.check_out,'') LIKE ?
+                        ORDER BY sa.date DESC,sa.id DESC LIMIT 15""",
+                    (like, like, like, like, like, like),
+                    lambda r: (f"Staff attendance: {r[1] or '-'} {r[2] or ''} "
+                               f"{r[3] or ''} {r[4] or '-'}-{r[5] or '-'}"),
+                    action=self.show_staff_attendance,
+                )
+                add_section(
+                    """SELECT sc.id,COALESCE(s.name,''),COALESCE(s.admission_no,''),
+                              sc.date,sc.time,COALESCE(sc.type,''),COALESCE(sc.status,'')
+                         FROM scheduling sc LEFT JOIN students s ON s.id=sc.student_id
+                        WHERE COALESCE(s.name,'') LIKE ? OR COALESCE(s.admission_no,'') LIKE ?
+                          OR COALESCE(sc.date,'') LIKE ? OR COALESCE(sc.time,'') LIKE ?
+                          OR COALESCE(sc.type,'') LIKE ? OR COALESCE(sc.status,'') LIKE ?
+                        ORDER BY sc.date DESC,sc.id DESC LIMIT 15""",
+                    (like, like, like, like, like, like),
+                    lambda r: (f"Schedule: {r[1] or '-'} ({r[2]}) {r[3] or ''} "
+                               f"{r[4] or ''} {r[5]} {r[6] or ''}"),
+                    action=self.show_scheduling,
+                )
             finally:
                 conn.close()
             if not rf.winfo_children():

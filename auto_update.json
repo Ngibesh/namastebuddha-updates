@@ -1,6 +1,6 @@
 {
-  "version": "13.39",
-  "version_code": 52,
+  "version": "13.40",
+  "version_code": 53,
   "update_url": "https://namaste-buddha-updates.pages.dev/",
   "manifest_url": "https://namaste-buddha-updates.pages.dev/update_manifest.json",
   "check_on_startup": true,
