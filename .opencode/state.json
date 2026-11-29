@@ -6,14 +6,14 @@
     "authoritative_root": "F:\\NamasteBuddhaERP",
     "source_remote": "https://github.com/Ngibesh/namastebuddha-updates.git",
     "source_branch": "master",
-    "source_commit": "68fa6f7229896198141805d967a6d363b7fb7289",
-    "source_commit_short": "68fa6f7",
-    "source_commit_note": "Stale remote milestone for 13.40/build53; v13.41/build54 source, docs and state changes are pending commit.",
+    "source_commit": "4fab3d42c7e6365cbbdbdcfb84d53a2360d538a3",
+    "source_commit_short": "4fab3d4",
+    "source_commit_note": "v13.41/build54 native parity, desktop rebuild, QR/republish, QA harness fixes and final green suite.",
     "remote_push": {
       "pushed": true,
-      "pushed_at": "2026-11-29T12:36:12+05:45",
+      "pushed_at": "2026-11-29T16:38:00+05:45",
       "target": "https://github.com/Ngibesh/namastebuddha-updates.git (master)",
-      "note": "This push predates the v13.41/build54 rebuild and QA work."
+      "note": "2c4310a..4fab3d4 pushed; source_commit is the release commit that contains the native parity and verified QA changes."
     },
     "artifacts": {
       "apk_sha256": "72547BFA0C98AF87A1C1E8970438116C48CB0CDB9CE1ABBFE513FDEAE599D3A4",

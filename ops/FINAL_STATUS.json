@@ -57,7 +57,7 @@
     "Named stable tunnel unavailable; quick tunnel is unstable",
     "Real-device offline/login/SSE/update testing unresolved",
     "Live Graph tenant OneDrive E2E requires owner credentials",
-    "v13.41/build54 source, docs, state and QA harness fixes are pending commit/push"
+    "Documentation bookkeeping commit for 4fab3d42c7e6365cbbdbdcfb84d53a2360d538a3 is being recorded separately"
   ],
   "local_commit": "pending v13.41/build54 final commit",
   "truth": "not 100% complete; no production claim while these blockers remain"

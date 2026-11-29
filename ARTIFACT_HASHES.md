@@ -345,11 +345,13 @@ tests OK; `verify_download_qr.py` `FAILURES 0`; `verify_desktop_live.py`
 `validate_ios_signing_workflow.py` `VALIDATION OK`.
 
 Live-transport gates (`final_regression.py`, `verify_live_tunnel_native.py`,
-`verify_server_links.py`) were proven individually, then the complete suite was
-green: `python -B ops\run_full_qa_v54.py --fresh-tunnel` ->
-`QA_SUITE_TESTS 17 FAILURES 0` in `ops\qa_tmp\full_qa_final_retry2.log`. One
-transport-only retry restarted the hidden origin for `verify_server_links.py`
-after an external HTTP 530; no assertion was weakened. No `100%`/production
-claim is made here while the final desktop rebuild publication, signed IPA,
-Cloudflare Pages publication, Graph/OneDrive E2E, and real-device E2E remain
-unresolved.
+`verify_server_links.py`) were proven individually. After the desktop rebuild,
+asset republish, QR regeneration and retry-harness fixes, one clean foreground
+suite was green: `python -B ops\run_full_qa_v54.py --fresh-tunnel` ->
+`QA_SUITE_TESTS 17 FAILURES 0` in `ops\qa_tmp\full_qa_final_clean.log`, with
+`final_regression.py TOTAL 328 FAILURES 0`. One transport-only retry restarted
+the hidden origin for `verify_live_tunnel_native.py`; no assertion was weakened.
+The source, docs and QA harness were committed as
+`4fab3d42c7e6365cbbdbdcfb84d53a2360d538a3` and pushed to `master`. No
+`100%`/production claim is made here while signed IPA, Cloudflare Pages
+publication, Graph/OneDrive E2E, and real-device E2E remain unresolved.
