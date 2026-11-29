@@ -37,7 +37,7 @@ if "-lsqlite3" not in project:
 info = plistlib.loads((IOS / "Info.plist").read_bytes())
 version = str(info.get("CFBundleShortVersionString", ""))
 build = str(info.get("CFBundleVersion", ""))
-if version != "13.40" or build != "53":
+if version != "13.41" or build != "54":
     failures.append(f"version mismatch {version}/{build}")
 
 for required in ["NamasteBuddha.xcodeproj/project.pbxproj", "Package.swift",

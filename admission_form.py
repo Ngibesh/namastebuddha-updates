@@ -337,8 +337,6 @@ class AdmissionFormWindow(tk.Toplevel):
             lbl.pack(padx=16, pady=8)
         except Exception:
             self.app.label(win, "QR image is unavailable.", bg=win.cget("bg")).pack(padx=16, pady=8)
-        self.app.label(win, qr_url, font=("Segoe UI", 8), bg=self.app.THEME["bg"],
-                       wraplength=320).pack(padx=16, pady=4)
         self.app.button(win, "Close", win.destroy, bg="#e74c3c").pack(pady=10, ipadx=16)
 
     def _render_full(self, path):

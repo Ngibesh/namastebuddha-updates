@@ -14,6 +14,9 @@ ROOT = Path("F:/NamasteBuddhaERP")
 PUBLISHED = ROOT / "ops" / "published"
 BASE = (ROOT / "public_url.txt").read_text(encoding="ascii").strip().rstrip("/")
 MANIFEST = json.loads((PUBLISHED / "update_manifest.json").read_text(encoding="utf-8"))
+VERSION = str(MANIFEST.get("version_name", "unknown"))
+BUILD = int(MANIFEST.get("version_code") or 0)
+TAG = f"{VERSION}-build{BUILD}"
 
 
 def local_ipv4() -> str:
@@ -43,19 +46,30 @@ links = {
 
 def probe(url: str, *, ranged: bool) -> dict:
     headers = {"User-Agent": "Mozilla/5.0", "Accept": "application/octet-stream,text/html;q=0.9,*/*;q=0.8"}
+    attempts = []
     if ranged:
-        headers["Range"] = "bytes=0-0"
-    request = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(request, timeout=45) as response:
-        body = response.read(64)
-        return {
-            "url": url,
-            "status": response.status,
-            "content_type": response.headers.get("Content-Type", ""),
-            "content_length": response.headers.get("Content-Length", ""),
-            "content_range": response.headers.get("Content-Range", ""),
-            "probe_bytes": len(body),
-        }
+        attempts.append(dict(headers, Range="bytes=0-0"))
+    attempts.append(headers)
+    last_exc = None
+    for attempt_headers in attempts:
+        try:
+            request = urllib.request.Request(url, headers=attempt_headers)
+            with urllib.request.urlopen(request, timeout=45) as response:
+                body = response.read(64)
+                return {
+                    "url": url,
+                    "status": response.status,
+                    "content_type": response.headers.get("Content-Type", ""),
+                    "content_length": response.headers.get("Content-Length", ""),
+                    "content_range": response.headers.get("Content-Range", ""),
+                    "probe_bytes": len(body),
+                }
+        except Exception as exc:
+            last_exc = exc
+            # GitHub signed asset redirects reject Range with 404; retry plain GET.
+            if "404" not in str(exc):
+                break
+    raise last_exc
 
 
 probes: dict[str, dict] = {}
@@ -75,7 +89,7 @@ for name, url in links.items():
     code.add_data(url)
     code.make(fit=True)
     image = code.make_image(fill_color="black", back_color="white").convert("RGB")
-    path = PUBLISHED / f"QR-{name.upper()}-13.40-build53.png"
+    path = PUBLISHED / f"QR-{name.upper()}-{TAG}.png"
     image.save(path)
     files[name] = path.name
     print("QR", name, path, url, probes[name]["status"], probes[name].get("content_range", ""))
@@ -117,7 +131,7 @@ sheet = f"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Namaste Buddha 13.40 build 53 - Download QR</title>
+<title>Namaste Buddha {VERSION} build {BUILD} - Download QR</title>
 <style>
 body{{font-family:Segoe UI,Arial,sans-serif;background:#0f172a;color:#f8fafc;margin:0;padding:28px}}
 h1{{font-size:24px;margin:0 0 8px}}.note{{color:#cbd5e1;line-height:1.5;margin:0 0 22px}}
@@ -130,7 +144,7 @@ code{{color:#93c5fd;font-size:12px}} a{{color:#93c5fd}}
 </style>
 </head>
 <body>
-<h1>Namaste Buddha 13.40 build 53</h1>
+<h1>Namaste Buddha {VERSION} build {BUILD}</h1>
 <p class="note">Generated {html.escape(record['generated_at'])}. HTTPS links use a quick tunnel and can expire; re-run <code>python -B ops\\generate_download_qr.py</code> after refreshing it. LAN links work only on the same Wi-Fi as this laptop.</p>
 <div class="grid">
 {card('Android APK', 'apk', f"SHA-256 {MANIFEST['apk_sha256']}")}

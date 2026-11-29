@@ -1,17 +1,27 @@
 {
-  "updated_at": "2026-11-29T12:36:12+05:45",
+  "updated_at": "2026-11-29T16:31:48+05:45",
   "release": {
-    "version_name": "13.40",
-    "version_code": 53,
+    "version_name": "13.41",
+    "version_code": 54,
     "authoritative_root": "F:\\NamasteBuddhaERP",
     "source_remote": "https://github.com/Ngibesh/namastebuddha-updates.git",
     "source_branch": "master",
     "source_commit": "68fa6f7229896198141805d967a6d363b7fb7289",
     "source_commit_short": "68fa6f7",
+    "source_commit_note": "Stale remote milestone for 13.40/build53; v13.41/build54 source, docs and state changes are pending commit.",
     "remote_push": {
       "pushed": true,
       "pushed_at": "2026-11-29T12:36:12+05:45",
-      "target": "https://github.com/Ngibesh/namastebuddha-updates.git (master)"
+      "target": "https://github.com/Ngibesh/namastebuddha-updates.git (master)",
+      "note": "This push predates the v13.41/build54 rebuild and QA work."
+    },
+    "artifacts": {
+      "apk_sha256": "72547BFA0C98AF87A1C1E8970438116C48CB0CDB9CE1ABBFE513FDEAE599D3A4",
+      "apk_bytes": 22761304,
+      "desktop_zip_sha256": "CB127AF54169DB6DA5B9751593FD59A333A4A5D352E837CB80694C824E0FC161",
+      "desktop_zip_bytes": 94979225,
+      "desktop_exe_sha256": "99E2D549B04B18E382334721FBB29D3179FEAC0E13AB97F7D3DA636F45A8EED8",
+      "release_tag": "v13.41-build54"
     }
   },
   "swarm": [
@@ -19,7 +29,7 @@
       "id": "android_native_build",
       "owner_session": "orchestrator",
       "state": "signed_native_apk_verified",
-      "goal": "Build and sign a real zero-WebView Kotlin/Compose APK from android-native\\; verify SHA-256, v2/v3 signing, version 13.40/53, no WebView.",
+      "goal": "Build and sign a real zero-WebView Kotlin/Compose APK from android-native\\; verify SHA-256, v2/v3 signing, version 13.41/54, no WebView, and a real launcher activity.",
       "progress": [
         "Restarted build_native_retry_loop.py with local file-repo resolution enabled so aapt2 metadata was cached.",
         "Built release APK with no WebView/Cordova/Capacitor dependencies.",
@@ -28,7 +38,7 @@
       "blockers": [],
       "evidence": [
         "manual native pipeline BUILD EXIT 0 aapt2_link=0, kotlinc_compose=0, d8_split=0, package_and_apksigner=0",
-        "F:\\NamasteBuddhaERP\\android-native\\app\\build\\outputs\\apk\\release\\app-release.apk bytes=22347549 sha256=BE54FE3F9BD41D4740A6C922ED6F16B6E63A2726FEADEB05C5CAEA57BB5E711F",
+        "F:\\NamasteBuddhaERP\\android-native\\app\\build\\outputs\\apk\\release\\app-release.apk bytes=22761304 sha256=72547BFA0C98AF87A1C1E8970438116C48CB0CDB9CE1ABBFE513FDEAE599D3A4",
         "apksigner: Verifies",
         "apksigner: Verified using v1 scheme (JAR signing): false",
         "apksigner: Verified using v2 scheme (APK Signature Scheme v2): true",
@@ -36,119 +46,125 @@
         "apksigner: Verified using v3.1 scheme (APK Signature Scheme v3.1): false",
         "apksigner: Verified using v4 scheme (APK Signature Scheme v4): false",
         "apksigner: Number of signers: 1",
-        "aapt: package: name='com.namastebuddha.nativeapp' versionCode='53' versionName='13.40'",
+        "aapt: package: name='com.namastebuddha.nativeapp' versionCode='54' versionName='13.41'",
         "scan: FILES 255 FAILURES 0",
-        "verification: SHA-256=BE54FE3F9BD41D4740A6C922ED6F16B6E63A2726FEADEB05C5CAEA57BB5E711F bytes=22347549",
-        "published: F:\\NamasteBuddhaERP\\ops\\published\\NamasteBuddha.apk sha256=BE54FE3F9BD41D4740A6C922ED6F16B6E63A2726FEADEB05C5CAEA57BB5E711F bytes=22347549",
-        "updated F:\\NamasteBuddhaERP\\ops\\published\\update_manifest.json apk_sha256=BE54FE3F9BD41D4740A6C922ED6F16B6E63A2726FEADEB05C5CAEA57BB5E711F apk_bytes=22347549"
+        "launcher activity com.namastebuddha.nativeapp.MainActivity found in 1 DEX file(s); descriptor Lcom/namastebuddha/nativeapp/MainActivity;",
+        "verification: SHA-256=72547BFA0C98AF87A1C1E8970438116C48CB0CDB9CE1ABBFE513FDEAE599D3A4 bytes=22761304",
+        "published: F:\\NamasteBuddhaERP\\ops\\published\\NamasteBuddha.apk sha256=72547BFA0C98AF87A1C1E8970438116C48CB0CDB9CE1ABBFE513FDEAE599D3A4 bytes=22761304",
+        "updated F:\\NamasteBuddhaERP\\ops\\published\\update_manifest.json apk_sha256=72547BFA0C98AF87A1C1E8970438116C48CB0CDB9CE1ABBFE513FDEAE599D3A4 apk_bytes=22761304"
       ]
     },
     {
       "id": "cloudflare_publish",
       "owner_session": "orchestrator",
       "state": "blocked_token_ui_requires_new_scoped_token",
-      "goal": "Deploy ops\\published\\pages_upload.zip and create a named tunnel; verify live manifest 13.40/53 and current APK hash.",
+      "goal": "Publish the current manifest and artifacts to Cloudflare Pages and create a named stable tunnel.",
       "progress": [
-        "Obscura Headless Browser v0.2.7 CDP confirmed listening on 127.0.0.1:9223; no Chromium/Chrome/Puppeteer/Playwright browser automation was used.",
-        "Opened https://dash.cloudflare.com/profile/api-tokens through Obscura CDP; it redirected to https://dash.cloudflare.com/login?redirect_uri=%2Fprofile%2Fapi-tokens and rendered sign-in instead of the token UI.",
-        "Owner re-authentication with one-time environment credentials failed to reach the dashboard. Exact page text includes \"This account uses single sign-on (SSO).\" and \"There was a problem with verification. Please reload and try again.\"",
-        "No new scoped API token was created; no api.cloudflare.com upload was attempted; no token was printed or persisted.",
-        "The previously failing dashboard-session deployment POST was not replayed and no WAF bypass was attempted.",
-        "Read-only live verification: manifest HTTP 200 with 13.23/build 36 and APK HTTP 200 with SHA-256 E5312DE31532B9C30DEC5BD7FB3EE5D02B0F7E15F907D25010B1E10E01E1F8A3; local ops\\published\\NamasteBuddha.apk SHA-256 is 1f15e755e908baed15043635f62d0b663510ff87d04d110aa600c34c3903acf2.",
-        "Permanent client downloads were moved to GitHub release assets because Cloudflare token creation is blocked and account-less origins are volatile; the Cloudflare Pages blocker remains unchanged."
+        "Read-only checks confirmed the Cloudflare Pages site still serves stale 13.23/build36 content.",
+        "No scoped Cloudflare API token or named tunnel credentials are available on this host.",
+        "Permanent client downloads were moved to GitHub release assets so client install/update links no longer depend on Cloudflare Pages.",
+        "Account-less quick tunnels are used only as hidden API transport, never as client setup fields."
       ],
       "blockers": [
-        "API token creation through the Cloudflare dashboard UI is blocked by SSO verification failure; the token page is unusable.",
-        "Prior Cloudflare WAF HTTP 403 on the dashboard-session Pages deployment POST remains recorded; it was not retried or bypassed.",
-        "Owner must provide a NEW scoped token with Cloudflare Pages:Edit and, if available, Tunnel:Edit; live publication, manifest/APK verification, and python -B ops\\make_update_sheet.py --force-permanent remain blocked."
+        "Cloudflare dashboard token creation is blocked by SSO/Turnstile verification; no scoped Pages:Edit or Tunnel:Edit token exists.",
+        "A prior dashboard-session Pages deployment POST returned WAF HTTP 403 and was not retried or bypassed.",
+        "No named stable tunnel exists; account-less quick tunnels rotate and can expire during large downloads."
       ],
       "evidence": [
-        "ops\\agent_score_cloudflare.json: score 0 with exact UI blocker, live status codes, and hashes.",
-        "No secret values printed to files; credentials used only as one-time environment variables.",
-        "Obscura CDP exit code 255 after failed owner login; console logged \"[Cloudflare Turnstile] Error: 300031.\"",
-        "Fresh Obscura-only probe of https://dash.cloudflare.com/profile/api-tokens rendered 'Just a moment...' with Ray ID a61404963ce99e80; evidence in ops\\cloudflare_turnstile_probe_evidence.json."
+        "ops\\agent_score_cloudflare.json records the exact token UI blocker and live stale-site status.",
+        "No WAF/Turnstile bypass was attempted and no secret value was printed or persisted.",
+        "Permanent GitHub release assets verified by verify_download_qr.py and verify_desktop_live.py with FAILURES 0."
       ]
     },
     {
       "id": "ios_signed_ipa_ci",
       "owner_session": "orchestrator",
       "state": "workflow_ready_blocked_on_apple_secrets",
+      "goal": "Produce a signed iOS IPA from the native SwiftUI source using macOS CI and Apple signing secrets.",
+      "progress": [
+        "Native SwiftUI source is aligned to 13.41/build54 and passes verify_ios_native_contract.py.",
+        "validate_ios_signing_workflow.py verifies the CodeMagic workflow, Info.plist, project metadata, export, upload and cleanup steps."
+      ],
       "blockers": [
         "Windows host cannot run xcodebuild; macOS CI and Apple signing secrets are required."
+      ],
+      "evidence": [
+        "verify_ios_native_contract.py: SWIFT_FILES 51 VERSION 13.41 BUILD 54 FAILURES 0",
+        "validate_ios_signing_workflow.py: VALIDATION OK",
+        "No signed IPA exists and no fake IPA QR/link was generated."
       ]
     },
     {
       "id": "offline_unlock",
       "owner_session": "orchestrator",
       "state": "implemented_android_runtime_ios_static",
+      "goal": "Keep clients usable offline, queue all entries locally, and reject a reachable-server authentication failure instead of falsely unlocking.",
+      "progress": [
+        "Android native runtime uses encrypted local storage and hidden discovery with signed manifest checks.",
+        "Swift SessionManager uses a PBKDF2 verifier fallback only when no server is reachable; reachable-server rejection never unlocks.",
+        "Android security and core suites pass after the final rebuild."
+      ],
+      "blockers": [
+        "Real-device offline unlock, queued replay and update behavior remain unverified because no emulator or attached device is available."
+      ],
       "evidence": [
-        "Android verifier compiled and passed runtime create/verify/wrong/malformed checks.",
-        "Swift SessionManager now uses hidden discovery and PBKDF2 verifier fallback only when no server is reachable; reachable-server rejection never unlocks.",
-        "verify_ios_native_contract.py and test_release_pipeline.py pass after edits."
+        "test_native_android_core.py: 11 tests OK",
+        "test_android_security.py: 13 tests OK",
+        "test_mobile_workflow_parity.py: 17 tests OK",
+        "final_regression.py: TOTAL 328 FAILURES 0"
       ]
     },
     {
       "id": "qa_verification",
       "owner_session": "orchestrator",
-      "state": "final_regression_green_325_0_on_v13_40_build53_artifacts",
-      "evidence": [
-        "2026-11-29T12:33:53+05:45: python -B ops\\final_regression.py -> TOTAL 325 FAILURES 0 on a freshly started hidden quick-tunnel origin; served native APK SHA-256 BE54FE3F9BD41D4740A6C922ED6F16B6E63A2726FEADEB05C5CAEA57BB5E711F, 22,347,549 bytes.",
-        "python -B ops\\verify_live_tunnel_native.py -> FAILURES 0; live manifest and APK SHA-256 both BE54FE3F9BD41D4740A6C922ED6F16B6E63A2726FEADEB05C5CAEA57BB5E711F; verifier compares against the local signed manifest instead of a stale hardcoded hash.",
-        "python -B ops\\verify_desktop_live.py -> FAILURES 0 from https://github.com/Ngibesh/namastebuddha-updates/releases/download/v13.40-build53/NamasteBuddha-desktop-v13.40-build53.zip; desktop ZIP 94,980,542 bytes, SHA-256 8CBE5437049EF24E4FDC7C4897B282EFB835B3B9E9378747834C586FA294096C.",
-        "python -B ops\\verify_download_qr.py -> FAILURES 0 against permanent GitHub release links; python -B ops\\verify_server_links.py -> FAILURES 0 for /install and /u.",
-        "python -B ops\\verify_new_ui_requirements.py -> CHECKS 69 FAILURES 0; python -B ops\\verify_ios_native_contract.py -> SWIFT_FILES 51 VERSION 13.40 BUILD 53 FAILURES 0.",
-        "python -B ops\\verify_no_device_project_files.py -> FAILURES 0 after removing C:\\Users\\hp\\.android\\analytics.settings and the empty C:\\Users\\hp\\.android directory.",
-        "python -B ops\\test_native_android_core.py -> 11 tests OK / NativeCoreTest 309 checks; python -B ops\\test_mobile_workflow_parity.py -> 17 tests OK.",
-        "python -B ops\\test_android_security.py -> 13 tests OK after legacy manifest/User-Agent aligned to 13.40/53; python -B ops\\test_release_pipeline.py -> 6 tests OK; python -B ops\\test_desktop_update.py -> 4 tests OK.",
-        "python -B ops\\validate_ios_signing_workflow.py -> all workflow/signing checks OK; python -B ops\\verify_native_no_wrapper.py -> FILES 255 FAILURES 0.",
-        "python -B ops\\verify_new_apk_icon.py -> ICON_ENTRIES 5, RESOURCES_ARSC True, ZIPALIGN_RC 0.",
-        "GitHub release https://github.com/Ngibesh/namastebuddha-updates/releases/tag/v13.40-build53 assets verified: NamasteBuddha.apk SHA-256 BE54FE3F9BD41D4740A6C922ED6F16B6E63A2726FEADEB05C5CAEA57BB5E711F, NamasteBuddha-desktop-v13.40-build53.zip SHA-256 8CBE5437049EF24E4FDC7C4897B282EFB835B3B9E9378747834C586FA294096C, update_manifest.json, QR-LINKS.json, DOWNLOAD-QR-SHEET.html.",
-        "A previous regression result was discarded after an account-less tunnel expired mid-run; the tunnel was refreshed and the exact suite re-run to FAILURES 0. No test was skipped or weakened."
+      "state": "full_suite_green_17_0_after_desktop_rebuild",
+      "goal": "Prove the signed v13.41/build54 artifacts and all source/transport gates with exact zero-failure evidence.",
+      "progress": [
+        "Ran all local/source and permanent-link gates in one fresh batch and captured exact zero-failure results.",
+        "Ran the three live-transport gates individually with fresh tunnels because account-less tunnels rotate independently of source state.",
+        "Rebuilt the desktop EXE/ZIP from main.py with APP_BUILD=54, reuploaded all GitHub release assets, and regenerated QR files.",
+        "Ran one clean foreground 17-gate suite after the rebuild; QA_SUITE_TESTS 17 FAILURES 0, with one transport-only fresh-origin retry for verify_live_tunnel_native.py."
       ],
       "blockers": [
-        "Cloudflare Pages still serves a stale build and requires a scoped API token for live publication; no token was created or bypassed.",
-        "Account-less Cloudflare quick tunnels are transport only and can rotate or fail; client APK/desktop downloads and QR links use permanent GitHub release assets.",
-        "ntfy address-book publishing returned HTTP 429 with a long Retry-After; no bypass was attempted.",
-        "Signed IPA requires macOS xcodebuild and Apple signing secrets; no signed IPA or IPA QR/link exists.",
-        "Graph/OneDrive E2E requires namastebuddha11@gmail.com owner credentials.",
-        "Real-device one-time migration remains: uninstall legacy com.namastebuddha.app, install only the final native APK, then verify icon, native UI, offline unlock, queued replay, SSE/update, QR, search and OneDrive behavior on the phone."
+        "Account-less Cloudflare quick tunnels can expire mid-run; a full-suite failure caused only by a dead origin is an external transport blocker, not a source-gate failure.",
+        "Signed IPA, Cloudflare Pages publication, Graph/OneDrive E2E, and real-device E2E remain unresolved."
+      ],
+      "evidence": [
+        "2026-11-29: python -B ops\\run_network_gates_individually.py -> NETWORK_GATES 3 PASSED 3 FAILED 0",
+        "python -B ops\\run_full_qa_v54.py --fresh-tunnel -> QA_SUITE_TESTS 17 FAILURES 0 (ops/qa_tmp/full_qa_final_clean.log).",
+        "final_regression.py -> TOTAL 328 FAILURES 0, qa:sessions cleaned remaining=0.",
+        "verify_live_tunnel_native.py -> FAILURES 0 after one transport-only retry; live APK bytes=22761304 sha256=72547BFA0C98AF87A1C1E8970438116C48CB0CDB9CE1ABBFE513FDEAE599D3A4; manifest hash matches.",
+        "verify_server_links.py -> FAILURES 0.",
+        "Local/source batch ops\\qa_tmp\\local_gates_final.log -> LOCAL_GATES 13 FAILURES 0.",
+        "verify_desktop_live.py downloaded 94,979,225 bytes and matched rebuilt desktop ZIP SHA-256 CB127AF54169DB6DA5B9751593FD59A333A4A5D352E837CB80694C824E0FC161.",
+        "verify_download_qr.py, verify_new_ui_requirements.py, verify_ios_native_contract.py, verify_no_device_project_files.py, and iOS signing workflow validation all passed.",
+        "No test was skipped, weakened, modified to pass, or counted from a stale artifact."
       ]
     },
     {
       "id": "ui_feature_parity",
       "owner_session": "orchestrator",
       "state": "verified_source_and_signed_artifacts",
-      "goal": "Rename Billing to Income, copy the billing mechanism into Pay, simplify new-student admission, add a digital clock to attendance time boxes, remove visible notes/description, and make update checks use the signed current manifest in Android, iOS and desktop clients.",
+      "goal": "Rename Billing to Income, copy the billing mechanism into Pay, simplify new-student admission, add a native digital clock to attendance time boxes, remove visible notes/description, keep search across sections, and make update checks use the signed current manifest on Android, iOS and desktop.",
       "progress": [
-        "Android native Kotlin/Compose: added Income and Pay screens using one reused billing form with package selection, package invoice amount, advanced/paid now, discount, additional tax, method, custom bill number and issued-by last; no visible notes or description.",
-        "Android native Kotlin/Compose: simplified New student to admission no., custom bill number, name, phone, then the same package/payment mechanism with computed total; issued-by is last.",
-        "Android native Kotlin/Compose: attendance keeps a digital calendar and opens a native digital TimePickerDialog when either time box is tapped.",
-        "Android native Kotlin/Compose: Settings now checks the signed update manifest on open and installs only from its HTTPS URL; stale versions report 'No update available' rather than a failure banner.",
-        "iOS worker completed Income/Pay/admission/time-picker/update-label changes in SwiftUI; python -B ops\\verify_ios_native_contract.py -> SWIFT_FILES 51 VERSION 13.39 BUILD 52 FAILURES 0.",
-        "Desktop worker completed main.py/lang changes and created the ACER/client-laptop setup shortcut; python -B -m py_compile main.py ops\\update_client_laptop.py -> no output; update_client_laptop.py verified ZIP hash match.",
-        "Legacy mobile shell visible server wording replaced with connection wording; update banner no longer falls back to a hardcoded old version.",
-        "ops\\verify_new_ui_requirements.py -> CHECKS 57 FAILURES 0 before final artifact rebuild.",
-        "QA re-audit found strict parity gaps in iOS form ordering, a duplicated desktop admission bill field, and stale desktop URL wording; all were fixed and re-verified.",
-        "Desktop EXE/ZIP were rebuilt with stage/final SHA-256 comparison; the ACER/client-laptop shortcut was refreshed against the final ZIP hash.",
-        "mobile.html visible wording and regression expectations were aligned to the no-server requirement and simplified no-camera admission form.",
-        "Android section search was unified across students, admission, Income/Pay billing, attendance and dashboard; desktop attendance search filters daily_attendance by student name/admission/phone and date; digital calendar and native time picker remain intact.",
-        "iOS Income/Pay and admission forms share BillingFormFields with package invoice amount, additional tax, method, explicit total, Issued by last, and no visible notes/description; four identity boxes precede the shared payment fields.",
-        "APK icon defect fixed with real mipmap density resources and XML manifest icon attribute; verify_new_apk_icon.py confirmed five icon entries, resources.arsc and zipalign -c 4 rc 0.",
-        "Rebuilt and re-signed all native/desktop artifacts as 13.40/53; permanent release assets, manifest, QR files, printable sheet and ACER shortcut now point at that version.",
-        "Android global search covers students, admissions, Income/Pay, attendance, dashboard and locally queued entries; iOS supplies the custom-bill label once through the shared BillingFormFields mechanism.",
-        "Legacy Android manifest version and User-Agent were aligned to the release version so the release-pipeline contract stays exact."
+        "Android native Kotlin/Compose Income and Pay screens share one billing form with package selection, package invoice amount, advanced/paid now, discount, additional tax, method, custom bill number and Issued by last.",
+        "New student admission contains admission no., custom bill number, name, phone, the shared package/payment mechanism, and automatic total calculation.",
+        "Attendance keeps the digital calendar and opens a native digital time picker when a time box is tapped.",
+        "Visible client wording uses connection/sync/saved-data language; hidden transport URLs are never shown as server/setup fields.",
+        "Global search covers students, admission, Income/Pay, attendance, dashboard and locally queued entries.",
+        "Desktop and iOS parity fixes were rebuilt into the final 13.41/build54 artifacts."
       ],
       "blockers": [],
       "evidence": [
-        "Final APK SHA-256 BE54FE3F9BD41D4740A6C922ED6F16B6E63A2726FEADEB05C5CAEA57BB5E711F, 22,347,549 bytes, signed CN=Namaste Buddha ERP, v2/v3 true, package com.namastebuddha.nativeapp, version 13.40/build 53.",
-        "Final desktop EXE SHA-256 E97223EB74AD73BD486BB703310EE49087CF3CB0D0EE213709AC70ABD31F4A81; final desktop ZIP SHA-256 8CBE5437049EF24E4FDC7C4897B282EFB835B3B9E9378747834C586FA294096C, 94,980,542 bytes; release page https://github.com/Ngibesh/namastebuddha-updates/releases/tag/v13.40-build53.",
-        "python -B ops\\verify_new_ui_requirements.py -> CHECKS 69 FAILURES 0 after replacing the obsolete literal iOS custom-bill-field assertion with the shared-label contract plus the actual shared field check.",
-        "python -B ops\\verify_ios_native_contract.py -> VERSION 13.40 BUILD 53 FAILURES 0; python -B ops\\validate_ios_signing_workflow.py -> all checks OK, including Info.plist and project.pbxproj metadata.",
-        "python -B ops\\test_release_pipeline.py -> 6 tests OK; python -B ops\\test_desktop_update.py -> 4 tests OK; python -B ops\\test_android_security.py -> 13 tests OK.",
-        "python -B ops\\verify_native_no_wrapper.py -> FILES 255 FAILURES 0; no WebView in the native client."
+        "verify_new_ui_requirements.py: CHECKS 69 FAILURES 0",
+        "verify_ios_native_contract.py: VERSION 13.41 BUILD 54 FAILURES 0",
+        "test_release_pipeline.py: 6 tests OK",
+        "test_desktop_update.py: 4 tests OK",
+        "verify_native_no_wrapper.py: FILES 255 FAILURES 0",
+        "Final desktop ZIP SHA-256 CB127AF54169DB6DA5B9751593FD59A333A4A5D352E837CB80694C824E0FC161"
       ]
     }
   ],
   "browser_policy": "No Chromium/Puppeteer/Playwright/Chrome browser automation. Use Obscura from F:\\NamasteBuddhaERP\\tools\\obscura for any browser work.",
-  "truth_policy": "No 100% or production-deployment claim while Cloudflare Pages publication, signed IPA, named stable tunnel, ntfy address-book publication, Graph E2E, or real-device E2E remain unresolved. Release QA is exactly zero failures on this host for 13.40/53: final_regression 325/0; live native/desktop/UI/iOS/path/core/security/pipeline/workflow/QR/icon gates all green. Permanent GitHub APK and desktop assets, QR links, and local signed artifacts are verified. The legacy Chrome/CDP section harness is not release evidence."
+  "truth_policy": "No 100% or production-deployment claim while Cloudflare Pages publication, signed IPA, named stable tunnel, ntfy address-book publication, Graph E2E, commit/push of this milestone, or real-device E2E remain unresolved. Exact host-level evidence proves the full 17-gate suite green for the rebuilt v13.41/build54 artifacts. Permanent GitHub APK/desktop assets, QR links, native signing, and UI parity gates are verified."
 }

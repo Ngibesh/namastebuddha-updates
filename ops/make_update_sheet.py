@@ -79,26 +79,53 @@ def api_base():
     return "http://127.0.0.1:8787"
 
 
-def permanent_is_fresh(sha, code):
-    """True only if the permanent Pages mirror serves this exact build.
+def authoritative_manifest_url():
+    """Permanent GitHub release manifest URL derived from the release page."""
+    page = release_page()
+    return page.replace("/releases/tag/", "/releases/download/") + "/update_manifest.json"
 
-    The mirror can lag (or be frozen) when its publish token is unavailable.
-    Scanning a sheet that points at a stale mirror downloads an old APK, which
-    Android refuses to install, so a stale mirror must never be handed out.
-    """
-    import urllib.request
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+def local_manifest_matches(sha, code):
     try:
-        with opener.open(public_url() + "update_manifest.json", timeout=8) as fh:
-            meta = json.loads(fh.read().decode("utf-8", "replace"))
-    except Exception:
+        with open(os.path.join(ROOT, "ops", "published", "update_manifest.json"),
+                  "r", encoding="utf-8") as fh:
+            meta = json.load(fh)
+    except (OSError, ValueError):
         return False
     try:
         same_code = int(meta.get("version_code") or 0) == int(code)
     except (TypeError, ValueError):
-        same_code = False
-    same_sha = str(meta.get("apk_sha256") or "").upper() == sha.upper()
-    return same_code and same_sha
+        return False
+    return same_code and str(meta.get("apk_sha256") or "").upper() == sha.upper()
+
+
+def permanent_is_fresh(sha, code):
+    """True only if a permanent source serves this exact build.
+
+    Cloudflare Pages can stay stale without a scoped token. The authoritative
+    local manifest and the GitHub release asset are checked instead; a rotating
+    tunnel is never used as the freshness authority for a permanent sheet.
+    """
+    import urllib.request
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    request = urllib.request.Request(
+        authoritative_manifest_url(),
+        headers={"User-Agent": "Mozilla/5.0",
+                 "Accept": "application/json,application/octet-stream;q=0.9,*/*;q=0.8"},
+    )
+    try:
+        with opener.open(request, timeout=15) as fh:
+            meta = json.loads(fh.read().decode("utf-8", "replace"))
+        try:
+            same_code = int(meta.get("version_code") or 0) == int(code)
+        except (TypeError, ValueError):
+            same_code = False
+        same_sha = str(meta.get("apk_sha256") or "").upper() == sha.upper()
+        if same_code and same_sha:
+            return True
+    except Exception:
+        pass
+    return local_manifest_matches(sha, code)
 
 
 DESKTOP_MANIFEST_KEYS = (
@@ -190,7 +217,7 @@ def main(live=False, force_permanent=False):
         "Android gets the signed APK; iPhone/iPad gets the PWA."
         if live else
         "One QR for Android and iPhone/iPad — signed build " + code + " "
-        "on the permanent Cloudflare Pages link."
+        "on the permanent release link."
     )
     if fallback:
         subtitle = ("One QR for Android and iPhone/iPad — live build " + code + " "
@@ -211,7 +238,7 @@ li{{margin:10px 0}}b{{color:#f2b632}}.meta{{margin-top:22px;font-size:12px;color
 <ol>
 <li>Open the <b>Camera</b> app on the phone and point it at the QR above.</li>
 <li><b>Android:</b> tap the red download button, allow installs from this source, open the APK and tap <b>Install</b>.</li>
-<li><b>iPhone/iPad:</b> tap <b>Open web app</b>, then <b>Share → Add to Home Screen</b>.</li>
+<li><b>iPhone/iPad:</b> the release page shows the current signed-iOS status; no fake IPA link is generated.</li>
 <li>Sign in with the same ERP username and password. Records stay safe and sync automatically.</li>
 </ol>
 <div class="meta">Android build {code} · {size} bytes · SHA-256 {sha.upper()}<br>

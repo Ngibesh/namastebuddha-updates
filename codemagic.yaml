@@ -36,9 +36,9 @@ workflows:
               info = plistlib.load(handle)
           version = str(info['CFBundleShortVersionString'])
           build = str(info['CFBundleVersion'])
-          if version != '13.40' or build != '53':
+          if version != '13.41' or build != '54':
               raise SystemExit(
-                  f'Unexpected native version/build in {info_path}: {version}/{build}; expected 13.40/53'
+                  f'Unexpected native version/build in {info_path}: {version}/{build}; expected 13.41/54'
               )
           with pathlib.Path(os.environ['CM_ENV']).open('a', encoding='utf-8') as output:
               output.write(f'IOS_VERSION={version}\nIOS_BUILD={build}\n')

@@ -13,10 +13,10 @@ import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DIST = ROOT / "dist_v53" / "NamasteBuddha"
+DIST = ROOT / "dist_v54" / "NamasteBuddha"
 PUBLISHED = ROOT / "ops" / "published"
-VERSION = "13.40"
-BUILD = 53
+VERSION = "13.41"
+BUILD = 54
 ARCHIVE = PUBLISHED / f"NamasteBuddha-desktop-v{VERSION}-build{BUILD}.zip"
 MANIFEST = PUBLISHED / "update_manifest.json"
 

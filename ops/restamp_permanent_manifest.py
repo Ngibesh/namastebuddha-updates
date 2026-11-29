@@ -5,9 +5,9 @@ from pathlib import Path
 
 path = Path("F:/NamasteBuddhaERP/ops/published/update_manifest.json")
 manifest = json.loads(path.read_text(encoding="utf-8"))
-apk = "https://github.com/Ngibesh/namastebuddha-updates/releases/download/v13.40-build53/NamasteBuddha.apk"
-desktop = "https://github.com/Ngibesh/namastebuddha-updates/releases/download/v13.40-build53/NamasteBuddha-desktop-v13.40-build53.zip"
-release = "https://github.com/Ngibesh/namastebuddha-updates/releases/tag/v13.40-build53"
+apk = "https://github.com/Ngibesh/namastebuddha-updates/releases/download/v13.41-build54/NamasteBuddha.apk"
+desktop = "https://github.com/Ngibesh/namastebuddha-updates/releases/download/v13.41-build54/NamasteBuddha-desktop-v13.41-build54.zip"
+release = "https://github.com/Ngibesh/namastebuddha-updates/releases/tag/v13.41-build54"
 manifest.update({
     "apk_permanent_url": apk,
     "android_apk": apk,

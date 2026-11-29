@@ -51,7 +51,7 @@ def _base_dir():
 BASE_DIR = _base_dir()
 DB_PATH = os.path.join(BASE_DIR, "erp.db")
 
-SCHEMA_VERSION = 12
+SCHEMA_VERSION = 13
 PBKDF2_ITERATIONS = 260_000
 # Keep replay storage bounded. The oldest completed entries are evicted inside
 # the same write transaction that inserts a new one; active requests never see
@@ -249,6 +249,7 @@ CREATE TABLE IF NOT EXISTS students (
     citizenship TEXT, address TEXT, temporary_address TEXT, phone TEXT,
     guardian TEXT, emergency_contact TEXT, email TEXT,
     license_category TEXT, package_name TEXT, admission_date TEXT,
+    admission_time TEXT DEFAULT '',
     instructor_id INTEGER, status TEXT DEFAULT 'Active',
     progress INTEGER DEFAULT 0, notes TEXT, photo_path TEXT,
     dob TEXT, blood_group TEXT, medical_notes TEXT,
@@ -1059,6 +1060,11 @@ def _migrate(conn):
             CREATE INDEX IF NOT EXISTS idx_api_idempotency_created
             ON api_idempotency_ledger(created_at, id)
         """)
+        conn.commit()
+
+    # ---- v12 -> v13: preserve the admission time selected in native clients ----
+    if current < 13:
+        _add_column(conn, "students", "admission_time", "TEXT DEFAULT ''")
         conn.commit()
 
     # Install/repair on every startup, not only while migrating an older marker.

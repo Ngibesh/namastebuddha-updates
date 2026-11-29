@@ -304,3 +304,52 @@ Verification completed 2026-11-26:
 - Live tunnel publisher: `ops\start_tunnel.py` rewrites URL files/manifest and regenerates QR sheets; quick tunnels are ephemeral and must be restarted after a reboot.
 
 Remaining hard blockers are unchanged: Cloudflare Pages still serves 13.23/build 36 (authenticated dashboard deployment required), the signed IPA requires macOS CI with Apple secrets, and the Android APK remains a WebView shell because Kotlin/Compose/Gradle artifacts are not available offline.
+
+## Current authoritative release — v13.41 / build 54 (2026-11-29)
+
+All earlier tables above are historical. The signed, published artifacts for
+this release are:
+
+| Artifact | Bytes | SHA-256 |
+|---|---:|---|
+| `ops\published\NamasteBuddha.apk` | 22,761,304 | `72547BFA0C98AF87A1C1E8970438116C48CB0CDB9CE1ABBFE513FDEAE599D3A4` |
+| `ops\published\NamasteBuddha-desktop-v13.41-build54.zip` | 94,979,225 | `CB127AF54169DB6DA5B9751593FD59A333A4A5D352E837CB80694C824E0FC161` |
+| `dist_v54_rebuild\NamasteBuddha\NamasteBuddha.exe` | — | `99E2D549B04B18E382334721FBB29D3179FEAC0E13AB97F7D3DA636F45A8EED8` |
+
+The APK is a native Kotlin/Compose build, package
+`com.namastebuddha.nativeapp`, signed `CN=Namaste Buddha ERP` with APK Signature
+Schemes v2/v3 verified. It contains a real launcher activity and zero
+WebView/Cordova/Capacitor wrappers. The stale v13.40/build53 hash
+`BE54FE3F9BD41D4740A6C922ED6F16B6E63A2726FEADEB05C5CAEA57BB5E711F` and the
+older desktop ZIP hash `8CBE5437049EF24E4FDC7C4897B282EFB835B3B9E9378747834C586FA294096C`
+must not be used.
+
+Permanent client downloads are GitHub release assets:
+
+- Release page: `https://github.com/Ngibesh/namastebuddha-updates/releases/tag/v13.41-build54`
+- APK: `https://github.com/Ngibesh/namastebuddha-updates/releases/download/v13.41-build54/NamasteBuddha.apk`
+- Desktop ZIP: `https://github.com/Ngibesh/namastebuddha-updates/releases/download/v13.41-build54/NamasteBuddha-desktop-v13.41-build54.zip`
+
+QR files use unprefixed version names: `QR-APK-13.41-build54.png`,
+`QR-DESKTOP-13.41-build54.png`, `QR-UNIVERSAL_UPDATE-13.41-build54.png`,
+`QR-APK_LAN-13.41-build54.png`, and `QR-DESKTOP_LAN-13.41-build54.png`.
+
+Fresh local/source gates for this addendum: `verify_new_ui_requirements.py`
+`CHECKS 69 FAILURES 0`; `verify_ios_native_contract.py`
+`VERSION 13.41 BUILD 54 FAILURES 0`; `verify_no_device_project_files.py`
+`FAILURES 0`; `test_native_android_core.py` 11 tests OK;
+`test_mobile_workflow_parity.py` 17 tests OK; `test_android_security.py` 13
+tests OK; `test_release_pipeline.py` 6 tests OK; `test_desktop_update.py` 4
+tests OK; `verify_download_qr.py` `FAILURES 0`; `verify_desktop_live.py`
+`FAILURES 0`; `verify_new_apk_icon.py` and `verify_native_no_wrapper.py` OK;
+`validate_ios_signing_workflow.py` `VALIDATION OK`.
+
+Live-transport gates (`final_regression.py`, `verify_live_tunnel_native.py`,
+`verify_server_links.py`) were proven individually, then the complete suite was
+green: `python -B ops\run_full_qa_v54.py --fresh-tunnel` ->
+`QA_SUITE_TESTS 17 FAILURES 0` in `ops\qa_tmp\full_qa_final_retry2.log`. One
+transport-only retry restarted the hidden origin for `verify_server_links.py`
+after an external HTTP 530; no assertion was weakened. No `100%`/production
+claim is made here while the final desktop rebuild publication, signed IPA,
+Cloudflare Pages publication, Graph/OneDrive E2E, and real-device E2E remain
+unresolved.

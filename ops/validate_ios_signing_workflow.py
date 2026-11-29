@@ -19,8 +19,8 @@ SCHEME = ROOT / (
 )
 DOC = ROOT / "ios-native/CI_SIGNING.md"
 
-EXPECTED_VERSION = "13.40"
-EXPECTED_BUILD = "53"
+EXPECTED_VERSION = "13.41"
+EXPECTED_BUILD = "54"
 EXPECTED_BUNDLE = "com.namastebuddha.ios"
 EXPECTED_XCODE_PREFIX = "16."
 REQUIRED_SECRETS = [
@@ -219,7 +219,7 @@ def main() -> int:
 
     info = plistlib.loads(INFO.read_bytes()) if INFO.is_file() else {}
     check(
-        "Info.plist is version 13.40 build 53",
+        "Info.plist is version 13.41 build 54",
         str(info.get("CFBundleShortVersionString")) == EXPECTED_VERSION
         and str(info.get("CFBundleVersion")) == EXPECTED_BUILD,
     )

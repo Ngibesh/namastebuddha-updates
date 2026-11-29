@@ -374,7 +374,7 @@ input[type="checkbox"]{width:18px;height:18px;accent-color:var(--red)}
   <div class="nb-sn-icon">&#9888;</div>
   <h3 id="nb-server-notice-title">Connection is unavailable right now</h3>
   <p id="nb-server-notice-body">You can keep working offline. Changes are saved on this device and will sync automatically when the connection returns.</p>
-  <div class="nb-sn-meta" id="nb-server-notice-meta">Checking again in 5 minutes.</div>
+  <div class="nb-sn-meta" id="nb-server-notice-meta">Waiting changes stay on this device.</div>
   <div class="nb-sn-actions">
     <button class="btn btn-ghost btn-sm" id="nb-server-continue">Continue offline</button>
     <button class="btn btn-primary btn-sm" id="nb-server-retry">Check again</button>
@@ -2044,7 +2044,7 @@ function connectionLost(){
   if (Date.now() - connectionLostAt < 15000) return false;
   connectionLostAt = Date.now();
   if (window.NamasteNative && NamasteNative.reconnect) {
-    toast('Connection unavailable — trying again…', true);
+    toast('Waiting to connect…', true);
     try { NamasteNative.reconnect(); return true; } catch (e) {}
   }
   const switched = switchToPublicServer();
@@ -3337,7 +3337,7 @@ async function api(path, opts = {}){
       }
     }
     if (!silent) connectionLost();
-    throw new Error(silent ? 'Connection temporarily unavailable' : 'Connection temporarily unavailable — trying again…');
+    throw new Error(silent ? 'Waiting to connect' : 'Waiting to connect…');
   }
   if (!res.ok){
     if (MUTATING[method] && state.token && res.status >= 500 && nbScopeReady() && NB_SCOPE_ID === requestScope) {
@@ -3405,7 +3405,7 @@ function nbHealthTexts(){
     keep: 'अफलाइन जारी राख्नुहोस्', retry: 'अहिले जाँच गर्नुहोस्'
   };
   return {
-    title: 'Connection is unavailable right now',
+    title: 'Not connected right now',
     offlineTitle: 'No internet connection',
     body: 'You can keep using the app offline. Your changes are saved on this device and will sync automatically when the connection returns.',
     meta: 'Last check: {time} · checked again every 5 minutes.',
@@ -3456,7 +3456,7 @@ async function nbCheckServerHealth(force){
       nbHideServerNotice();
       nbNoticeSnoozedUntil = 0;
       if (wasDown) {
-        toast('Server is working again — syncing saved changes');
+        toast('Connection restored — syncing saved changes');
         try { nbQueueDrain(); } catch (e) {}
       }
       return true;
@@ -3680,11 +3680,11 @@ $('#login-form').addEventListener('submit', async (e) => {
         btn.disabled = false; btn.textContent = 'Sign in';
       }
     }
-    toast('No server connection. Sign in once online to enable offline access on this device.', true);
+    toast('Saved details on this device are ready to use.', true);
     return;
   }
   if (!server){
-    toast('Server unavailable — retrying automatically…', true);
+    toast('Waiting to connect…', true);
     setTimeout(() => {
       const n = nbNative();
       if (n && n.reconnect) { try { n.reconnect(); return; } catch (_) {} }
@@ -3714,7 +3714,7 @@ $('#login-form').addEventListener('submit', async (e) => {
       state.token = ''; state.user = null;
       try { localStorage.removeItem('nb_token'); localStorage.removeItem('nb_user'); } catch (_) {}
       NB_SCOPE = ''; NB_SCOPE_ID = ''; NB_SCOPE_ORIGIN = '';
-      throw new Error('The server session could not be verified and secured on this device.');
+      throw new Error('Saved data could not be verified and secured on this device.');
     }
     await nbOfflineSessionSave(username, password, server, state.token, state.user);
     saveNativeSnapshot();
@@ -6623,7 +6623,7 @@ function loadSettings(){
 $('#save-server').addEventListener('click', () => {
   const v = normalizeErpBase(state.server) || normalizeErpBase(PUBLIC_SERVER);
   if (!v){
-    toast('Server unavailable — retrying automatically…', true);
+    toast('Waiting to connect…', true);
     return;
   }
   state.server = v;
@@ -6937,7 +6937,7 @@ function isAppShell(){
 }
 let updateInfo = null;
 let autoUpdateStarted = false;
-const PERMANENT_UPDATE_BASE = 'https://github.com/Ngibesh/namastebuddha-updates/releases/download/v13.39-build52';
+const PERMANENT_UPDATE_BASE = 'https://github.com/Ngibesh/namastebuddha-updates/releases/latest/download';
 const PERMANENT_MANIFEST_URL = PERMANENT_UPDATE_BASE + '/update_manifest.json';
 const PERMANENT_RELEASE_PATH = '/Ngibesh/namastebuddha-updates/releases/download/';
 function positiveUpdateInteger(value){
@@ -6992,11 +6992,15 @@ function isPermanentReleaseUrl(raw){
       && u.pathname.endsWith('/NamasteBuddha.apk');
   } catch (e) { return false; }
 }
-function updateDismissedFor(version){
-  try { return localStorage.getItem('nb_update_dismissed') === ('v' + version); } catch (e) { return false; }
+function updateDismissalKey(candidate){
+  return candidate.version_code + ':' + candidate.apk_sha256;
 }
-function rememberUpdateDismissal(version){
-  try { localStorage.setItem('nb_update_dismissed', 'v' + version); } catch (e) {}
+function updateDismissedFor(candidate){
+  try { return localStorage.getItem('nb_update_dismissed') === updateDismissalKey(candidate); }
+  catch (e) { return false; }
+}
+function rememberUpdateDismissal(candidate){
+  try { localStorage.setItem('nb_update_dismissed', updateDismissalKey(candidate)); } catch (e) {}
 }
 function showApkBanner(title, sub){
   const b = $('#apk-banner'); if (!b) return;
@@ -7052,7 +7056,15 @@ function openInstallSheet(){
   const close = () => wrap.remove();
   wrap.addEventListener('click', e => { if (e.target === wrap) close(); });
   document.getElementById('nbi-close').addEventListener('click', close);
-  document.getElementById('nbi-dl').addEventListener('click', () => { toast('Downloading from the update link…'); setTimeout(close, 1200); });
+  document.getElementById('nbi-dl').addEventListener('click', (e) => {
+    const native = window.NamasteNative;
+    if (native && native.openExternal) {
+      e.preventDefault();
+      native.openExternal(candidate.apk_url);
+    }
+    toast('Opening the install link…');
+    setTimeout(close, 1200);
+  });
   return true;
 }
 async function checkUpdate(manual){
@@ -7073,7 +7085,7 @@ async function checkUpdate(manual){
   const candidate = selectUpdateCandidate(apiInfo, permanentInfo);
   if (!candidate) {
     hideApkBanner();
-    if (st) st.textContent = 'Could not check updates. Open the QR link to reach the update server.';
+    if (st) st.textContent = 'Could not check updates. Open the install sheet for the current release.';
     if (btn) { btn.textContent = 'Try again'; btn.dataset.mode = 'check'; }
     return;
   }
@@ -7091,8 +7103,8 @@ async function checkUpdate(manual){
   if (canSelfInstall && !needsManualInstall) {
     if (st) st.textContent = 'Update available · ' + label + ' (you have v' + (native.name || have) + ')';
     if (btn) { btn.textContent = 'Update app now'; btn.dataset.mode = 'update'; }
-    if (!updateDismissedFor(candidate.version_name)) showApkBanner('App update ready · ' + label, 'Installs from the update link — tap Update');
-    if (!autoUpdateStarted && document.body.classList.contains('logged-in')) {
+    if (!updateDismissedFor(candidate)) showApkBanner('App update ready · ' + label, 'Installs from the update link — tap Update');
+    if (!autoUpdateStarted && !updateDismissedFor(candidate) && document.body.classList.contains('logged-in')) {
       autoUpdateStarted = true;
       setTimeout(() => { startApkUpdate(); }, 2500);
     }
@@ -7101,13 +7113,13 @@ async function checkUpdate(manual){
       ? 'Update ready · ' + label + ' · tap Download APK'
       : 'Android app ' + label + ' is ready to install from the update link.';
     if (btn) { btn.textContent = 'Download APK'; btn.dataset.mode = 'download'; }
-    if (needsManualInstall && !updateDismissedFor(candidate.version_name))
+    if (needsManualInstall && !updateDismissedFor(candidate))
       showApkBanner('App update ready · ' + label, 'Tap to open the permanent install link');
   }
 }
 $('#apk-banner-btn').addEventListener('click', () => { if (!startApkUpdate()) openInstallSheet(); });
 $('#apk-banner-x').addEventListener('click', () => {
-  if (updateInfo) rememberUpdateDismissal(updateInfo.version_name);
+  if (updateInfo) rememberUpdateDismissal(updateInfo);
   hideApkBanner();
 });
 $('#update-now').addEventListener('click', async () => {

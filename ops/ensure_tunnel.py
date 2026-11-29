@@ -25,8 +25,16 @@ TOPICS = (
     "https://ntfy.sh/nb-erp-c58a1d72f3",
     "https://ntfy.sh/nb-erp-b71d4e90a2",
 )
-EXPECTED_SHA = "BE54FE3F9BD41D4740A6C922ED6F16B6E63A2726FEADEB05C5CAEA57BB5E711F"
-EXPECTED_CODE = 53
+MANIFEST = HERE / "published" / "update_manifest.json"
+
+
+def expected_release() -> tuple[int, str]:
+    """Read the authoritative signed release identity instead of pinning a stale hash."""
+    data = json.loads(MANIFEST.read_text(encoding="utf-8-sig"))
+    return int(data.get("version_code") or 0), str(data.get("apk_sha256") or "").upper()
+
+
+EXPECTED_CODE, EXPECTED_SHA = expected_release()
 
 
 def healthy(url: str) -> bool:

@@ -786,11 +786,11 @@ struct GlobalSearchView: View {
         let id = UUID()
         requestID = id
         loading = true
+        defer { if requestID == id { loading = false } }
         let response = await repository.search(query, force: force)
         guard requestID == id, !Task.isCancelled else { return }
         results = response.results
         fromOfflineCache = response.fromOfflineCache
-        loading = false
     }
 
     @ViewBuilder private func searchDestination(_ result: ERPSearchResult) -> some View {

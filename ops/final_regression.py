@@ -17,6 +17,7 @@ import os
 import re
 import sqlite3
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -208,9 +209,11 @@ FEATURE_SOURCE_CHECKS = {
     "database.py": [
         "v9 -> v10: attribution on every notes/description-bearing module",
         '"courses", "daily_attendance", "expenses", "incomes",',
-        "SCHEMA_VERSION = 12",
+        "SCHEMA_VERSION = 13",
         "custom_bill_no TEXT DEFAULT ''",
         '_add_column(conn, _table, "custom_bill_no"',
+        "admission_time TEXT DEFAULT ''",
+        '_add_column(conn, "students", "admission_time", "TEXT DEFAULT \'\'")',
     ],
     "nepali_calendar.py": [
         "BS_MONTHS_NP = (", "बैशाख", "जेठ", "NP_DIGIT_MAP",
@@ -332,8 +335,17 @@ PUBLIC_PATHS = [
 ]
 
 
+def fresh_public_base() -> str:
+    """Re-read the published origin after an account-less tunnel rotation."""
+    try:
+        return (ROOT / "public_url.txt").read_text(encoding="ascii").strip().rstrip("/")
+    except OSError:
+        return ""
+
+
 def http(base: str, path: str, token: str | None = None, method: str = "GET",
          payload=None, timeout: int = 25):
+    global PUBLIC_BASE
     data = None
     headers = {"Accept": "*/*"}
     if token:
@@ -341,14 +353,30 @@ def http(base: str, path: str, token: str | None = None, method: str = "GET",
     if payload is not None:
         data = json.dumps(payload).encode("utf-8")
         headers["Content-Type"] = "application/json"
-    req = urllib.request.Request(base + path, data=data, headers=headers, method=method)
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return resp.status, dict(resp.headers), resp.read()
-    except urllib.error.HTTPError as exc:
-        return exc.code, dict(exc.headers), exc.read()
-    except Exception as exc:  # noqa: BLE001 - regression report, not production
-        return 0, {}, str(exc).encode("utf-8", "ignore")
+    candidates = [base]
+    for _ in range(2):
+        current = candidates[-1]
+        req = urllib.request.Request(current + path, data=data, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return resp.status, dict(resp.headers), resp.read()
+        except urllib.error.HTTPError as exc:
+            refreshed = fresh_public_base()
+            if (exc.code >= 500 and current.startswith("https://") and refreshed
+                    and refreshed != current and refreshed not in candidates):
+                PUBLIC_BASE = refreshed
+                candidates.append(refreshed)
+                continue
+            return exc.code, dict(exc.headers), exc.read()
+        except Exception as exc:  # noqa: BLE001 - regression report, not production
+            refreshed = fresh_public_base()
+            if (current.startswith("https://") and refreshed
+                    and refreshed != current and refreshed not in candidates):
+                PUBLIC_BASE = refreshed
+                candidates.append(refreshed)
+                continue
+            return 0, {}, str(exc).encode("utf-8", "ignore")
+    return 0, {}, b"public origin unreachable after tunnel refresh"
 
 
 for base in LOCAL_BASES + [PUBLIC_BASE]:
@@ -366,6 +394,38 @@ check("mobile: All Students / Namaste Accounting", status == 200
 
 apk_hash = sha256_bytes(APK.read_bytes())
 apk_size = APK.stat().st_size
+
+# The APK must contain the declared launcher activity in packaged bytecode.
+# Icon/signature/hash checks alone cannot detect an app whose classes were
+# omitted from DEX; that produces a silent install-with-no-launch failure.
+_native_manifest = (ROOT / "android-native/app/build/intermediates/merged_manifest/release/"
+                    "processReleaseMainManifest/AndroidManifest.xml")
+if not _native_manifest.is_file():
+    _native_manifest = ROOT / "android-native/app/src/main/AndroidManifest.xml"
+_launcher = None
+if _native_manifest.is_file():
+    _manifest_text = _native_manifest.read_text(encoding="utf-8", errors="ignore")
+    _lm = re.search(r'android:name="([^"]+MainActivity)"', _manifest_text)
+    _pm = re.search(r'\bpackage="([^"]+)"', _manifest_text)
+    _package = _pm.group(1) if _pm else "com.namastebuddha.nativeapp"
+    if _lm:
+        _raw_launcher = _lm.group(1)
+        if _raw_launcher.startswith("."):
+            _launcher = _package + _raw_launcher
+        elif "." not in _raw_launcher:
+            _launcher = _package + "." + _raw_launcher
+        else:
+            _launcher = _raw_launcher
+_dex_hits = 0
+if _launcher and APK.is_file():
+    _descriptor = ("L" + _launcher.replace(".", "/") + ";").encode("ascii")
+    with zipfile.ZipFile(APK) as _archive:
+        for _entry in _archive.namelist():
+            if re.fullmatch(r"classes(?:-\d+)?\.dex", _entry) and _descriptor in _archive.read(_entry):
+                _dex_hits += 1
+check("apk:launcher_class_in_dex", bool(_launcher) and _dex_hits > 0,
+      f"activity={_launcher} dex_hits={_dex_hits}")
+
 status, _, version_body = http(PUBLIC_BASE, "/api/app/version")
 try:
     ver = json.loads(version_body.decode("utf-8"))
@@ -595,12 +655,26 @@ try:
     import cv2  # available in the project's bundled Python
     manifest = json.loads((ROOT / "ops" / "published" / "update_manifest.json").read_text(
         encoding="utf-8"))
-    expected_live = (ROOT / "ops" / "published" / "LIVE_UPDATE_URL.txt").read_text(
-        encoding="ascii").strip()
     expected_public = str(manifest.get("universal_update") or "").strip()
-    live_qr = cv2.QRCodeDetector().detectAndDecode(cv2.imread(
-        str(ROOT / "ops" / "published" / "LIVE-UPDATE.png")))[0]
-    check("qr:live sheet decodes", live_qr == expected_live,
+
+    def decode_with_refresh(png: Path, url_file: Path):
+        """A rotating quick tunnel can rewrite the sheet while QA reads it."""
+        decoded = ""
+        expected = url_file.read_text(encoding="ascii").strip()
+        for attempt in range(3):
+            image = cv2.imread(str(png))
+            decoded = cv2.QRCodeDetector().detectAndDecode(image)[0] if image is not None else ""
+            expected = url_file.read_text(encoding="ascii").strip()
+            if decoded == expected:
+                return True, decoded, expected
+            time.sleep(2)
+        return False, decoded, expected
+
+    live_ok, live_qr, expected_live = decode_with_refresh(
+        ROOT / "ops" / "published" / "LIVE-UPDATE.png",
+        ROOT / "ops" / "published" / "LIVE_UPDATE_URL.txt",
+    )
+    check("qr:live sheet decodes", live_ok,
           f"decoded={live_qr[:80]} expected={expected_live[:80]}")
     perm_qr = cv2.QRCodeDetector().detectAndDecode(cv2.imread(
         str(ROOT / "ops" / "published" / "UNIVERSAL-UPDATE.png")))[0]

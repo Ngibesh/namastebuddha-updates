@@ -791,7 +791,7 @@ public class MainActivity extends Activity {
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-        settings.setUserAgentString(settings.getUserAgentString() + " NamasteBuddha/13.40");
+        settings.setUserAgentString(settings.getUserAgentString() + " NamasteBuddha/13.41");
         settings.setSupportMultipleWindows(false);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -885,6 +885,10 @@ public class MainActivity extends Activity {
                     return handleSpecial(uri);
                 }
                 if (request.isForMainFrame()) {
+                    if (isPermanentReleaseDownload(url)) {
+                        openExternal(url);
+                        return true;
+                    }
                     if (isTrustedPageUrl(url)) return false;
                     rejectUntrustedOrigin(view, url);
                     return true;
@@ -1034,7 +1038,9 @@ public class MainActivity extends Activity {
             public void onDownloadStart(String url, String userAgent, String contentDisposition,
                                         String mimetype, long contentLength) {
                 try {
-                    if (!isCurrentCallerTrusted() || !NativeSecurity.sameOrigin(url, activeOrigin)
+                    boolean permitted = NativeSecurity.sameOrigin(url, activeOrigin)
+                            || isPermanentReleaseDownload(url);
+                    if (!isCurrentCallerTrusted() || !permitted
                             || !NativeSecurity.isAllowedNetworkUrl(url)) return;
                     Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -1897,11 +1903,28 @@ public class MainActivity extends Activity {
         return false;
     }
 
+    /** Narrow handoff for the signed release APK; every other URL stays locked down. */
+    private static boolean isPermanentReleaseDownload(String raw) {
+        try {
+            String target = clean(raw);
+            URI uri = new URI(target);
+            String path = uri.getPath();
+            return "https".equalsIgnoreCase(uri.getScheme())
+                    && "github.com".equalsIgnoreCase(uri.getHost())
+                    && path != null
+                    && path.startsWith("/Ngibesh/namastebuddha-updates/releases/")
+                    && path.endsWith("/NamasteBuddha.apk");
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     private void openExternal(String url) {
         try {
             String target = clean(url);
-            if (target == null || !isCurrentCallerTrusted()
-                    || !NativeSecurity.sameOrigin(target, activeOrigin)
+            boolean permitted = NativeSecurity.sameOrigin(target, activeOrigin)
+                    || isPermanentReleaseDownload(target);
+            if (target == null || !isCurrentCallerTrusted() || !permitted
                     || !NativeSecurity.isAllowedNetworkUrl(target)) return;
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(target))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

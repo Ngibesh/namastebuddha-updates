@@ -12,9 +12,9 @@ OPS = ROOT / "ops"
 PYTHON = ROOT / "apk/devtools/python/python.exe"
 SPEC = ROOT / "NamasteBuddha.spec"
 TMP = ROOT / ".tmp" / "pyinstaller"
-STAGE_DIST = ROOT / "dist_v53_rebuild"
-STAGE_BUILD = ROOT / "build_v53_rebuild"
-FINAL_DIST = ROOT / "dist_v53" / "NamasteBuddha"
+STAGE_DIST = ROOT / "dist_v54_rebuild"
+STAGE_BUILD = ROOT / "build_v54_rebuild"
+FINAL_DIST = ROOT / "dist_v54" / "NamasteBuddha"
 CREATE_NO_WINDOW = 0x08000000
 
 

@@ -37,7 +37,7 @@ class DesktopUpdateTests(unittest.TestCase):
 
     def test_launcher_wires_silent_update_check(self):
         source = (ROOT / "main.py").read_text(encoding="utf-8")
-        self.assertIn("APP_BUILD = 52", source)
+        self.assertIn("APP_BUILD = 54", source)
         self.assertIn('name="desktop-auto-update"', source)
         self.assertIn("def _check_desktop_update(self):", source)
         self.assertIn("apply_desktop_update.py", source)

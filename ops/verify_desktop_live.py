@@ -34,12 +34,20 @@ while attempts < MAX_ATTEMPTS:
         break
     url = current_url()
     try:
-        headers = {"Range": f"bytes={downloaded}-"}
+        headers = {"Range": f"bytes={downloaded}-"} if downloaded else {}
         request = urllib.request.Request(url, headers=headers)
         with urllib.request.urlopen(request, timeout=90) as response:
-            if response.status == 200 and downloaded:
+            content_range = response.headers.get("Content-Range", "")
+            if (response.status == 200 and downloaded) or (
+                response.status == 206 and downloaded
+                and not content_range.startswith(f"bytes {downloaded}-")
+            ):
+                # A fresh signed GitHub asset URL (or a replaced release asset)
+                # invalidates the partial file. Restart instead of retrying a
+                # range that can never be satisfied.
                 PART.unlink(missing_ok=True)
                 downloaded = 0
+                print("RESET", attempts, "partial invalid for", url)
             with PART.open("ab") as handle:
                 while True:
                     chunk = response.read(1024 * 1024)
@@ -50,6 +58,10 @@ while attempts < MAX_ATTEMPTS:
         print("CHUNK", attempts, "downloaded", downloaded, "of", EXPECTED_BYTES, "url", url)
     except Exception as exc:
         print("RETRY", attempts, type(exc).__name__, str(exc)[:160], "downloaded", downloaded)
+        # GitHub release-asset redirects are signed per request. Once a signed
+        # blob expires mid-download, resuming that range loops on 404 forever.
+        PART.unlink(missing_ok=True)
+        downloaded = 0
         time.sleep(2)
 
 actual_bytes = PART.stat().st_size if PART.exists() else 0

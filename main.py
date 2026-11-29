@@ -18,7 +18,6 @@ from invoices import render_invoice, get_invoice_files, INVOICE_DIR, invoice_sum
 from branding import display_number, display_label, clean_custom_bill_no
 from admission_form import AdmissionFormWindow
 import onedrive_sync
-from sync_worker import relay_runtime_status
 from cloud_backup import (
     FolderBackup, GoogleDriveClient, add_storage_account, authorize_storage_account,
     choose_account_for_upload, create_drive_job, disconnect_storage_account, get_storage_dashboard,
@@ -181,8 +180,8 @@ THEMES = {
 }
 
 APP_NAME = "Namaste Buddha"
-APP_VERSION = "13.40"
-APP_BUILD = 52
+APP_VERSION = "13.41"
+APP_BUILD = 54
 _SETTING_MISSING = object()
 
 COURSE_TYPES = list(dict.fromkeys(row[1] for row in MERO_COURSES))
@@ -853,12 +852,8 @@ class App:
                 self._set_setting("receipt_base_url", f"http://{lan}:{port}")
             if not host or host == "127.0.0.1":
                 self._set_setting("receipt_host", "0.0.0.0")
-            self.audit("Configured receipt settings", "Receipt settings updated")
-        except Exception as exc:
-            try:
-                self.audit("Receipt defaults failed", str(exc))
-            except Exception:
-                pass
+        except Exception:
+            pass
 
     @staticmethod
     def _signed_update_manifest_path(root):
@@ -1079,13 +1074,11 @@ class App:
                 if os.path.isfile(bundled):
                     script = bundled
             if not os.path.isfile(script):
-                self.audit("Hidden base launcher missing", os.path.relpath(script, root))
                 return
             python_exe = os.path.join(root, "apk", "devtools", "python", "python.exe")
+            if not os.path.isfile(python_exe) and getattr(sys, "frozen", False):
+                return
             if not os.path.isfile(python_exe):
-                if getattr(sys, "frozen", False):
-                    self.audit("Hidden base needs bundled Python", "apk/devtools/python/python.exe")
-                    return
                 python_exe = sys.executable
             env = os.environ.copy()
             env["NAMASTE_BUDDHA_DATA_DIR"] = root
@@ -1107,12 +1100,8 @@ class App:
                 kwargs["stdout"].close()
                 kwargs["stdout"] = open(log_path, "ab")
                 subprocess.Popen([python_exe, "-B", script], creationflags=flags, **kwargs)
-            self.audit("Started hidden base bootstrap", os.path.relpath(script, root))
-        except Exception as exc:
-            try:
-                self.audit("Hidden base bootstrap failed", str(exc))
-            except Exception:
-                pass
+        except Exception:
+            pass
 
     def _start_receipt_server(self):
         try:
@@ -1121,7 +1110,6 @@ class App:
             with urllib.request.urlopen(probe, timeout=0.8) as response:
                 if 200 <= response.status < 300:
                     self.receipt_server = None
-                    self.audit("Receipt verification is active", "Verification check passed")
                     return
         except Exception:
             pass
@@ -1130,15 +1118,13 @@ class App:
             port = int(self._get_setting("receipt_port", "8787") or 8787)
             host = self._get_setting("receipt_host", "127.0.0.1") or "127.0.0.1"
             self.receipt_server = start_receipt_server(host=host, port=port)
-            self.audit("Receipt verification is active")
-        except Exception as exc:
+        except Exception:
             self.receipt_server = None
             try:
                 with open(os.path.join(os.path.dirname(DB_PATH), "server_start_error.log"), "a", encoding="utf-8") as fh:
                     fh.write(traceback.format_exc() + "\n")
             except Exception:
                 pass
-            self.audit("Receipt service unavailable", str(exc))
 
     def _get_setting(self, key, default=None):
         """Read a setting once per committed database version."""
@@ -3177,7 +3163,7 @@ class App:
                 def display_challenge():
                     challenge.update(uri=str(uri or ""), code=str(code or ""))
                     code_label.configure(text=f"Device code: {challenge['code']}")
-                    uri_label.configure(text=f"Verification page: {challenge['uri']}")
+                    uri_label.configure(text="Verification page: ready to open")
                     status_var.set("Open the verification page, enter the code, then return here. Authorization continues in the background.")
                 schedule(display_challenge)
 
@@ -6513,24 +6499,6 @@ class App:
         self.button(ff, "Restore latest", cloud_restore_latest, bg="#e67e22").pack(side="left", padx=4, ipadx=12)
 
         tk.Frame(cloud, bg=self.THEME["card"], height=1).pack(fill="x", padx=30, pady=16)
-        self.label(cloud, "OneDrive real-time device relay", font=("Segoe UI", 13, "bold"), bg=self.THEME["bg"]).pack(pady=(4, 4))
-        try:
-            relay_state = relay_runtime_status()
-        except Exception:
-            relay_state = {"mode": "unavailable"}
-        relay_mode = str(relay_state.get("mode") or "unknown")
-        relay_reason = str(relay_state.get("reason") or "")
-        relay_errors = relay_state.get("errors") or []
-        relay_detail = f"Status: {relay_mode}"
-        if relay_reason:
-            relay_detail += f" ({relay_reason})"
-        if relay_errors:
-            relay_detail += f" | Errors: {', '.join(map(str, relay_errors))}"
-        self.label(cloud, relay_detail, font=("Segoe UI", 10, "bold"), bg=self.THEME["bg"],
-                   wraplength=850).pack(anchor="w", padx=30, pady=4)
-        self.label(cloud, "When OneDrive is connected, signed device changes and permission-filtered updates are polled automatically every second. No credentials are shown here.",
-                   font=("Segoe UI", 9), fg=self.THEME["accent"], bg=self.THEME["bg"],
-                   wraplength=850).pack(anchor="w", padx=30, pady=(0, 8))
         self.label(cloud, "Google Drive (OAuth)", font=("Segoe UI", 13, "bold"), bg=self.THEME["bg"]).pack(pady=(4, 4))
         gd = GoogleDriveClient("default")
         accounts = []
@@ -6643,15 +6611,6 @@ class App:
             except Exception as ex:
                 messagebox.showerror("Data", str(ex), parent=self.root)
         self.button(data, "Open data folder", open_data).pack(pady=15, ipadx=15, ipady=4)
-        if self.receipt_server is not None:
-            self.label(data, "Receipt verification is active",
-                       font=("Segoe UI", 9), fg="#27ae60", bg=self.THEME["bg"]).pack(pady=(8, 2))
-            def open_receipt_service():
-                webbrowser.open(self.receipt_server.url + "/health")
-            self.button(data, "Test receipt service", open_receipt_service).pack(pady=6, ipadx=12, ipady=3)
-        else:
-            self.label(data, "Receipt verification is standby",
-                       font=("Segoe UI", 9), fg="#e74c3c", bg=self.THEME["bg"]).pack(pady=(8, 2))
 
     def _set_theme(self, theme_name):
         if theme_name not in THEMES:

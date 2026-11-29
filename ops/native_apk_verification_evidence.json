@@ -1,22 +1,23 @@
 {
   "agent": "native_mobile_worker",
-  "verified_at": "2026-11-29T06:33:21.616353+00:00",
+  "verified_at": "2026-11-29T10:46:48.846445+00:00",
   "apk_source": "F:\\NamasteBuddhaERP\\android-native\\app\\build\\outputs\\apk\\release\\app-release.apk",
   "apk_published": "F:\\NamasteBuddhaERP\\ops\\published\\NamasteBuddha.apk",
-  "version_name": "13.40",
-  "version_code": 53,
+  "version_name": "13.41",
+  "version_code": 54,
   "package": "com.namastebuddha.nativeapp",
-  "sha256": "BE54FE3F9BD41D4740A6C922ED6F16B6E63A2726FEADEB05C5CAEA57BB5E711F",
-  "bytes": 22347549,
+  "sha256": "72547BFA0C98AF87A1C1E8970438116C48CB0CDB9CE1ABBFE513FDEAE599D3A4",
+  "bytes": 22761304,
   "build_log": "F:\\NamasteBuddhaERP\\ops\\build_native_retry_loop_online.log",
   "build_success_attempt": "manual_strategy_3",
-  "aapt_badging_line": "package: name='com.namastebuddha.nativeapp' versionCode='53' versionName='13.40'",
+  "aapt_badging_line": "package: name='com.namastebuddha.nativeapp' versionCode='54' versionName='13.41'",
   "passed": [
     "build_exit_0",
     "apk_exists",
     "apksigner_v2_v3_true",
     "aapt_package_version",
     "native_no_wrapper_scan",
+    "launcher_class_in_dex",
     "sha256_and_bytes_recorded",
     "published_apk_copy",
     "local_manifest_hash_updated"
@@ -24,7 +25,7 @@
   "failed": [],
   "outputs": {
     "native_apksigner_verify.txt": "Verifies\nVerified using v1 scheme (JAR signing): false\nVerified using v2 scheme (APK Signature Scheme v2): true\nVerified using v3 scheme (APK Signature Scheme v3): true\nVerified using v3.1 scheme (APK Signature Scheme v3.1): false\nVerified using v4 scheme (APK Signature Scheme v4): false\nVerified for SourceStamp: false\nNumber of signers: 1\nSigner #1 certificate DN: CN=Namaste Buddha ERP, OU=ERP, O=Namaste Buddha, L=Kathmandu, ST=Bagmati, C=NP\nSigner #1 certificate SHA-256 digest: 112aadf0f60d752aeaf7f3c7cebc2ff3dd073bd2706f6b795b4861d70926dad7\nSigner #1 certificate SHA-1 digest: bae14422014174aae8c4b4b9e26c66253e46f14f\nSigner #1 certificate MD5 digest: e0378f4bb9dac5b14d66001365dcc037\nSigner #1 key algorithm: RSA\nSigner #1 key size (bits): 2048\nSigner #1 public key SHA-256 digest: 06fe7350db46ddaf706112a106bb76ea759452975fdccfb6f7d21a4f716acf2e\nSigner #1 public key SHA-1 digest: 4f112b020a65cfbc78c542072805437db7775c2d\nSigner #1 public key MD5 digest: 8fab2132351adcb4b67d1ef700ebbc15\n",
-    "native_aapt_badging.txt": "package: name='com.namastebuddha.nativeapp' versionCode='53' versionName='13.40' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'\nsdkVersion:'26'\ntargetSdkVersion:'34'\nuses-permission: name='android.permission.INTERNET'\nuses-permission: name='android.permission.ACCESS_NETWORK_STATE'\nuses-permission: name='com.namastebuddha.nativeapp.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'\napplication-label:'Namaste Buddha'\napplication-icon-160:'res/mipmap-mdpi-v4/ic_launcher.png'\napplication-icon-240:'res/mipmap-hdpi-v4/ic_launcher.png'\napplication-icon-320:'res/mipmap-xhdpi-v4/ic_launcher.png'\napplication-icon-480:'res/mipmap-xxhdpi-v4/ic_launcher.png'\napplication-icon-640:'res/mipmap-xxxhdpi-v4/ic_launcher.png'\napplication: label='Namaste Buddha' icon='res/mipmap-mdpi-v4/ic_launcher.png'\nlaunchable-activity: name='com.namastebuddha.nativeapp.MainActivity'  label='' icon=''\nfeature-group: label=''\n  uses-feature: name='android.hardware.faketouch'\n  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'\nmain\nother-receivers\nsupports-screens: 'small' 'normal' 'large' 'xlarge'\nsupports-any-density: 'true'\nlocales: '--_--'\ndensities: '160' '240' '320' '480' '640'\n",
+    "native_aapt_badging.txt": "package: name='com.namastebuddha.nativeapp' versionCode='54' versionName='13.41' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'\nsdkVersion:'26'\ntargetSdkVersion:'34'\nuses-permission: name='android.permission.INTERNET'\nuses-permission: name='android.permission.ACCESS_NETWORK_STATE'\nuses-permission: name='android.permission.ACCESS_WIFI_STATE'\nuses-permission: name='com.namastebuddha.nativeapp.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'\napplication-label:'Namaste Buddha'\napplication-icon-160:'res/mipmap-mdpi-v4/ic_launcher.png'\napplication-icon-240:'res/mipmap-hdpi-v4/ic_launcher.png'\napplication-icon-320:'res/mipmap-xhdpi-v4/ic_launcher.png'\napplication-icon-480:'res/mipmap-xxhdpi-v4/ic_launcher.png'\napplication-icon-640:'res/mipmap-xxxhdpi-v4/ic_launcher.png'\napplication: label='Namaste Buddha' icon='res/mipmap-mdpi-v4/ic_launcher.png'\nlaunchable-activity: name='com.namastebuddha.nativeapp.MainActivity'  label='' icon=''\nfeature-group: label=''\n  uses-feature: name='android.hardware.faketouch'\n  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'\n  uses-feature: name='android.hardware.wifi'\n  uses-implied-feature: name='android.hardware.wifi' reason='requested android.permission.ACCESS_WIFI_STATE permission'\nmain\nother-receivers\nsupports-screens: 'small' 'normal' 'large' 'xlarge'\nsupports-any-density: 'true'\nlocales: '--_--'\ndensities: '160' '240' '320' '480' '640'\n",
     "native_wrapper_scan.txt": "FILES 255 FAILURES 0\n\nRC 0\n"
   }
 }

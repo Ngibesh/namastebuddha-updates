@@ -468,16 +468,12 @@ def devices_page():
     latest = ""
     latest_code = 0
     try:
-        apk_path = _find_apk() or ""
-        manifest = os.path.join(os.path.dirname(apk_path), "AndroidManifest.xml")
-        with open(manifest, "r", encoding="utf-8") as h:
-            text = h.read()
-        found = re.search(r'android:versionName="([^"]+)"', text)
-        latest = found.group(1) if found else ""
-        found_code = re.search(r'android:versionCode="(\d+)"', text)
-        latest_code = int(found_code.group(1)) if found_code else 0
+        release = _apk_release_info()
+        latest = str(release.get("version_name") or "")
+        latest_code = int(release.get("version_code") or 0)
     except Exception:
         latest = ""
+        latest_code = 0
 
     def is_current(build):
         code, _, _name = (build or "").partition("-")
@@ -1212,6 +1208,7 @@ class StudentCreateRequest(BaseModel):
     photo_base64: str = ""
     custom_bill_no: str = ""
     admission_date: str = Field(default_factory=lambda: datetime.date.today().isoformat())
+    admission_time: str = ""
     instructor_id: int | None = None
     notes: str = Field(default="", max_length=2000)
 
@@ -1242,6 +1239,7 @@ class StudentUpdateRequest(BaseModel):
     custom_bill_no: str | None = None
     status: str | None = None
     admission_date: str | None = None
+    admission_time: str | None = None
     instructor_id: int | None = None
     notes: str | None = Field(default=None, max_length=2000)
 
@@ -1978,7 +1976,7 @@ def api_students(q: str = "", course: str = "", sort: str = "",
         select = (
             "SELECT s.id,s.admission_no,s.name,s.father_name,s.phone,s.email,s.license_category,"
             "       s.package_name,s.admission_amount,s.discount_amount,s.final_amount,s.advance_amount,"
-            "       s.status,s.admission_date,s.version,s.custom_bill_no,"
+            "       s.status,s.admission_date,s.admission_time,s.version,s.custom_bill_no,"
             "       (SELECT c.name FROM student_courses sc JOIN courses c ON c.id=sc.course_id"
             "         WHERE sc.student_id=s.id ORDER BY sc.id DESC LIMIT 1) AS course_name,"
             "       (SELECT c.type FROM student_courses sc JOIN courses c ON c.id=sc.course_id"
@@ -2331,16 +2329,16 @@ def api_create_student(payload: StudentCreateRequest, user=Depends(_current_user
             """INSERT INTO students(admission_no,name,father_name,mother_name,address,temporary_address,
                citizenship,dob,blood_group,medical_notes,phone,email,license_category,package_name,
                admission_amount,discount_amount,final_amount,advance_amount,
-               admission_date,guardian,emergency_contact,photo_path,status,created_at,updated_at,
+               admission_date,admission_time,guardian,emergency_contact,photo_path,status,created_at,updated_at,
                issued_by,custom_bill_no,idempotency_key,instructor_id,notes)
-               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (admission_no, name, payload.father_name.strip(), payload.mother_name.strip(),
              payload.address.strip(), payload.temporary_address.strip(), payload.citizenship.strip(),
              payload.dob.strip(), payload.blood_group.strip(), payload.medical_notes.strip(),
              phone, payload.email.strip(),
              payload.license_category.strip(), package_name,
              float(admission_amount), float(discount_amount), float(final_amount), 0.0,
-             admission_date, payload.guardian.strip(), emergency, photo_path,
+             admission_date, payload.admission_time.strip(), payload.guardian.strip(), emergency, photo_path,
              "Active", now, now, user.get("full_name") or user["username"], custom_bill_no, idem,
              instructor_id, payload.notes.strip()),
         )
@@ -2366,6 +2364,7 @@ def api_create_student(payload: StudentCreateRequest, user=Depends(_current_user
             "amount": float(admission_amount), "discount_amount": float(discount_amount),
             "final_amount": float(final_amount), "advance_amount": 0.0,
             "admission_date": admission_date,
+            "admission_time": payload.admission_time.strip(),
             "custom_bill_no": custom_bill_no,
         })
         payment = None
@@ -2479,7 +2478,7 @@ def api_update_student(student_id: int, payload: StudentUpdateRequest, user=Depe
                "temporary_address", "citizenship", "dob", "blood_group", "medical_notes",
                "license_category", "package_name", "admission_amount", "discount_amount",
                "guardian", "emergency_contact", "custom_bill_no", "status",
-               "admission_date", "instructor_id", "notes"}
+               "admission_date", "admission_time", "instructor_id", "notes"}
     fields = [key for key in updates if key in allowed]
     if photo_data:
         updates["photo_path"] = _save_student_photo(photo_data, f"student-{student_id}")
@@ -3086,13 +3085,14 @@ def api_import_bulk(payload: dict, user=Depends(_current_user)):
                 adm = "IMP-%05d" % nxt
             conn.execute(
                 """INSERT INTO students(admission_no,name,father_name,mother_name,address,temporary_address,
-                        phone,guardian,emergency_contact,email,license_category,package_name,admission_date,
+                        phone,guardian,emergency_contact,email,license_category,package_name,admission_date,admission_time,
                         status,progress,notes,created_at,updated_at,version,issued_by)
-                   VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,datetime('now'),datetime('now'),1,?)""",
+                   VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,datetime('now'),datetime('now'),1,?)""",
                 (adm, name, item.get("father_name"), item.get("mother_name"), item.get("address"),
                  item.get("temporary_address"), phone, item.get("guardian"),
                  item.get("emergency_contact"), item.get("email"), item.get("license_category"),
                  item.get("package_name"), item.get("admission_date") or datetime.date.today().isoformat(),
+                 item.get("admission_time") or "",
                  item.get("status") or "Active", as_int(item.get("progress"), 0),
                  item.get("notes"), issued_by),
             )
@@ -6475,6 +6475,41 @@ def api_delete_course(course_id: int, user=Depends(_current_user)):
 # Mobile APK delivery (public). Solves cloud-drive download problems: the phone
 # downloads the signed APK straight from this server over HTTPS.
 # ---------------------------------------------------------------------------
+def _authoritative_apk_meta():
+    """Read the signed release manifest; never infer the shipping APK by filename.
+
+    Legacy WebView builds and stale local copies are rejected by hash/size in
+    ``_find_apk`` even when they still exist on disk.
+    """
+    try:
+        from database import DB_PATH as _db_path
+        root = os.path.dirname(_db_path)
+    except Exception:
+        root = os.path.dirname(os.path.abspath(__file__))
+    path = os.path.join(root, "ops", "published", "update_manifest.json")
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            meta = json.load(fh)
+    except Exception:
+        return {}
+    nested = meta.get("version") if isinstance(meta.get("version"), dict) else {}
+    try:
+        size = int(meta.get("apk_bytes") or 0)
+    except (TypeError, ValueError):
+        size = 0
+    try:
+        code = int(meta.get("version_code") or nested.get("version_code") or 0)
+    except (TypeError, ValueError):
+        code = 0
+    return {
+        "sha256": str(meta.get("apk_sha256") or "").strip().upper(),
+        "size": size,
+        "version_code": code,
+        "version_name": str(meta.get("version_name") or nested.get("version_name") or ""),
+        "apk_url": str(meta.get("apk_permanent_url") or meta.get("android_apk") or ""),
+    }
+
+
 def _apk_candidates():
     env = (os.environ.get("NAMASTE_APK_PATH") or "").strip()
     candidates = []
@@ -6486,22 +6521,40 @@ def _apk_candidates():
     except Exception:
         root = os.path.dirname(os.path.abspath(__file__))
     candidates.extend([
-        # The published native APK is the shipping artifact. Legacy WebView
-        # copies must never be served as the current install/update target.
+        # The published native APK is the shipping artifact. Historical WebView
+        # copies are deliberately absent and are also rejected by hash/size.
         os.path.join(root, "ops", "published", "NamasteBuddha.apk"),
         os.path.join(root, "android-native", "app", "build", "outputs", "apk", "release", "app-release.apk"),
-        os.path.join(root, "android", "NamasteBuddha.apk"),
         os.path.join(root, "INSTALL-ON-PHONE", "NamasteBuddha.apk"),
-        os.path.join(root, "NamasteBuddha.apk"),
-        os.path.join(os.path.dirname(os.path.abspath(__file__)), "NamasteBuddha.apk"),
     ])
     return candidates
 
 
 def _find_apk():
+    expected = _authoritative_apk_meta()
+    expected_sha = expected.get("sha256") or ""
+    expected_size = expected.get("size") or 0
+    if not expected_sha and not expected_size:
+        return None
     for path in _apk_candidates():
-        if path and os.path.isfile(path) and os.path.getsize(path) > 100000:
-            return path
+        if not path or not os.path.isfile(path):
+            continue
+        try:
+            size = os.path.getsize(path)
+        except OSError:
+            continue
+        if size <= 100000 or (expected_size and size != expected_size):
+            continue
+        digest = hashlib.sha256()
+        try:
+            with open(path, "rb") as fh:
+                for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+                    digest.update(chunk)
+        except OSError:
+            continue
+        if expected_sha and digest.hexdigest().upper() != expected_sha:
+            continue
+        return path
     return None
 
 
@@ -6511,7 +6564,7 @@ def _apk_release_info():
     import re
 
     info = {
-        "path": None, "version_code": 53, "version_name": "13.40",
+        "path": None, "version_code": 54, "version_name": "13.41",
         "size": 0, "sha256": "", "public_base": "",
     }
     try:
@@ -6550,6 +6603,16 @@ def _apk_release_info():
         except OSError:
             info["size"] = 0
             info["sha256"] = ""
+    expected = _authoritative_apk_meta()
+    if info["path"] and expected:
+        if expected.get("sha256") and info["sha256"] != expected["sha256"]:
+            info["path"] = None
+            info["size"] = 0
+            info["sha256"] = ""
+        elif expected.get("size") and info["size"] != expected["size"]:
+            info["path"] = None
+            info["size"] = 0
+            info["sha256"] = ""
     try:
         info["public_base"] = (receipt_base_url() or "").rstrip("/")
     except Exception:
@@ -6563,7 +6626,7 @@ def _desktop_release_info():
     import json as _json
 
     info = {
-        "path": None, "version_name": "13.40", "version_code": 53,
+        "path": None, "version_name": "13.41", "version_code": 54,
         "size": 0, "sha256": "",
     }
     try:

@@ -119,7 +119,7 @@ def launch_detached(binary: str) -> int:
         # no flashing console, and no WMI/VBS dependency. Breakaway keeps the
         # tunnel alive after the launcher shell exits.
         command = [binary, "tunnel", "--url", ORIGIN, "--no-autoupdate",
-                   "--protocol", "quic", "--edge-ip-version", "4"]
+                   "--protocol", "http2", "--edge-ip-version", "4"]
         flags = DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW
         with LOG_PATH.open("ab") as log_file:
             try:
@@ -136,7 +136,7 @@ def launch_detached(binary: str) -> int:
                 )
         return proc.pid
     command = [binary, "tunnel", "--url", ORIGIN, "--no-autoupdate",
-               "--protocol", "quic", "--edge-ip-version", "4"]
+               "--protocol", "http2", "--edge-ip-version", "4"]
     with LOG_PATH.open("ab") as log_file:
         proc = subprocess.Popen(
             command,

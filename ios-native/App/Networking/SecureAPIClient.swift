@@ -104,6 +104,13 @@ public final class SecureAPIClient: NSObject, @unchecked Sendable {
     public static let documentLimit = 12_000_000
     public static let bootstrapURL = "https://namaste-buddha-updates.pages.dev/discovery.json"
 
+    private var userAgent: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "unknown"
+        let build = info?["CFBundleVersion"] as? String ?? "0"
+        return "NamasteBuddhaNative/\(version) (\(build))"
+    }
+
     private lazy var session: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 20
@@ -165,7 +172,7 @@ public final class SecureAPIClient: NSObject, @unchecked Sendable {
         request.httpMethod = method
         request.timeoutInterval = 20
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("NamasteBuddhaNative/13.39", forHTTPHeaderField: "User-Agent")
+        request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         request.setValue("en-US", forHTTPHeaderField: "Accept-Language")
         if let token, !token.isEmpty { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let idempotencyKey, !idempotencyKey.isEmpty {
@@ -236,7 +243,7 @@ public final class SecureAPIClient: NSObject, @unchecked Sendable {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData)
         request.timeoutInterval = 30
         request.setValue("application/pdf,image/png", forHTTPHeaderField: "Accept")
-        request.setValue("NamasteBuddhaNative/13.39", forHTTPHeaderField: "User-Agent")
+        request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         let (data, response) = try await perform(request, maximumBytes: documentLimit)
         guard (200..<300).contains(response.statusCode) else {
             throw APIError.http(status: response.statusCode,

@@ -1,0 +1,98 @@
+BUILD_CMD F:\NamasteBuddhaERP\apk\devtools\python\python.exe -B -m PyInstaller F:\NamasteBuddhaERP\NamasteBuddha.spec --clean --noconfirm --distpath F:\NamasteBuddhaERP\dist_v54_rebuild --workpath F:\NamasteBuddhaERP\build_v54_rebuild --log-level INFO
+PYINSTALLER_RC 0
+STDOUT_TAIL pygame-ce 2.5.7 (SDL 2.32.10, Python 3.12.10)
+
+STDERR_TAIL  import 'starlette.authentication'
+72916 INFO: Analyzing hidden import 'starlette.config'
+72925 INFO: Analyzing hidden import 'starlette.endpoints'
+72933 INFO: Analyzing hidden import 'starlette.middleware.authentication'
+72938 INFO: Analyzing hidden import 'starlette.middleware.opentelemetry'
+72947 INFO: Analyzing hidden import 'starlette.schemas'
+72955 INFO: Analyzing hidden import 'pydantic.alias_generators'
+72958 INFO: Analyzing hidden import 'pydantic.class_validators'
+72959 INFO: Analyzing hidden import 'pydantic.datetime_parse'
+72960 INFO: Analyzing hidden import 'pydantic.decorator'
+72961 INFO: Analyzing hidden import 'pydantic.deprecated.decorator'
+72977 INFO: Analyzing hidden import 'pydantic.env_settings'
+72978 INFO: Analyzing hidden import 'pydantic.error_wrappers'
+72980 INFO: Analyzing hidden import 'pydantic.experimental'
+72981 INFO: Analyzing hidden import 'pydantic.experimental.arguments_schema'
+72983 INFO: Analyzing hidden import 'pydantic.experimental.missing_sentinel'
+72985 INFO: Analyzing hidden import 'pydantic.experimental.pipeline'
+73018 INFO: Analyzing hidden import 'pydantic.generics'
+73019 INFO: Analyzing hidden import 'pydantic.json'
+73020 INFO: Analyzing hidden import 'pydantic.mypy'
+73091 INFO: Analyzing hidden import 'pydantic.parse'
+73093 INFO: Analyzing hidden import 'pydantic.schema'
+73094 INFO: Analyzing hidden import 'pydantic.tools'
+73096 INFO: Analyzing hidden import 'pydantic.typing'
+73097 INFO: Analyzing hidden import 'pydantic.utils'
+73098 INFO: Analyzing hidden import 'pydantic.v1._hypothesis_plugin'
+73117 INFO: Analyzing hidden import 'pydantic.v1.generics'
+73133 INFO: Analyzing hidden import 'pydantic.v1.mypy'
+73176 INFO: Analyzing hidden import 'pydantic.validators'
+73177 INFO: Analyzing hidden import 'anyio._backends'
+73178 INFO: Analyzing hidden import 'anyio._backends._asyncio'
+73336 INFO: Analyzing hidden import 'anyio._backends._trio'
+73409 INFO: Analyzing hidden import 'anyio.pytest_plugin'
+73428 INFO: Analyzing hidden import 'anyio.streams.file'
+73435 INFO: Analyzing hidden import 'anyio.streams.text'
+73445 INFO: Processing module hooks (post-graph stage)...
+73454 WARNING: Hidden import "_cffi_backend" not found!
+73825 WARNING: Hidden import "tzdata" not found!
+74240 INFO: Processing standard module hook 'hook-PIL.SpiderImagePlugin.py' from 'F:\\NamasteBuddhaERP\\apk\\devtools\\python\\Lib\\site-packages\\PyInstaller\\hooks'
+74580 INFO: Processing standard module hook 'hook-_tkinter.py' from 'F:\\NamasteBuddhaERP\\apk\\devtools\\python\\Lib\\site-packages\\PyInstaller\\hooks'
+74612 INFO: Performing binary vs. data reclassification (967 entries)
+75219 INFO: Looking for ctypes DLLs
+75351 INFO: Analyzing run-time hooks ...
+75361 INFO: Including run-time hook 'pyi_rth_pkgutil.py' from 'F:\\NamasteBuddhaERP\\apk\\devtools\\python\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+75365 INFO: Including run-time hook 'pyi_rth_multiprocessing.py' from 'F:\\NamasteBuddhaERP\\apk\\devtools\\python\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+75368 INFO: Including run-time hook 'pyi_rth_inspect.py' from 'F:\\NamasteBuddhaERP\\apk\\devtools\\python\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+75373 INFO: Including run-time hook 'pyi_rth_setuptools.py' from 'F:\\NamasteBuddhaERP\\apk\\devtools\\python\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+75375 INFO: Including run-time hook 'pyi_rth_pywintypes.py' from 'F:\\NamasteBuddhaERP\\apk\\devtools\\python\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\rthooks'
+75376 INFO: Including run-time hook 'pyi_rth_pythoncom.py' from 'F:\\NamasteBuddhaERP\\apk\\devtools\\python\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\rthooks'
+75379 INFO: Including run-time hook 'pyi_rth__tkinter.py' from 'F:\\NamasteBuddhaERP\\apk\\devtools\\python\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+75455 INFO: Creating base_library.zip...
+76093 INFO: Looking for dynamic libraries
+82730 INFO: Extra DLL search directories (AddDllDirectory): ['F:\\NamasteBuddhaERP\\apk\\devtools\\python\\Lib\\site-packages\\numpy.libs', 'F:\\NamasteBuddhaERP\\apk\\devtools\\python\\Lib\\site-packages\\cv2\\../../x64/vc17/bin']
+82730 INFO: Extra DLL search directories (PATH): ['F:\\NamasteBuddhaERP\\apk\\devtools\\python\\Lib\\site-packages\\cv2\\../../x64/vc17/bin']
+85117 INFO: Warnings written to F:\NamasteBuddhaERP\build_v54_rebuild\NamasteBuddha\warn-NamasteBuddha.txt
+85326 INFO: Graph cross-reference written to F:\NamasteBuddhaERP\build_v54_rebuild\NamasteBuddha\xref-NamasteBuddha.html
+85719 INFO: checking PYZ
+85720 INFO: Building PYZ because PYZ-00.toc is non existent
+85720 INFO: Building PYZ (ZlibArchive) F:\NamasteBuddhaERP\build_v54_rebuild\NamasteBuddha\PYZ-00.pyz
+92198 INFO: Building PYZ (ZlibArchive) F:\NamasteBuddhaERP\build_v54_rebuild\NamasteBuddha\PYZ-00.pyz completed successfully.
+92298 INFO: checking PKG
+92298 INFO: Building PKG because PKG-00.toc is non existent
+92298 INFO: Building PKG (CArchive) NamasteBuddha.pkg
+103745 INFO: Building PKG (CArchive) NamasteBuddha.pkg completed successfully.
+105327 INFO: Bootloader F:\NamasteBuddhaERP\apk\devtools\python\Lib\site-packages\PyInstaller\bootloader\Windows-64bit-intel\runw.exe
+105327 INFO: checking EXE
+105332 INFO: Building EXE because EXE-00.toc is non existent
+105332 INFO: Building EXE from EXE-00.toc
+105338 INFO: Copying bootloader EXE to F:\NamasteBuddhaERP\build_v54_rebuild\NamasteBuddha\NamasteBuddha.exe
+105471 INFO: Copying icon to EXE
+105544 INFO: Copying 0 resources to EXE
+105544 INFO: Embedding manifest in EXE
+105595 INFO: Appending PKG archive to EXE
+106900 INFO: Fixing EXE headers
+108656 INFO: Building EXE from EXE-00.toc completed successfully.
+108743 INFO: checking COLLECT
+108743 INFO: Building COLLECT because COLLECT-00.toc is non existent
+108760 INFO: Building COLLECT COLLECT-00.toc
+172146 INFO: Building COLLECT COLLECT-00.toc completed successfully.
+173682 INFO: Build complete! The results are available in: F:\NamasteBuddhaERP\dist_v54_rebuild
+
+SOURCE_MAIN_MTIME 1795946740.0
+OLD_EXE_MTIME 1795940130.0
+STAGE_EXE_MTIME 1795947518.0
+OLD_EXE_SHA 6E7C9BC2DFFC5E96F010AF09B21FDF61559F343D92B5123CEEA689CC2A4E0534
+STAGE_EXE_SHA 99E2D549B04B18E382334721FBB29D3179FEAC0E13AB97F7D3DA636F45A8EED8
+COPIED_EXE_SHA 99E2D549B04B18E382334721FBB29D3179FEAC0E13AB97F7D3DA636F45A8EED8
+PUBLISH_RC 0
+PUBLISH_STDOUT ARCHIVE=F:\NamasteBuddhaERP\ops\published\NamasteBuddha-desktop-v13.41-build54.zip
+BYTES=94979225
+SHA256=CB127AF54169DB6DA5B9751593FD59A333A4A5D352E837CB80694C824E0FC161
+MANIFEST_UPDATED=ops\published\update_manifest.json
+
+PUBLISH_STDERR 

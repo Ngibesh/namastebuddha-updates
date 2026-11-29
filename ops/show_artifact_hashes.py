@@ -5,7 +5,7 @@ ROOT = Path("F:/NamasteBuddhaERP")
 for rel in (
     "ops/published/NamasteBuddha.apk",
     "dist_v53/NamasteBuddha/NamasteBuddha.exe",
-    "ops/published/NamasteBuddha-desktop-v13.40-build53.zip",
+    "ops/published/NamasteBuddha-desktop-v13.41-build54.zip",
 ):
     path = ROOT / rel
     digest = hashlib.sha256()

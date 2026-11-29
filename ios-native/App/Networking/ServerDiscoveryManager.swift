@@ -52,15 +52,26 @@ public final class ServerDiscoveryManager: ObservableObject {
         var results: [DiscoveredServer] = []
         for (origin, source) in normalized {
             let verified = await client.health(origin: origin)
-            if verified {
-                results.append(DiscoveredServer(origin: origin, source: source,
-                                                decision: OriginPolicy(confirmedLANOrigins: confirmedLANOrigins).evaluate(origin, source: source),
-                                                verified: true))
+            guard verified else { continue }
+            var decision = OriginPolicy(confirmedLANOrigins: confirmedLANOrigins).evaluate(origin, source: source)
+            if decision == .requiresLANConfirmation, source == .lanDiscovery {
+                // A verified origin on the current private network is trusted in
+                // this controlled deployment; no manual confirmation is shown.
+                confirmedLANOrigins.insert(origin)
+                defaults.set(confirmedLANOrigins.sorted(), forKey: "nb.confirmed-lan-origins")
+                client.updateConfirmedLANOrigins(confirmedLANOrigins)
+                decision = .allowed
             }
+            results.append(DiscoveredServer(origin: origin, source: source,
+                                            decision: decision, verified: true))
         }
         servers = results
-        if let selected = results.first(where: { $0.origin == selectedOrigin }) {
-            if selected.decision == .allowed { select(selected) }
+        // Prefer a verified origin on the current network over a stale saved one.
+        if let currentLAN = results.first(where: { $0.source == .lanDiscovery && $0.decision == .allowed }) {
+            select(currentLAN)
+        } else if let selected = results.first(where: { $0.origin == selectedOrigin }),
+                  selected.decision == .allowed {
+            select(selected)
         } else if let secure = results.first(where: { $0.decision == .allowed }) {
             select(secure)
         }

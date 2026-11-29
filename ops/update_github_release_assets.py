@@ -15,7 +15,7 @@ API = "https://api.github.com"
 UPLOADS = "https://uploads.github.com"
 OWNER = "Ngibesh"
 REPO = "namastebuddha-updates"
-TAG = "v13.40-build53"
+TAG = "v13.41-build54"
 MANIFEST = json.loads((PUBLISHED / "update_manifest.json").read_text(encoding="utf-8"))
 
 ASSETS = {
@@ -110,7 +110,7 @@ for name, path in ASSETS.items():
 status, patched = request("PATCH", f"{API}/repos/{OWNER}/{REPO}/releases/{release['id']}", payload={
     "body": (
         "Permanent signed artifacts. Android package com.namastebuddha.nativeapp, "
-        "signature CN=Namaste Buddha ERP, version 13.40/build 53. "
+        "signature CN=Namaste Buddha ERP, version 13.41/build 54. "
         f"APK SHA-256 {EXPECTED_APK}, bytes {MANIFEST['apk_bytes']}. "
         "No signed IPA exists; iOS source is in ios-native/."
     ),

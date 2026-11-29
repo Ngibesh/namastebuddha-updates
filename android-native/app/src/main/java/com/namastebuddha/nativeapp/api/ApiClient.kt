@@ -23,7 +23,7 @@ class ApiClient(
         val r = raw(origin, "POST", "/api/auth/login", body, null, null)
         return when {
             r.success() -> ApiResult.Success(r.body)
-            r.code == 0 -> ApiResult.Error("Connection unavailable")
+            r.code == 0 -> ApiResult.Error("Waiting to connect")
             else -> ApiResult.Error("Sign-in details were not accepted")
         }
     }
@@ -49,7 +49,7 @@ class ApiClient(
     fun publicGet(origin: String, path: String): ApiResult<String> {
         val r = raw(origin, "GET", path, null, null, null)
         if (r.success()) return ApiResult.Success(r.body)
-        return ApiResult.Error("Connection unavailable")
+        return ApiResult.Error("Waiting to connect")
     }
 
     fun mutate(method: String, path: String, body: String): ApiResult<String> {
@@ -58,11 +58,10 @@ class ApiClient(
         val key = UUID.randomUUID().toString()
         val r = raw(session.origin, method, path, body, session.token, key)
         if (r.success()) return ApiResult.Success(r.body)
-        if (r.code == 0 || r.code >= 500) {
-            offline.enqueue(fence, method, path, body, key)
-            return ApiResult.Queued("Saved offline; it will send automatically")
-        }
-        return ApiResult.Error("Could not save right now (${r.code})")
+        // Keep every unaccepted mutation durable. A 401/403 is a temporary
+        // identity problem, not permission to discard user-entered data.
+        offline.enqueue(fence, method, path, body, key)
+        return ApiResult.Queued("Saved on this device; it will send automatically")
     }
 
     fun syncOutbox(): Int {
@@ -77,9 +76,21 @@ class ApiClient(
                 session.token,
                 q.idempotencyKey,
             )
-            if (r.success() || r.code == 409 || r.code in 400..499) {
-                offline.ack(session.fence, q.id)
-                sent++
+            when {
+                r.success() || r.code == 409 -> {
+                    // 409 means the idempotency key already committed this write.
+                    offline.ack(session.fence, q.id)
+                    sent++
+                }
+                r.code == 401 || r.code == 403 -> {
+                    // Identity is stale: keep the journal intact and stop this pass.
+                    break
+                }
+                else -> {
+                    // Network failure or validation conflict: stay queued for a
+                    // later pass instead of silently losing entered records.
+                    continue
+                }
             }
         }
         return sent

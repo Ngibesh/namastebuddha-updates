@@ -1,34 +1,44 @@
 {
   "release": {
-    "version_name": "13.39",
-    "version_code": 52,
-    "authoritative_root": "F:\\NamasteBuddhaERP"
+    "version_name": "13.41",
+    "version_code": 54,
+    "authoritative_root": "F:\\NamasteBuddhaERP",
+    "release_tag": "v13.41-build54"
   },
   "verified_artifacts": {
     "native_android_apk": {
       "path": "F:\\NamasteBuddhaERP\\ops\\published\\NamasteBuddha.apk",
-      "sha256": "E0929AADA080993DDC7FBFB98C66ADB5E27FF5BEE31E192DF32D08E145F90CBA",
-      "bytes": 22298050,
+      "sha256": "72547BFA0C98AF87A1C1E8970438116C48CB0CDB9CE1ABBFE513FDEAE599D3A4",
+      "bytes": 22761304,
       "package": "com.namastebuddha.nativeapp",
+      "signer": "CN=Namaste Buddha ERP",
       "v2_signing": true,
       "v3_signing": true,
-      "wrapper_scan": "FILES 163 FAILURES 0"
+      "wrapper_scan": "FILES 255 FAILURES 0"
     },
     "desktop_exe": {
-      "path": "F:\\NamasteBuddhaERP\\dist_v52\\NamasteBuddha\\NamasteBuddha.exe",
-      "sha256": "A65EA68449955BCD7337C6DE8D08DE7E9F4D3E712A83EE038F9F7E2E40D3C959",
-      "bytes": 13275567
+      "path": "F:\\NamasteBuddhaERP\\dist_v54_rebuild\\NamasteBuddha\\NamasteBuddha.exe",
+      "sha256": "99E2D549B04B18E382334721FBB29D3179FEAC0E13AB97F7D3DA636F45A8EED8"
+    },
+    "desktop_zip": {
+      "path": "F:\\NamasteBuddhaERP\\ops\\published\\NamasteBuddha-desktop-v13.41-build54.zip",
+      "sha256": "CB127AF54169DB6DA5B9751593FD59A333A4A5D352E837CB80694C824E0FC161",
+      "bytes": 94979225
     },
     "ios": {
       "status": "native Swift sources and macOS CI workflow validated; signed IPA requires macOS/Apple signing secrets",
-      "contract": "SWIFT_FILES 51 VERSION 13.39 BUILD 52 FAILURES 0"
+      "contract": "SWIFT_FILES 51 VERSION 13.41 BUILD 54 FAILURES 0"
     }
   },
   "tests": {
-    "final_regression": "TOTAL 325 FAILURES 0 (ops/final_regression_native_final.log)",
+    "final_regression": "TOTAL 328 FAILURES 0 (ops/qa_tmp/full_qa_final_clean.log)",
+    "live_tunnel_native": "FAILURES 0 after one transport-only origin retry; APK hash 72547BFA...599D3A4 matches manifest",
+    "server_links": "FAILURES 0",
+    "local_gates": "ops/qa_tmp/local_gates_final.log: LOCAL_GATES 13 FAILURES 0",
     "release_pipeline": "6/6 OK",
     "desktop_update": "4/4 OK",
-    "json_validation": "OK"
+    "native_apk_gate": "score 10, verify_and_publish_native_apk.py RC 0",
+    "full_suite": "QA_SUITE_TESTS 17 FAILURES 0 (ops/qa_tmp/full_qa_final_clean.log) after desktop rebuild/republish; one transport-only fresh-origin retry for verify_live_tunnel_native.py."
   },
   "agent_scores": {
     "native_mobile_worker": 10,
@@ -38,16 +48,17 @@
   },
   "live_delivery": {
     "cloudflare_pages": "stale; pages.dev still serves 13.23/build36 and old APK hash",
-    "quick_tunnel": "https://criteria-disposition-tray-internationally.trycloudflare.com verified FAILURES 0: manifest and APK both match the signed native SHA-256",
-    "supervisor": "detached self-healing supervisor running with a native-build gate; it now rejects origins that do not serve 13.39/build 52 and the native APK hash"
+    "quick_tunnel": "account-less origin is hidden API transport only; it rotates and is not a client install link",
+    "permanent_downloads": "GitHub release v13.41-build54 APK and desktop ZIP assets verified by QR and live-download gates"
   },
   "remaining_blockers": [
     "Cloudflare Pages live publish blocked by Turnstile/WAF and no scoped API token",
     "Signed IPA blocked on Windows; macOS CI with Apple secrets required",
     "Named stable tunnel unavailable; quick tunnel is unstable",
     "Real-device offline/login/SSE/update testing unresolved",
-    "Live Graph tenant OneDrive E2E requires owner credentials"
+    "Live Graph tenant OneDrive E2E requires owner credentials",
+    "v13.41/build54 source, docs, state and QA harness fixes are pending commit/push"
   ],
-  "local_commit": "5deac9b",
+  "local_commit": "pending v13.41/build54 final commit",
   "truth": "not 100% complete; no production claim while these blockers remain"
 }

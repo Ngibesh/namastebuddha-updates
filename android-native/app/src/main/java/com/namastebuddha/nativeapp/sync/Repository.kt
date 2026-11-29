@@ -232,20 +232,31 @@ class Repository(context: Context) {
 
     suspend fun checkUpdate(): ApiResult<String> = withContext(Dispatchers.IO) {
         val origin = ServerDiscovery.resolve(appContext)
-            ?: return@withContext ApiResult.Error("Offline — no update information")
+            ?: return@withContext ApiResult.Error("Update information not available")
         when (val result = api.publicGet(origin, "/update_manifest.json")) {
             is ApiResult.Success -> {
                 val meta = JSONObject(result.data)
-                val code = meta.optInt("version_code", 0)
-                if (code > 52) {
-                    val url = meta.optString("android_apk", "")
-                    if (url.startsWith("https://")) ApiResult.Success(url)
-                    else ApiResult.Error("Update link is not ready")
+                val candidate = meta.optInt("version_code", 0)
+                val installed = try {
+                    @Suppress("DEPRECATION")
+                    appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionCode
+                } catch (_: Exception) {
+                    0
+                }
+                if (candidate <= installed) {
+                    return@withContext ApiResult.Error("No update available")
+                }
+                val url = meta.optString("apk_permanent_url", "")
+                    .ifBlank { meta.optString("android_apk", "") }
+                val sha = meta.optString("apk_sha256", "")
+                val bytes = meta.optLong("apk_bytes", 0L)
+                if (!url.startsWith("https://") || sha.length != 64 || bytes <= 0L) {
+                    ApiResult.Error("Update link is not ready")
                 } else {
-                    ApiResult.Error("No update available")
+                    ApiResult.Success(url)
                 }
             }
-            else -> ApiResult.Error("Connection unavailable")
+            else -> ApiResult.Error("Update information not available")
         }
     }
 

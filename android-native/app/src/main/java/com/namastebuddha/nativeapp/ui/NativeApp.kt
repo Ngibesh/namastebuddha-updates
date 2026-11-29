@@ -1360,8 +1360,13 @@ fun SettingsScreen(repo: Repository, onBack: () -> Unit, onLogout: () -> Unit) {
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+            val installedVersion = remember {
+                @Suppress("DEPRECATION")
+                val info = context.packageManager.getPackageInfo(context.packageName, 0)
+                "Version ${info.versionName} (build ${info.versionCode}) — native"
+            }
             Text("Namaste Buddha ERP", style = MaterialTheme.typography.titleLarge)
-            Text("Version 13.39 (build 52) — native")
+            Text(installedVersion)
             if (updateInfo.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
                 Text(updateInfo, style = MaterialTheme.typography.bodySmall, color = Color(0xFF9AA3AF))
@@ -1374,7 +1379,7 @@ fun SettingsScreen(repo: Repository, onBack: () -> Unit, onLogout: () -> Unit) {
                 ) { Text("Install update") }
             }
             Spacer(Modifier.height(16.dp))
-            Text("Pending offline changes: $queued")
+            Text("Waiting changes: $queued")
             Spacer(Modifier.height(10.dp))
             Button(
                 onClick = {
@@ -1385,7 +1390,7 @@ fun SettingsScreen(repo: Repository, onBack: () -> Unit, onLogout: () -> Unit) {
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Send saved changes") }
+            ) { Text("Sync waiting changes") }
             Spacer(Modifier.height(10.dp))
             TextButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }
             if (message.isNotBlank()) {
@@ -1394,7 +1399,7 @@ fun SettingsScreen(repo: Repository, onBack: () -> Unit, onLogout: () -> Unit) {
             }
             Spacer(Modifier.height(24.dp))
             Text(
-                "Connection status updates automatically.",
+                "Waiting changes sync automatically when available.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFF9AA3AF),
             )

@@ -7,6 +7,7 @@
     "apksigner_v2_v3_true",
     "aapt_package_version",
     "native_no_wrapper_scan",
+    "launcher_class_in_dex",
     "sha256_and_bytes_recorded",
     "published_apk_copy",
     "local_manifest_hash_updated"
@@ -14,7 +15,7 @@
   "failed": [],
   "evidence": [
     "manual native pipeline BUILD EXIT 0 aapt2_link=0, kotlinc_compose=0, d8_split=0, package_and_apksigner=0",
-    "F:\\NamasteBuddhaERP\\android-native\\app\\build\\outputs\\apk\\release\\app-release.apk bytes=22347549 sha256=BE54FE3F9BD41D4740A6C922ED6F16B6E63A2726FEADEB05C5CAEA57BB5E711F",
+    "F:\\NamasteBuddhaERP\\android-native\\app\\build\\outputs\\apk\\release\\app-release.apk bytes=22761304 sha256=72547BFA0C98AF87A1C1E8970438116C48CB0CDB9CE1ABBFE513FDEAE599D3A4",
     "apksigner: Verifies",
     "apksigner: Verified using v1 scheme (JAR signing): false",
     "apksigner: Verified using v2 scheme (APK Signature Scheme v2): true",
@@ -22,10 +23,11 @@
     "apksigner: Verified using v3.1 scheme (APK Signature Scheme v3.1): false",
     "apksigner: Verified using v4 scheme (APK Signature Scheme v4): false",
     "apksigner: Number of signers: 1",
-    "aapt: package: name='com.namastebuddha.nativeapp' versionCode='53' versionName='13.40'",
+    "aapt: package: name='com.namastebuddha.nativeapp' versionCode='54' versionName='13.41'",
     "scan: FILES 255 FAILURES 0",
-    "verification: SHA-256=BE54FE3F9BD41D4740A6C922ED6F16B6E63A2726FEADEB05C5CAEA57BB5E711F bytes=22347549",
-    "published: F:\\NamasteBuddhaERP\\ops\\published\\NamasteBuddha.apk sha256=BE54FE3F9BD41D4740A6C922ED6F16B6E63A2726FEADEB05C5CAEA57BB5E711F bytes=22347549",
-    "updated F:\\NamasteBuddhaERP\\ops\\published\\update_manifest.json apk_sha256=BE54FE3F9BD41D4740A6C922ED6F16B6E63A2726FEADEB05C5CAEA57BB5E711F apk_bytes=22347549"
+    "launcher activity com.namastebuddha.nativeapp.MainActivity found in 1 DEX file(s); descriptor Lcom/namastebuddha/nativeapp/MainActivity;",
+    "verification: SHA-256=72547BFA0C98AF87A1C1E8970438116C48CB0CDB9CE1ABBFE513FDEAE599D3A4 bytes=22761304",
+    "published: F:\\NamasteBuddhaERP\\ops\\published\\NamasteBuddha.apk sha256=72547BFA0C98AF87A1C1E8970438116C48CB0CDB9CE1ABBFE513FDEAE599D3A4 bytes=22761304",
+    "updated F:\\NamasteBuddhaERP\\ops\\published\\update_manifest.json apk_sha256=72547BFA0C98AF87A1C1E8970438116C48CB0CDB9CE1ABBFE513FDEAE599D3A4 apk_bytes=22761304"
   ]
 }

@@ -1,0 +1,37 @@
+GATE final_regression.py ATTEMPT 1 RC 0
+   PASS api:xlsx:/api/reports/summary.xlsx status=200 bytes=3078 zip=True
+   PASS api:xlsx:/api/statement.xlsx status=200 bytes=8293 zip=True
+   PASS api:xlsx:/api/audit/export.xlsx status=200 bytes=64080 zip=True
+   PASS api:receipt page status=200 bytes=10268
+   PASS api:receipt inline pdf status=200 bytes=125208 inline=True
+   PASS api:receipt qr decodes to public receipt or admission status=200 bytes=3835 decoded=https://blocks-bread-quest-deutschland.trycloudflare.com/receipts/cT_CCO7Kj1S4YB5FyzY2gVH2
+   PASS api:neural voice reachable or clean fallback status=200 type=audio/mpeg bytes=11232
+   PASS qa:sessions cleaned remaining=0
+   PASS qr:live sheet decodes decoded=https://blocks-bread-quest-deutschland.trycloudflare.com/u expected=https://blocks-bread-quest-deutschland.trycloudflare.com/u
+   PASS qr:permanent sheet decodes decoded=https://github.com/Ngibesh/namastebuddha-updates/releases/tag/v13.41-build54 expected=https://github.com/Ngibesh/namastebuddha-updates/releases/tag/v13.41-build54
+   PASS qr:manifest apk hash manifest must identify the shipped APK
+   TOTAL 328 FAILURES 0
+GATE verify_live_tunnel_native.py ATTEMPT 1 RC 0
+   manifest_status 200
+   apk_status 200 bytes 22761304 sha256 72547BFA0C98AF87A1C1E8970438116C48CB0CDB9CE1ABBFE513FDEAE599D3A4
+   manifest_apk_sha256 72547BFA0C98AF87A1C1E8970438116C48CB0CDB9CE1ABBFE513FDEAE599D3A4
+   FAILURES 0 
+GATE verify_server_links.py ATTEMPT 1 RC 1
+     File "F:\NamasteBuddhaERP\apk\devtools\python\Lib\urllib\request.py", line 630, in http_response
+       response = self.parent.error(
+                  ^^^^^^^^^^^^^^^^^^
+     File "F:\NamasteBuddhaERP\apk\devtools\python\Lib\urllib\request.py", line 559, in error
+       return self._call_chain(*args)
+              ^^^^^^^^^^^^^^^^^^^^^^^
+     File "F:\NamasteBuddhaERP\apk\devtools\python\Lib\urllib\request.py", line 492, in _call_chain
+       result = func(*args)
+                ^^^^^^^^^^^
+     File "F:\NamasteBuddhaERP\apk\devtools\python\Lib\urllib\request.py", line 639, in http_error_default
+       raise HTTPError(req.full_url, code, msg, hdrs, fp)
+   urllib.error.HTTPError: HTTP Error 530: <none>
+GATE verify_server_links.py ATTEMPT 2 RC 0
+   CHECK /install https://github.com/Ngibesh/namastebuddha-updates/releases/download/v13 True
+   CHECK /u https://github.com/Ngibesh/namastebuddha-updates/releases/tag/v13.41-b True
+   CHECK /u https://github.com/Ngibesh/namastebuddha-updates/releases/download/v13 True
+   FAILURES 0
+NETWORK_GATES 3 PASSED 3 FAILED 0

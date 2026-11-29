@@ -1,4 +1,4 @@
-# Next laptop / ACER restore — v13.39 build 52
+# Next laptop / ACER restore — v13.41 build 54
 
 All commands run from `F:\NamasteBuddhaERP` with `python -B`. No file is written
 outside `F:` except the pre-approved OpenCode temp directory.
@@ -30,8 +30,8 @@ The supervisor regenerates these automatically when it publishes a new origin:
 
 - `ops\published\QR-LINKS.json`
 - `ops\published\DOWNLOAD-QR-SHEET.html`
-- `QR-APK-13.39-build52.png`, `QR-DESKTOP-13.39-build52.png`
-- `QR-UNIVERSAL_UPDATE-13.39-build52.png`
+- `QR-APK-13.41-build54.png`, `QR-DESKTOP-13.41-build54.png`
+- `QR-UNIVERSAL_UPDATE-13.41-build54.png`
 - same-Wi-Fi QR files for APK and desktop
 - `ACER update LAN.url`, `ACER update internet.url`
 - `Android APK LAN.url`, `Android APK internet.url`
@@ -47,9 +47,17 @@ python -B ops\verify_download_qr.py
 ## 4. Install or update the ACER client laptop
 
 Preferred, no internet required: copy
-`ops\published\NamasteBuddha-desktop-v13.39-build52.zip` to the laptop, extract,
+`ops\published\NamasteBuddha-desktop-v13.41-build54.zip` to the laptop, extract,
 and run `NamasteBuddha.exe`. The verified shortcut is
-`ops\published\ACER client laptop setup - v13.39 build 52.lnk`.
+`ops\published\ACER client laptop setup - v13.41 build 54.lnk`.
+
+Verified hashes for this release:
+
+| Artifact | Bytes | SHA-256 |
+|---|---:|---|
+| `ops\published\NamasteBuddha.apk` | 22,761,304 | `72547BFA0C98AF87A1C1E8970438116C48CB0CDB9CE1ABBFE513FDEAE599D3A4` |
+| `ops\published\NamasteBuddha-desktop-v13.41-build54.zip` | 94,979,225 | `CB127AF54169DB6DA5B9751593FD59A333A4A5D352E837CB80694C824E0FC161` |
+| `dist_v54_rebuild\NamasteBuddha\NamasteBuddha.exe` | — | `99E2D549B04B18E382334721FBB29D3179FEAC0E13AB97F7D3DA636F45A8EED8` |
 
 Same Wi-Fi: use `ops\published\ACER update LAN.url` while this laptop is running.
 Internet fallback: use `ACER update internet.url` only after
@@ -60,12 +68,12 @@ Internet fallback: use `ACER update internet.url` only after
 Uninstall the legacy `com.namastebuddha.app` once, then install
 `ops\published\NamasteBuddha.apk` (package `com.namastebuddha.nativeapp`,
 signature `CN=Namaste Buddha ERP`). Silent cross-signature replacement is not
-attempted. Scan `QR-APK-13.39-build52.png` or use `Android APK LAN.url`.
+attempted. Scan `QR-APK-13.41-build54.png` or use `Android APK LAN.url`.
 
 ## 6. iPhone / iPad
 
-No signed IPA exists. The SwiftUI source in `ios-native/` is version `13.39`
-build `52` and passes the native contract check, but an installable `.ipa`
+No signed IPA exists. The SwiftUI source in `ios-native/` is version `13.41`
+build `54` and passes the native contract check, but an installable `.ipa`
 requires macOS `xcodebuild` and Apple signing secrets. No fake IPA QR is
 generated.
 

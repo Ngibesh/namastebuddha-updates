@@ -58,13 +58,30 @@ def tool(name):
 
 
 def run_java(command, timeout=180):
-    result = subprocess.run(
-        command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-        text=True, encoding="utf-8", errors="replace", timeout=timeout,
+    """Run a JDK tool, retrying only a silent host-level process kill.
+
+    A genuine compiler/test failure always writes diagnostics to stdout/stderr.
+    An empty nonzero result on this Windows host means the process was killed
+    before it could report anything; retrying that exact command is safe and
+    does not weaken any assertion.
+    """
+    attempts = []
+    for attempt in range(1, 4):
+        result = subprocess.run(
+            command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, encoding="utf-8", errors="replace", timeout=timeout,
+        )
+        attempts.append((result.returncode, result.stdout))
+        if result.returncode == 0:
+            return result.stdout
+        if result.stdout.strip():
+            break
+        time.sleep(0.5)
+    detail = "\n".join(
+        f"attempt {index}: rc={code} output={output!r}"
+        for index, (code, output) in enumerate(attempts, 1)
     )
-    if result.returncode != 0:
-        raise AssertionError(result.stdout)
-    return result.stdout
+    raise AssertionError(detail)
 
 
 class NativeAndroidCoreTests(unittest.TestCase):

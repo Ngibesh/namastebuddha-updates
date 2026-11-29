@@ -42,9 +42,11 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Publish failed; see the output above.' }
 
     Write-Host '--- Step 3: verify the live release ---'
+    $ManifestPath = Join-Path $Base 'ops\published\update_manifest.json'
+    $Expected = Get-Content -LiteralPath $ManifestPath -Raw | ConvertFrom-Json
     Write-Host 'curl https://namaste-buddha-updates.pages.dev/update_manifest.json'
-    Write-Host 'Expected version_name 13.39, version_code 52.'
-    Write-Host 'Expected apk_sha256 C2492E1EAF12A60F333A7F1AC3ACC6E621155388AEF714D45617AF8C77593DE6'
+    Write-Host ("Expected version_name {0}, version_code {1}." -f $Expected.version_name, $Expected.version_code)
+    Write-Host ("Expected apk_sha256 {0}" -f $Expected.apk_sha256)
 }
 finally {
     $plain = $null

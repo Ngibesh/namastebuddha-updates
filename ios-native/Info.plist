@@ -8,8 +8,8 @@
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>13.40</string>
-    <key>CFBundleVersion</key><string>53</string>
+    <key>CFBundleShortVersionString</key><string>13.41</string>
+    <key>CFBundleVersion</key><string>54</string>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>
@@ -22,7 +22,7 @@
     <array><string>com.namastebuddha.ios.replay</string></array>
     <key>NSCameraUsageDescription</key><string>Scan Namaste Buddha receipt QR codes. Camera images are processed on this device and are not uploaded.</string>
     <key>NSPhotoLibraryUsageDescription</key><string>Choose a student photo for an admission. The selected photo is included only when you save the admission.</string>
-    <key>NSLocalNetworkUsageDescription</key><string>Discover a Namaste Buddha ERP server on your local network. A private HTTP server requires your explicit confirmation.</string>
+    <key>NSLocalNetworkUsageDescription</key><string>Find a nearby Namaste Buddha device for offline sync. A private connection requires your confirmation.</string>
     <key>UILaunchScreen</key><dict/>
     <key>UISupportedInterfaceOrientations</key>
     <array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>

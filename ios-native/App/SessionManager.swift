@@ -177,7 +177,7 @@ public final class SessionManager: ObservableObject {
                   saved.user.username.caseInsensitiveCompare(username) == .orderedSame,
                   let verifier = saved.passwordVerifier,
                   NativePasswordVerifier.verify(verifier, password) else {
-                message = "Offline unlock failed: saved credentials do not match."
+                message = "Saved details do not match."
                 return false
             }
             session = saved
@@ -194,7 +194,9 @@ public final class SessionManager: ObservableObject {
         do {
             _ = try await refreshIdentity()
         } catch APIError.http(let status, _) where status == 401 {
-            await signOutLocal()
+            // A stale origin must not erase a valid local session. Keep saved
+            // data and queued changes usable; only background refresh pauses.
+            message = "Saved details need refreshing."
         } catch {
             // Cached identity and snapshots remain usable offline. Never fabricate a successful refresh.
             message = error.localizedDescription

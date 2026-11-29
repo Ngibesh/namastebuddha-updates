@@ -2,6 +2,7 @@ import hashlib
 import json
 import re
 import shutil
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -44,6 +45,47 @@ def record(name, text):
     path.write_text(text, encoding="utf-8")
     evidence_blobs[name] = text
     return path
+
+
+def gradle_identity():
+    text = (ROOT / "android-native/app/build.gradle").read_text(encoding="utf-8")
+    code = re.search(r"versionCode\s+(\d+)", text)
+    name = re.search(r"versionName\s+'([^']+)'", text)
+    if not code or not name:
+        raise SystemExit("Cannot read versionCode/versionName from android-native/app/build.gradle")
+    return name.group(1), int(code.group(1))
+
+
+def launcher_class_presence():
+    """Return (activity, dex_hits) for the declared launcher activity."""
+    merged = ROOT / ("android-native/app/build/intermediates/merged_manifest/release/"
+                     "processReleaseMainManifest/AndroidManifest.xml")
+    manifest_path = merged if merged.is_file() else ROOT / "android-native/app/src/main/AndroidManifest.xml"
+    manifest = manifest_path.read_text(encoding="utf-8")
+    match = re.search(r'android:name="([^"]+MainActivity)"', manifest)
+    if not match:
+        return None, 0
+    raw = match.group(1)
+    package_match = re.search(r'\bpackage="([^"]+)"', manifest)
+    package = package_match.group(1) if package_match else "com.namastebuddha.nativeapp"
+    if raw.startswith("."):
+        activity = package + raw
+    elif "." not in raw:
+        activity = package + "." + raw
+    else:
+        activity = raw
+    descriptor = "L" + activity.replace(".", "/") + ";"
+    hits = 0
+    if APK.is_file():
+        with zipfile.ZipFile(APK) as archive:
+            for entry in archive.namelist():
+                if re.fullmatch(r"classes(?:-\d+)?\.dex", entry):
+                    if descriptor.encode("ascii") in archive.read(entry):
+                        hits += 1
+    return activity, hits
+
+
+EXPECTED_NAME, EXPECTED_CODE = gradle_identity()
 
 
 # 1. Build exit status: Gradle retry loop, or the documented strategy-3 manual native pipeline.
@@ -108,12 +150,16 @@ if APK.is_file():
     if rc == 0 and match:
         badging_line = match.group(0)
         package, code, name = match.groups()
-        if package == "com.namastebuddha.nativeapp" and code == "53" and name == "13.40":
+        if (package == "com.namastebuddha.nativeapp"
+                and code == str(EXPECTED_CODE) and name == EXPECTED_NAME):
             badging_ok = True
             passed.append("aapt_package_version")
             evidence.append("aapt: " + badging_line)
         else:
-            failed.append(f"aapt_package_version: got package={package} code={code} name={name}")
+            failed.append(
+                f"aapt_package_version: got package={package} code={code} name={name}, "
+                f"expected com.namastebuddha.nativeapp code={EXPECTED_CODE} name={EXPECTED_NAME}"
+            )
     else:
         failed.append(f"aapt_package_version: rc={rc} or badging line not parsed")
 else:
@@ -127,6 +173,20 @@ if rc == 0 and re.search(r"FAILURES\s+0\b", out):
     evidence.append("scan: " + next((l for l in out.splitlines() if l.startswith("FILES")), out.strip()))
 else:
     failed.append(f"native_no_wrapper_scan: rc={rc}; see native_wrapper_scan.txt")
+
+# 5b. The declared launcher activity must exist in packaged DEX bytecode.
+launcher_activity, dex_hits = launcher_class_presence()
+if launcher_activity and dex_hits > 0:
+    passed.append("launcher_class_in_dex")
+    evidence.append(
+        f"launcher activity {launcher_activity} found in {dex_hits} DEX file(s); "
+        f"descriptor L{launcher_activity.replace('.', '/')};"
+    )
+else:
+    failed.append(
+        f"launcher_class_in_dex: activity={launcher_activity} dex_hits={dex_hits}; "
+        "application classes are missing from the APK"
+    )
 
 # 6. SHA-256 and byte size recorded (implied by item 2).
 if sha256 and size:
@@ -155,10 +215,10 @@ if all_ok and published_copy_ok:
     manifest = json.loads(UPDATE_MANIFEST.read_text(encoding="utf-8"))
     manifest["apk_sha256"] = sha256
     manifest["apk_bytes"] = size
-    manifest["version_name"] = "13.40"
-    manifest["version_code"] = 53
-    manifest["version"]["version_name"] = "13.40"
-    manifest["version"]["version_code"] = 53
+    manifest["version_name"] = EXPECTED_NAME
+    manifest["version_code"] = EXPECTED_CODE
+    manifest["version"]["version_name"] = EXPECTED_NAME
+    manifest["version"]["version_code"] = EXPECTED_CODE
     UPDATE_MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     manifest_updated = True
     passed.append("local_manifest_hash_updated")
@@ -170,8 +230,8 @@ evidence_doc = {
     "verified_at": datetime.now(timezone.utc).isoformat(),
     "apk_source": str(APK),
     "apk_published": str(PUBLISHED) if published_copy_ok else None,
-    "version_name": "13.40",
-    "version_code": 53,
+    "version_name": EXPECTED_NAME,
+    "version_code": EXPECTED_CODE,
     "package": "com.namastebuddha.nativeapp",
     "sha256": sha256,
     "bytes": size,
@@ -220,3 +280,4 @@ STATE_FILE.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
 
 print(json.dumps(score_doc, indent=2))
 print("EVIDENCE_FILE", EVIDENCE_FILE)
+raise SystemExit(0 if score_doc["score"] == 10 else 1)
