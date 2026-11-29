@@ -4896,17 +4896,52 @@ class App:
                         sum_lbl.pack(); bind_day(sum_lbl)
 
         render_cal()
-        conn = get_db(); c = conn.cursor()
-        c.execute("""SELECT a.id, s.name, a.date, a.status, a.check_in, a.check_out
-            FROM daily_attendance a LEFT JOIN students s ON a.student_id=s.id
-            ORDER BY CASE WHEN LOWER(TRIM(a.status)) LIKE 'present%' THEN 0 ELSE 1 END,
-                     a.date DESC, a.id DESC LIMIT 50""")
-        rows = c.fetchall(); conn.close()
+        # Search attendance by student name, admission number, phone or date.
+        sf = tk.Frame(m, bg=self.THEME["bg"]); sf.pack(fill="x", padx=20, pady=(8, 0))
+        self.label(sf, S("search")+":", bg=self.THEME["bg"]).pack(side="left")
+        sv = tk.StringVar()
+        se = self.entry(sf, textvariable=sv); se.pack(side="left", fill="x", expand=True, padx=5); se.focus()
+        self.label(sf, f'{S("student_name")} / {S("admission_no")} / {S("phone")} / {S("date")}',
+                   font=("Segoe UI",8), fg=self.THEME["accent"], bg=self.THEME["bg"]).pack(side="left", padx=5)
+        match_lbl = self.label(sf, "", font=("Segoe UI",8), fg=self.THEME["accent"], bg=self.THEME["bg"])
+        match_lbl.pack(side="right")
+
         ef = tk.Frame(m, bg=self.THEME["bg"]); ef.pack(fill="both",expand=True,padx=20,pady=10)
-        if rows:
-            tree, vsb, hsb = self.tree(ef, ("ID",S("student_name"),S("date"),S("status"),S("check_in"),S("check_out")), rows)
+        conn = get_db(); c = conn.cursor()
+        c.execute("SELECT 1 FROM daily_attendance LIMIT 1")
+        has_rows = c.fetchone() is not None
+        conn.close()
+        if not has_rows:
+            self._empty_state(ef, S("no_attendance_recorded"))
+        else:
+            cols = ("ID",S("student_name"),S("date"),S("status"),S("check_in"),S("check_out"))
+            tree, vsb, hsb = self.tree(ef, cols)
             tree.pack(side="left",fill="both",expand=True); vsb.pack(side="right",fill="y"); hsb.pack(side="bottom",fill="x")
-        else: self._empty_state(ef, S("no_attendance_recorded"))
+
+            def refresh_rows(*_args):
+                q = sv.get().strip()
+                like = "%" + q + "%"
+                sql = """SELECT a.id, s.name, a.date, a.status, a.check_in, a.check_out
+                    FROM daily_attendance a LEFT JOIN students s ON a.student_id=s.id"""
+                params = ()
+                if q:
+                    sql += """ WHERE s.name LIKE ? OR COALESCE(s.admission_no,'') LIKE ?
+                        OR COALESCE(s.phone,'') LIKE ? OR a.date LIKE ?"""
+                    params = (like, like, like, like)
+                sql += """ ORDER BY CASE WHEN LOWER(TRIM(a.status)) LIKE 'present%' THEN 0 ELSE 1 END,
+                        a.date DESC, a.id DESC"""
+                if not q:
+                    sql += " LIMIT 50"
+                conn = get_db(); c = conn.cursor()
+                c.execute(sql, params)
+                found = c.fetchall(); conn.close()
+                for item in tree.get_children(): tree.delete(item)
+                for r in found:
+                    tree.insert("", "end", values=(r[0], r[1], r[2], r[3], r[4] or "", r[5] or ""))
+                match_lbl.configure(text=S("no_attendance_match") if q and not found else "")
+
+            sv.trace_add("write", refresh_rows)
+            refresh_rows()
 
     def _attendance_day_view(self, date_str):
         S = self.tr

@@ -16,6 +16,7 @@ TOOL = ROOT / "tools" / "localtunnel" / "node_modules" / "localtunnel" / "bin" /
 LOG = OPS / "localtunnel.log"
 URL_FILE = OPS / "localtunnel_url.txt"
 STATE = OPS / "localtunnel_state.json"
+SUBDOMAIN = "namastebuddha-erp-2026"
 URL_RE = re.compile(r"https://[a-z0-9-]+\.loca\.lt")
 DETACHED = 0x00000008 | 0x00000200 | 0x08000000
 
@@ -31,7 +32,7 @@ def main() -> int:
     LOG.write_text("\n=== " + utc_now() + " launch ===\n", encoding="utf-8")
     with LOG.open("ab") as handle:
         proc = subprocess.Popen(
-            [str(NODE), str(TOOL), "--port", "8789"],
+            [str(NODE), str(TOOL), "--port", "8789", "--subdomain", SUBDOMAIN],
             cwd=str(ROOT), stdin=subprocess.DEVNULL, stdout=handle,
             stderr=subprocess.STDOUT, creationflags=DETACHED,
         )

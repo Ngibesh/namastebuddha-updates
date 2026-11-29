@@ -92,19 +92,24 @@ DESKTOP_MANIFEST_KEYS = (
     "desktop_version", "desktop_build", "desktop_zip_url",
     "desktop_sha256", "desktop_bytes",
 )
+PERMANENT_MANIFEST_KEYS = (
+    "apk_permanent_url", "desktop_permanent_url", "release_page", "ios_ipa",
+)
 
 
 def carry_desktop_metadata(manifest):
-    """Keep silent desktop-update fields when refreshing live-tunnel sheets."""
+    """Keep silent update fields when refreshing live-tunnel sheets."""
     path = os.path.join(ROOT, "ops", "published", "update_manifest.json")
     try:
         with open(path, "r", encoding="utf-8") as fh:
             existing = json.load(fh)
     except (OSError, ValueError):
         return manifest
-    for key in DESKTOP_MANIFEST_KEYS:
+    for key in DESKTOP_MANIFEST_KEYS + PERMANENT_MANIFEST_KEYS:
         if key in existing and key not in manifest:
             manifest[key] = existing[key]
+    if manifest.get("apk_permanent_url"):
+        manifest["android_apk"] = manifest["apk_permanent_url"]
     return manifest
 
 

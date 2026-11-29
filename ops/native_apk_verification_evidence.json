@@ -1,13 +1,13 @@
 {
   "agent": "native_mobile_worker",
-  "verified_at": "2026-11-28T11:41:25.575682+00:00",
+  "verified_at": "2026-11-29T04:12:55.184679+00:00",
   "apk_source": "F:\\NamasteBuddhaERP\\android-native\\app\\build\\outputs\\apk\\release\\app-release.apk",
   "apk_published": "F:\\NamasteBuddhaERP\\ops\\published\\NamasteBuddha.apk",
   "version_name": "13.39",
   "version_code": 52,
   "package": "com.namastebuddha.nativeapp",
-  "sha256": "F53A8ACEBFCB0AFD6757A7A2A95FCD79977528B71282EFD02F09303AAC971173",
-  "bytes": 21844429,
+  "sha256": "82443FB8A28134ED6C16A78F9AAEC388E732F014B3A797251FE6A81103952018",
+  "bytes": 21951331,
   "build_log": "F:\\NamasteBuddhaERP\\ops\\build_native_retry_loop_online.log",
   "build_success_attempt": "manual_strategy_3",
   "aapt_badging_line": "package: name='com.namastebuddha.nativeapp' versionCode='52' versionName='13.39'",
@@ -24,7 +24,7 @@
   "failed": [],
   "outputs": {
     "native_apksigner_verify.txt": "Verifies\nVerified using v1 scheme (JAR signing): false\nVerified using v2 scheme (APK Signature Scheme v2): true\nVerified using v3 scheme (APK Signature Scheme v3): true\nVerified using v3.1 scheme (APK Signature Scheme v3.1): false\nVerified using v4 scheme (APK Signature Scheme v4): false\nVerified for SourceStamp: false\nNumber of signers: 1\nSigner #1 certificate DN: CN=Namaste Buddha ERP, OU=ERP, O=Namaste Buddha, L=Kathmandu, ST=Bagmati, C=NP\nSigner #1 certificate SHA-256 digest: 112aadf0f60d752aeaf7f3c7cebc2ff3dd073bd2706f6b795b4861d70926dad7\nSigner #1 certificate SHA-1 digest: bae14422014174aae8c4b4b9e26c66253e46f14f\nSigner #1 certificate MD5 digest: e0378f4bb9dac5b14d66001365dcc037\nSigner #1 key algorithm: RSA\nSigner #1 key size (bits): 2048\nSigner #1 public key SHA-256 digest: 06fe7350db46ddaf706112a106bb76ea759452975fdccfb6f7d21a4f716acf2e\nSigner #1 public key SHA-1 digest: 4f112b020a65cfbc78c542072805437db7775c2d\nSigner #1 public key MD5 digest: 8fab2132351adcb4b67d1ef700ebbc15\n",
-    "native_aapt_badging.txt": "package: name='com.namastebuddha.nativeapp' versionCode='52' versionName='13.39' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'\nsdkVersion:'26'\ntargetSdkVersion:'34'\nuses-permission: name='android.permission.INTERNET'\nuses-permission: name='android.permission.ACCESS_NETWORK_STATE'\nuses-permission: name='com.namastebuddha.nativeapp.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'\napplication: label='' icon=''\nlaunchable-activity: name='com.namastebuddha.nativeapp.MainActivity'  label='' icon=''\nfeature-group: label=''\n  uses-feature: name='android.hardware.faketouch'\n  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'\nmain\nother-receivers\nsupports-screens: 'small' 'normal' 'large' 'xlarge'\nsupports-any-density: 'true'\nlocales:\ndensities:\n",
+    "native_aapt_badging.txt": "package: name='com.namastebuddha.nativeapp' versionCode='52' versionName='13.39' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'\nsdkVersion:'26'\ntargetSdkVersion:'34'\nuses-permission: name='android.permission.INTERNET'\nuses-permission: name='android.permission.ACCESS_NETWORK_STATE'\nuses-permission: name='com.namastebuddha.nativeapp.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'\napplication-label:'Namaste Buddha'\napplication-icon-160:'res/mipmap-mdpi-v4/ic_launcher.png'\napplication-icon-240:'res/mipmap-hdpi-v4/ic_launcher.png'\napplication-icon-320:'res/mipmap-xhdpi-v4/ic_launcher.png'\napplication-icon-480:'res/mipmap-xxhdpi-v4/ic_launcher.png'\napplication-icon-640:'res/mipmap-xxxhdpi-v4/ic_launcher.png'\napplication: label='Namaste Buddha' icon='res/mipmap-mdpi-v4/ic_launcher.png'\nlaunchable-activity: name='com.namastebuddha.nativeapp.MainActivity'  label='' icon=''\nfeature-group: label=''\n  uses-feature: name='android.hardware.faketouch'\n  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'\nmain\nother-receivers\nsupports-screens: 'small' 'normal' 'large' 'xlarge'\nsupports-any-density: 'true'\nlocales: '--_--'\ndensities: '160' '240' '320' '480' '640'\n",
     "native_wrapper_scan.txt": "FILES 163 FAILURES 0\n\nRC 0\n"
   }
 }

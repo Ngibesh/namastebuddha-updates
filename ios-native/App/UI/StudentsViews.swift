@@ -165,6 +165,10 @@ struct AdmissionDraft {
     var admissionAmount = ""
     var discountAmount = ""
     var advanceAmount = ""
+    // Tax and method feed the shared billing display; the student endpoint stores
+    // the supported amount/discount/advance/custom-bill fields from payload below.
+    var additionalAmount = ""
+    var method = "Cash"
     var guardian = ""
     var emergencyContact = ""
     var photoBase64 = ""
@@ -208,6 +212,8 @@ struct AdmissionDraft {
         admissionAmount = student["admission_amount"]?.stringValue ?? ""
         discountAmount = student["discount_amount"]?.stringValue ?? ""
         advanceAmount = student["advance_amount"]?.stringValue ?? ""
+        additionalAmount = student["additional"]?.stringValue ?? ""
+        method = student.string("method").isEmpty ? "Cash" : student.string("method")
         guardian = student.string("guardian")
         emergencyContact = student.string("emergency_contact")
         customBillNo = student.string("custom_bill_no")
@@ -223,10 +229,12 @@ struct AdmissionDraft {
         self.issuedBy = student.string("issued_by").isEmpty ? issuedBy : student.string("issued_by")
     }
 
-    var figures: AdmissionFigures {
-        NBFinancials.admission(amount: NBFinancials.decimal(admissionAmount),
-                               discount: NBFinancials.decimal(discountAmount),
-                               advance: NBFinancials.decimal(advanceAmount))
+    var figures: InvoiceFigures {
+        NBFinancials.invoice(amount: NBFinancials.decimal(admissionAmount),
+                             additional: NBFinancials.decimal(additionalAmount),
+                             discount: NBFinancials.decimal(discountAmount),
+                             advance: NBFinancials.decimal(advanceAmount),
+                             paid: NBFinancials.decimal(advanceAmount))
     }
 
     func payload(editing: Bool, selectableCourseIDs: Set<Int>) -> [String: JSONValue] {
@@ -329,13 +337,27 @@ struct AdmissionFormView: View {
                         draft.admissionAmount = course["fee"]?.stringValue ?? "0"
                     }
                 }
-                DecimalField(title: L10n.string("field.advance_amount", language: language), text: $draft.advanceAmount)
-                DecimalField(title: L10n.string("field.discount_amount", language: language), text: $draft.discountAmount)
-                FinancialSummaryRow(key: "common.final", amount: draft.figures.final, emphasized: true)
-                FinancialSummaryRow(key: "common.due", amount: draft.figures.due)
             }
-            Section {
-                LabeledContent(L10n.string("common.issued_by", language: language), value: draft.issuedBy)
+            Section(L10n.string("students.financials", language: language)) {
+                BillingFormFields(
+                    invoiceAmount: $draft.admissionAmount,
+                    paidNow: $draft.advanceAmount,
+                    discount: $draft.discountAmount,
+                    additional: $draft.additionalAmount,
+                    method: $draft.method,
+                    customBillNo: $draft.customBillNo,
+                    figures: draft.figures,
+                    issuedBy: draft.issuedBy,
+                    labels: BillingFormFieldLabels(
+                        invoiceAmount: L10n.string("payments.invoice_amount", language: language),
+                        paidNow: L10n.string("payments.paid_now", language: language),
+                        discount: L10n.string("field.discount_amount", language: language),
+                        additional: L10n.string("billing.additional", language: language),
+                        method: L10n.string("common.method", language: language),
+                        customBillNo: L10n.string("students.custom_bill_no", language: language),
+                        issuedBy: L10n.string("common.issued_by", language: language)
+                    )
+                )
             }
             FormMessage(message: validation)
             Section {

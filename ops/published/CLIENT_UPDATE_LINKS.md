@@ -30,39 +30,37 @@ Cloudflare token is supplied and live publication succeeds. The mobile and
 desktop clients therefore reject stale manifests and report "No update
 available" instead of attempting a failed install.
 
-## QR download links — current live session
+## Permanent download links — v13.39 build 52
+
+- Release page: `https://github.com/Ngibesh/namastebuddha-updates/releases/tag/v13.39-build52`
+- APK: `https://github.com/Ngibesh/namastebuddha-updates/releases/download/v13.39-build52/NamasteBuddha.apk`
+- Desktop ZIP: `https://github.com/Ngibesh/namastebuddha-updates/releases/download/v13.39-build52/NamasteBuddha-desktop-v13.39-build52.zip`
+
+These GitHub release assets are permanent and do not return Cloudflare error
+1033. Cloudflare account-less quick tunnels expired every 1–4 minutes, so client
+downloads and QR codes no longer depend on them. The live localtunnel origin is
+used only for API transport and is never shown as a setup field in any client.
 
 - APK QR: `ops\published\QR-APK-13.39-build52.png`
 - Desktop ZIP QR: `ops\published\QR-DESKTOP-13.39-build52.png`
-- Universal update page QR: `ops\published\QR-UNIVERSAL_UPDATE-13.39-build52.png`
+- Release-page QR: `ops\published\QR-UNIVERSAL_UPDATE-13.39-build52.png`
 - APK QR, same Wi-Fi: `ops\published\QR-APK_LAN-13.39-build52.png`
 - Desktop ZIP QR, same Wi-Fi: `ops\published\QR-DESKTOP_LAN-13.39-build52.png`
 - Machine-readable links and hashes: `ops\published\QR-LINKS.json`
 - Printable sheet: `ops\published\DOWNLOAD-QR-SHEET.html`
 
-Current origin: `https://yummy-icons-run.loca.lt`
-
-Cloudflare account-less quick tunnels were observed expiring every 1–4 minutes;
-their stale QR codes returned error 1033 and a 95 MB ZIP often truncated. The
-active fallback origin is now a self-healing localtunnel process
-(`ops\localtunnel_supervisor.py`), which survived the full regression and a full
-95 MB desktop download with the correct hash. It is still not a permanent host:
-a named Cloudflare tunnel or Pages deployment remains blocked without scoped
-Cloudflare credentials. Every QR and `.url` file is regenerated automatically
-whenever the origin changes. Use the local ZIP or same-Wi-Fi link for the ACER
-client laptop.
-
-Same-Wi-Fi links are stable while this laptop is running and are the preferred
-way to set up the next/ACER laptop:
+Same-Wi-Fi links are stable while this laptop is running:
 
 - `ops\published\ACER update LAN.url`
 - `ops\published\Android APK LAN.url`
-- Internet fallbacks: `ACER update internet.url`, `Android APK internet.url`,
-  `Universal update internet.url`
 
-The 95 MB desktop ZIP can truncate if a quick tunnel expires mid-download. Use
-the local ZIP or the same-Wi-Fi link for client setup; use the internet link only
-after confirming `python -B ops\verify_desktop_live.py` passes.
+Internet fallbacks now point at the permanent GitHub assets:
+`ACER update internet.url`, `Android APK internet.url`, and
+`Universal update internet.url`.
+
+For the ACER/client laptop, the fastest reliable setup remains the local verified
+ZIP `ops\published\NamasteBuddha-desktop-v13.39-build52.zip` or the same-Wi-Fi
+link while this laptop is running.
 
 ## iPhone / iPad IPA
 
@@ -71,3 +69,11 @@ generated because it would be a fake or broken install link. A signed IPA needs
 macOS `xcodebuild` plus Apple signing secrets. The native SwiftUI source is
 present under `ios-native/`, but it cannot be compiled or signed on this Windows
 host.
+
+## Verified release state — 2026-11-29
+
+- APK SHA-256: `82443FB8A28134ED6C16A78F9AAEC388E732F014B3A797251FE6A81103952018` (21,951,331 bytes), signed `CN=Namaste Buddha ERP`, v2/v3, package `com.namastebuddha.nativeapp`, version `13.39` / build `52`.
+- Desktop ZIP SHA-256: `7749BEC6709E557D4E374BD8E2BBE6F89A66400D27858032B8398963ACDC93A5` (94,975,144 bytes).
+- Release QA: `final_regression.py` `TOTAL 325 FAILURES 0`; live native, desktop, UI, iOS contract, path hygiene, Android core, workflow parity, QR and icon gates all `FAILURES 0`.
+- The live origin is hidden transport only. Account-less tunnels can rotate, so client downloads use the permanent GitHub assets above.
+- Still outstanding: Cloudflare Pages publication (scoped token required), signed IPA/macOS CI, ntfy address-book publication (HTTP 429), Graph/OneDrive owner E2E, and the one-time phone migration from the legacy debug-signed app. These are not claimed as deployed.

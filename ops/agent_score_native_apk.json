@@ -14,7 +14,7 @@
   "failed": [],
   "evidence": [
     "manual native pipeline BUILD EXIT 0 aapt2_link=0, kotlinc_compose=0, d8_split=0, package_and_apksigner=0",
-    "F:\\NamasteBuddhaERP\\android-native\\app\\build\\outputs\\apk\\release\\app-release.apk bytes=21844429 sha256=F53A8ACEBFCB0AFD6757A7A2A95FCD79977528B71282EFD02F09303AAC971173",
+    "F:\\NamasteBuddhaERP\\android-native\\app\\build\\outputs\\apk\\release\\app-release.apk bytes=21951331 sha256=82443FB8A28134ED6C16A78F9AAEC388E732F014B3A797251FE6A81103952018",
     "apksigner: Verifies",
     "apksigner: Verified using v1 scheme (JAR signing): false",
     "apksigner: Verified using v2 scheme (APK Signature Scheme v2): true",
@@ -24,8 +24,8 @@
     "apksigner: Number of signers: 1",
     "aapt: package: name='com.namastebuddha.nativeapp' versionCode='52' versionName='13.39'",
     "scan: FILES 163 FAILURES 0",
-    "verification: SHA-256=F53A8ACEBFCB0AFD6757A7A2A95FCD79977528B71282EFD02F09303AAC971173 bytes=21844429",
-    "published: F:\\NamasteBuddhaERP\\ops\\published\\NamasteBuddha.apk sha256=F53A8ACEBFCB0AFD6757A7A2A95FCD79977528B71282EFD02F09303AAC971173 bytes=21844429",
-    "updated F:\\NamasteBuddhaERP\\ops\\published\\update_manifest.json apk_sha256=F53A8ACEBFCB0AFD6757A7A2A95FCD79977528B71282EFD02F09303AAC971173 apk_bytes=21844429"
+    "verification: SHA-256=82443FB8A28134ED6C16A78F9AAEC388E732F014B3A797251FE6A81103952018 bytes=21951331",
+    "published: F:\\NamasteBuddhaERP\\ops\\published\\NamasteBuddha.apk sha256=82443FB8A28134ED6C16A78F9AAEC388E732F014B3A797251FE6A81103952018 bytes=21951331",
+    "updated F:\\NamasteBuddhaERP\\ops\\published\\update_manifest.json apk_sha256=82443FB8A28134ED6C16A78F9AAEC388E732F014B3A797251FE6A81103952018 apk_bytes=21951331"
   ]
 }

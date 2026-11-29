@@ -267,6 +267,7 @@
   "no_revenue_recorded": "No revenue recorded yet",
   "no_expenses_recorded": "No expenses recorded yet",
   "no_attendance_recorded": "No attendance recorded yet",
+  "no_attendance_match": "No matching attendance records found",
   "no_payments_recorded": "No payments recorded yet",
   "no_billing_records": "No income records found",
   "no_courses_enrolled": "No courses enrolled yet",

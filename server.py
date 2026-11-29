@@ -6590,6 +6590,23 @@ def _desktop_release_info():
     return info
 
 
+def _published_download_urls(base: str, fallback_apk: str) -> tuple[str, str]:
+    """Use permanent release assets for clients; the live origin is transport only."""
+    apk = fallback_apk
+    desktop = f"{base}/download_desktop"
+    root = os.path.dirname(os.path.abspath(__file__))
+    manifest_path = os.path.join(root, "ops", "published", "update_manifest.json")
+    try:
+        with open(manifest_path, "r", encoding="utf-8") as fh:
+            manifest = json.load(fh)
+        apk = str(manifest.get("apk_permanent_url") or manifest.get("android_apk") or apk)
+        candidate = str(manifest.get("desktop_permanent_url") or manifest.get("desktop_zip_url") or desktop)
+        desktop = candidate if candidate.startswith("http") else base + candidate
+    except Exception:
+        pass
+    return apk, desktop
+
+
 @app.get("/download/NamasteBuddha.apk")
 @app.get("/NamasteBuddha.apk")
 def download_apk():
@@ -6614,21 +6631,23 @@ def update_manifest(request: Request):
     info = _apk_release_info()
     desktop = _desktop_release_info()
     base = str(request.base_url).rstrip("/")
+    legacy = {"apk_url": f"{base}/NamasteBuddha.apk"}
+    apk_url, desktop_url = _published_download_urls(base, legacy["apk_url"])
     return {
         "app": "Namaste Buddha ERP",
         "version_name": info["version_name"],
         "version_code": info["version_code"],
-        "apk_url": f"{base}/NamasteBuddha.apk",
+        "apk_url": apk_url,
         "apk_sha256": info["sha256"],
         "apk_size": info["size"],
         "source": "server",
-        "android_apk": f"{base}/NamasteBuddha.apk",
+        "android_apk": apk_url,
         "universal_update": f"{base}/u",
         "apk_bytes": info["size"],
         "api_base": base,
         "desktop_version": desktop["version_name"],
         "desktop_build": desktop["version_code"],
-        "desktop_zip_url": f"{base}/download_desktop",
+        "desktop_zip_url": desktop_url,
         "desktop_sha256": desktop["sha256"],
         "desktop_bytes": desktop["size"],
     }
@@ -6654,12 +6673,14 @@ def api_app_version(request: Request):
     info = _apk_release_info()
     desktop = _desktop_release_info()
     base = str(request.base_url).rstrip("/")
+    legacy = {"apk_url": f"{base}/NamasteBuddha.apk"}
+    apk_url, desktop_url = _published_download_urls(base, legacy["apk_url"])
     return {
         "version_code": info["version_code"],
         "version_name": info["version_name"],
-        # The permanent Pages host serves the APK at the root path. The old
-        # /download/... path returned the HTML update sheet on Pages.
-        "apk_url": f"{base}/NamasteBuddha.apk",
+        # Permanent GitHub release assets survive tunnel rotations. The live
+        # origin remains transport only and is never shown in client UI.
+        "apk_url": apk_url,
         "apk_sha256": info["sha256"],
         "install_url": f"{base}/install",
         "push_token": info["sha256"][:16],
@@ -6668,7 +6689,7 @@ def api_app_version(request: Request):
         "source": "server",
         "desktop_build": desktop["version_code"],
         "desktop_version": desktop["version_name"],
-        "desktop_zip_url": f"{base}/download_desktop",
+        "desktop_zip_url": desktop_url,
         "desktop_sha256": desktop["sha256"],
     }
 

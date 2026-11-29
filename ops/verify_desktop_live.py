@@ -16,6 +16,11 @@ MAX_ATTEMPTS = 24
 
 
 def current_url() -> str:
+    # Desktop clients use the permanent release asset; the live origin is
+    # transport only and account-less tunnels can expire during a 95 MB download.
+    permanent = str(MANIFEST.get("desktop_permanent_url") or "")
+    if permanent.startswith("https://"):
+        return permanent
     base = (ROOT / "public_url.txt").read_text(encoding="ascii").strip().rstrip("/")
     return base + "/download/NamasteBuddha-desktop.zip"
 

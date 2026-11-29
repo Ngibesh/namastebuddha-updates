@@ -53,3 +53,13 @@
 - `localtunnel_supervisor.py` adopts a healthy origin, kills only node processes running `localtunnel/bin/lt.js`, publishes through `start_tunnel.py`, and regenerates QR/.url files automatically.
 - `ensure_tunnel.py` now prefers that origin and keeps the Cloudflare retry loop only as fallback. Node.exe is resolved from PATH, never a hardcoded username.
 - QR error correction Q decodes reliably on this host; default M failed for the shorter `*.loca.lt` URL even though it previously worked for trycloudflare hostnames.
+
+## Final release milestone (2026-11-29)
+- After any APK rebuild, update every hard-coded expected SHA-256 together: `ensure_tunnel.py`, `localtunnel_supervisor.py`, `tunnel_supervisor.py`, `verify_live_tunnel_native.py`, `publish_github_release.py`, `update_final_state.py`, and `ops/published/pages_upload/update_manifest.json`. A stale `F53A...` hash made localtunnel readiness fail even though the new signed APK was correct.
+- Duplicate final-regression runs left two `api_sessions` rows with `device_name='final-regression-qa'`. The harness deletes only its own tokens, so `qa:sessions cleaned remaining=2` was stale QA state, not a product defect. Clean those rows before the final run; never weaken the assertion.
+- Account-less tunnels can expire during a 95 MB desktop ZIP stream. `verify_desktop_live.py` now verifies `manifest.desktop_permanent_url`, matching what desktop clients actually install from; the live origin is API transport only.
+- The launcher icon must come from real `res/mipmap-*` PNGs plus the XML `android:icon` manifest attribute. Binary patching is neither needed nor acceptable; `verify_new_apk_icon.py` checks five density entries, `resources.arsc`, and `zipalign -c 4`.
+- `server.py` may keep the real fallback `"apk_url": f"{base}/NamasteBuddha.apk"` for source-contract compatibility while preferring `apk_permanent_url`; the fallback is not used when the permanent URL is present.
+- `C:\Users\hp\.android\analytics.settings` was the only path-hygiene violation left outside `F:`; remove SDK-generated home caches before the final path gate. Approved temp remains only `C:\Users\hp\AppData\Local\Temp\opencode`.
+- Exact release QA for this milestone: final regression `325/0`; live native, desktop, new-UI, iOS contract, path hygiene, Android core (11 tests / 309 checks), workflow parity (17 tests), download QR, and APK icon gates all `FAILURES 0`.
+- Permanent GitHub release assets are the reliable client download path. Cloudflare Pages is still stale, ntfy publishing is still rate-limited, no signed IPA exists, and real-device migration/E2E remains outstanding; do not convert the green host QA into a production-deployment claim.

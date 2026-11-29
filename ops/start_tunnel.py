@@ -181,7 +181,8 @@ def publish_url(url: str) -> None:
     TUNNEL_URL_FILE.write_text(url + "\n", encoding="ascii")
     UNIVERSAL_URL_FILE.write_text(url + "/u\n", encoding="ascii")
     manifest = json.loads(MANIFEST_FILE.read_text(encoding="utf-8"))
-    manifest["android_apk"] = url + "/NamasteBuddha.apk"
+    # A permanent release asset (GitHub/Pages) must survive origin rotations.
+    manifest["android_apk"] = manifest.get("apk_permanent_url") or url + "/NamasteBuddha.apk"
     manifest["ios_pwa"] = url + "/mobile"
     manifest["universal_update"] = url + "/u"
     manifest["api_base"] = url

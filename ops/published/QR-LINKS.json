@@ -1,29 +1,29 @@
 {
-  "generated_at": "2026-11-29T02:37:12.719963+00:00",
-  "base": "https://yummy-icons-run.loca.lt",
+  "generated_at": "2026-11-29T04:56:57.181332+00:00",
+  "base": "https://yacht-substantially-weeks-indicating.trycloudflare.com",
   "lan_base": "http://192.168.1.44:8787",
   "links": {
     "apk": {
-      "url": "https://yummy-icons-run.loca.lt/NamasteBuddha.apk",
+      "url": "https://github.com/Ngibesh/namastebuddha-updates/releases/download/v13.39-build52/NamasteBuddha.apk",
       "status": 206,
       "content_type": "application/vnd.android.package-archive",
       "content_length": "1",
-      "content_range": "bytes 0-0/21844429",
+      "content_range": "bytes 0-0/21951331",
       "probe_bytes": 1
     },
     "desktop": {
-      "url": "https://yummy-icons-run.loca.lt/download/NamasteBuddha-desktop.zip",
+      "url": "https://github.com/Ngibesh/namastebuddha-updates/releases/download/v13.39-build52/NamasteBuddha-desktop-v13.39-build52.zip",
       "status": 206,
-      "content_type": "application/zip",
+      "content_type": "application/octet-stream",
       "content_length": "1",
       "content_range": "bytes 0-0/94975144",
       "probe_bytes": 1
     },
     "universal_update": {
-      "url": "https://yummy-icons-run.loca.lt/u",
+      "url": "https://github.com/Ngibesh/namastebuddha-updates/releases/tag/v13.39-build52",
       "status": 200,
       "content_type": "text/html; charset=utf-8",
-      "content_length": "7611",
+      "content_length": "",
       "content_range": "",
       "probe_bytes": 64
     },
@@ -32,7 +32,7 @@
       "status": 206,
       "content_type": "application/vnd.android.package-archive",
       "content_length": "1",
-      "content_range": "bytes 0-0/21844429",
+      "content_range": "bytes 0-0/21951331",
       "probe_bytes": 1
     },
     "desktop_lan": {
@@ -57,5 +57,5 @@
     "source": "ios-native/",
     "qr_generated": false
   },
-  "note": "The HTTPS origin is a quick tunnel and is not permanent. The LAN links work only while this laptop and the client device are on the same Wi-Fi."
+  "note": "APK/desktop QR links use permanent GitHub release assets when configured; the release page is permanent. LAN links work only while this laptop and the client device are on the same Wi-Fi. The live API origin can rotate but is never shown in client UI."
 }

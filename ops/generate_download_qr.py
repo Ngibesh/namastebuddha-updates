@@ -28,10 +28,14 @@ def local_ipv4() -> str:
 LAN_IP = local_ipv4()
 LAN_BASE = f"http://{LAN_IP}:8787"
 
+apk_url = MANIFEST.get("apk_permanent_url") or MANIFEST.get("android_apk") or BASE + "/NamasteBuddha.apk"
+desktop_url = MANIFEST.get("desktop_permanent_url") or MANIFEST.get("desktop_zip_url") or BASE + "/download/NamasteBuddha-desktop.zip"
+if desktop_url.startswith("/"):
+    desktop_url = BASE + desktop_url
 links = {
-    "apk": BASE + "/NamasteBuddha.apk",
-    "desktop": BASE + "/download/NamasteBuddha-desktop.zip",
-    "universal_update": BASE + "/u",
+    "apk": apk_url,
+    "desktop": desktop_url,
+    "universal_update": MANIFEST.get("release_page") or BASE + "/u",
     "apk_lan": LAN_BASE + "/NamasteBuddha.apk",
     "desktop_lan": LAN_BASE + "/download/NamasteBuddha-desktop.zip",
 }
@@ -87,7 +91,7 @@ record = {
     "links": probes,
     "qr_files": files,
     "ios_ipa": ios_status,
-    "note": "The HTTPS origin is a quick tunnel and is not permanent. The LAN links work only while this laptop and the client device are on the same Wi-Fi.",
+    "note": "APK/desktop QR links use permanent GitHub release assets when configured; the release page is permanent. LAN links work only while this laptop and the client device are on the same Wi-Fi. The live API origin can rotate but is never shown in client UI.",
 }
 (PUBLISHED / "QR-LINKS.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
 

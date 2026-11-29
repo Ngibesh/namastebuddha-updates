@@ -1,5 +1,47 @@
 import SwiftUI
 
+/// Labels are supplied by each form so localized wording stays at the call site,
+/// while the visible order, totals and Issued-by-last rule live in one place.
+struct BillingFormFieldLabels {
+    let invoiceAmount: String
+    let paidNow: String
+    let discount: String
+    let additional: String
+    let method: String
+    let customBillNo: String
+    let issuedBy: String
+}
+
+/// Shared billing mechanism used by Income, Pay and Admission forms. No notes or
+/// description is rendered here; Issued by is always the last field.
+struct BillingFormFields: View {
+    @Binding var invoiceAmount: String
+    @Binding var paidNow: String
+    @Binding var discount: String
+    @Binding var additional: String
+    @Binding var method: String
+    @Binding var customBillNo: String
+    let figures: InvoiceFigures
+    let issuedBy: String
+    let labels: BillingFormFieldLabels
+    var methodOptions: [String] = ["Cash", "Bank Transfer", "Digital Payment", "Cheque", "Other"]
+
+    var body: some View {
+        DecimalField(title: labels.invoiceAmount, text: $invoiceAmount)
+        DecimalField(title: labels.paidNow, text: $paidNow)
+        DecimalField(title: labels.discount, text: $discount)
+        DecimalField(title: labels.additional, text: $additional)
+        FinancialSummaryRow(key: "common.total", amount: figures.final, emphasized: true)
+        FinancialSummaryRow(key: "common.paid", amount: figures.paid)
+        FinancialSummaryRow(key: "common.due", amount: figures.due, emphasized: true)
+        Picker(labels.method, selection: $method) {
+            ForEach(methodOptions, id: \.self) { Text($0).tag($0) }
+        }
+        NativeTextField(title: labels.customBillNo, text: $customBillNo, capitalization: .never)
+        LabeledContent(labels.issuedBy, value: issuedBy)
+    }
+}
+
 struct PaymentListView: View {
     @EnvironmentObject private var preferences: Preferences
     @ObservedObject var repository: ERPRepository
@@ -253,19 +295,26 @@ struct PaymentFormView: View {
                 }
             }
             Section(L10n.string("students.financials", language: language)) {
-                DecimalField(title: L10n.string("payments.invoice_amount", language: language), text: $draft.invoiceAmount)
-                DecimalField(title: L10n.string("payments.paid_now", language: language), text: $draft.amount)
-                DecimalField(title: L10n.string("field.discount_amount", language: language), text: $draft.discount)
-                DecimalField(title: L10n.string("billing.additional", language: language), text: $draft.additional)
-                FinancialSummaryRow(key: "common.final", amount: draft.figures.final, emphasized: true)
-                FinancialSummaryRow(key: "common.paid", amount: draft.figures.paid)
-                FinancialSummaryRow(key: "common.due", amount: draft.figures.due, emphasized: true)
-                Picker(L10n.string("common.method", language: language), selection: $draft.method) {
-                    ForEach(["Cash", "Bank Transfer", "Digital Payment", "Cheque", "Other"], id: \.self) { Text($0).tag($0) }
-                }
-                NativeTextField(title: L10n.string("students.custom_bill_no", language: language), text: $draft.customBillNo, capitalization: .never)
+                BillingFormFields(
+                    invoiceAmount: $draft.invoiceAmount,
+                    paidNow: $draft.amount,
+                    discount: $draft.discount,
+                    additional: $draft.additional,
+                    method: $draft.method,
+                    customBillNo: $draft.customBillNo,
+                    figures: draft.figures,
+                    issuedBy: draft.issuedBy,
+                    labels: BillingFormFieldLabels(
+                        invoiceAmount: L10n.string("payments.invoice_amount", language: language),
+                        paidNow: L10n.string("payments.paid_now", language: language),
+                        discount: L10n.string("field.discount_amount", language: language),
+                        additional: L10n.string("billing.additional", language: language),
+                        method: L10n.string("common.method", language: language),
+                        customBillNo: L10n.string("students.custom_bill_no", language: language),
+                        issuedBy: L10n.string("common.issued_by", language: language)
+                    )
+                )
             }
-            Section { LabeledContent(L10n.string("common.issued_by", language: language), value: draft.issuedBy) }
             FormMessage(message: validation)
             Section {
                 Button {
@@ -546,19 +595,26 @@ struct InvoiceFormView: View {
             }
             .disabled(editing)
             Section(L10n.string("students.financials", language: language)) {
-                DecimalField(title: L10n.string("payments.invoice_amount", language: language), text: $draft.amount)
-                DecimalField(title: L10n.string("payments.paid_now", language: language), text: $draft.paid)
-                DecimalField(title: L10n.string("field.discount_amount", language: language), text: $draft.discount)
-                DecimalField(title: L10n.string("billing.additional", language: language), text: $draft.additional)
-                FinancialSummaryRow(key: "common.final", amount: draft.figures.final, emphasized: true)
-                FinancialSummaryRow(key: "common.paid", amount: draft.figures.paid)
-                FinancialSummaryRow(key: "common.due", amount: draft.figures.due, emphasized: true)
-                Picker(L10n.string("common.method", language: language), selection: $draft.method) {
-                    ForEach(["Cash", "Bank Transfer", "Digital Payment", "Cheque", "Other"], id: \.self) { Text($0).tag($0) }
-                }
-                NativeTextField(title: L10n.string("students.custom_bill_no", language: language), text: $draft.customBillNo, capitalization: .never)
+                BillingFormFields(
+                    invoiceAmount: $draft.amount,
+                    paidNow: $draft.paid,
+                    discount: $draft.discount,
+                    additional: $draft.additional,
+                    method: $draft.method,
+                    customBillNo: $draft.customBillNo,
+                    figures: draft.figures,
+                    issuedBy: draft.issuedBy,
+                    labels: BillingFormFieldLabels(
+                        invoiceAmount: L10n.string("payments.invoice_amount", language: language),
+                        paidNow: L10n.string("payments.paid_now", language: language),
+                        discount: L10n.string("field.discount_amount", language: language),
+                        additional: L10n.string("billing.additional", language: language),
+                        method: L10n.string("common.method", language: language),
+                        customBillNo: L10n.string("students.custom_bill_no", language: language),
+                        issuedBy: L10n.string("common.issued_by", language: language)
+                    )
+                )
             }
-            Section { LabeledContent(L10n.string("common.issued_by", language: language), value: draft.issuedBy) }
             FormMessage(message: validation)
             Section {
                 Button {

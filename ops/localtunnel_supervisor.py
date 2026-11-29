@@ -27,9 +27,10 @@ CHILD_LOG = OPS / "localtunnel.log"
 LOCK = OPS / "localtunnel_supervisor.lock"
 URL_FILE = OPS / "localtunnel_url.txt"
 STATE = OPS / "localtunnel_state.json"
+SUBDOMAIN = "namastebuddha-erp-2026"
 URL_RE = re.compile(r"https://[a-z0-9-]+\.loca\.lt")
 DETACHED = 0x00000008 | 0x00000200 | 0x08000000
-EXPECTED_SHA = "F53A8ACEBFCB0AFD6757A7A2A95FCD79977528B71282EFD02F09303AAC971173"
+EXPECTED_SHA = "82443FB8A28134ED6C16A78F9AAEC388E732F014B3A797251FE6A81103952018"
 EXPECTED_CODE = 52
 PROBE_SECONDS = 20
 PROBE_TIMEOUT = 30
@@ -84,7 +85,7 @@ def launch() -> int:
     CHILD_LOG.write_text("\n=== launch ===\n", encoding="utf-8")
     with CHILD_LOG.open("ab") as handle:
         proc = subprocess.Popen(
-            [str(NODE), str(TOOL), "--port", "8789"],
+            [str(NODE), str(TOOL), "--port", "8789", "--subdomain", SUBDOMAIN],
             cwd=str(ROOT), stdin=subprocess.DEVNULL, stdout=handle,
             stderr=subprocess.STDOUT, creationflags=DETACHED,
         )

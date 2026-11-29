@@ -6,15 +6,22 @@
   },
   "version_name": "13.39",
   "version_code": 52,
-  "android_apk": "https://yummy-icons-run.loca.lt/NamasteBuddha.apk",
-  "ios_pwa": "https://yummy-icons-run.loca.lt/mobile",
-  "universal_update": "https://yummy-icons-run.loca.lt/u",
-  "apk_sha256": "F53A8ACEBFCB0AFD6757A7A2A95FCD79977528B71282EFD02F09303AAC971173",
-  "apk_bytes": 21844429,
-  "api_base": "https://yummy-icons-run.loca.lt",
+  "android_apk": "https://github.com/Ngibesh/namastebuddha-updates/releases/download/v13.39-build52/NamasteBuddha.apk",
+  "ios_pwa": "https://yacht-substantially-weeks-indicating.trycloudflare.com/mobile",
+  "universal_update": "https://yacht-substantially-weeks-indicating.trycloudflare.com/u",
+  "apk_sha256": "82443FB8A28134ED6C16A78F9AAEC388E732F014B3A797251FE6A81103952018",
+  "apk_bytes": 21951331,
+  "api_base": "https://yacht-substantially-weeks-indicating.trycloudflare.com",
   "desktop_version": "13.39",
   "desktop_build": 52,
-  "desktop_zip_url": "/download_desktop",
+  "desktop_zip_url": "https://github.com/Ngibesh/namastebuddha-updates/releases/download/v13.39-build52/NamasteBuddha-desktop-v13.39-build52.zip",
   "desktop_sha256": "7749BEC6709E557D4E374BD8E2BBE6F89A66400D27858032B8398963ACDC93A5",
-  "desktop_bytes": 94975144
+  "desktop_bytes": 94975144,
+  "apk_permanent_url": "https://github.com/Ngibesh/namastebuddha-updates/releases/download/v13.39-build52/NamasteBuddha.apk",
+  "desktop_permanent_url": "https://github.com/Ngibesh/namastebuddha-updates/releases/download/v13.39-build52/NamasteBuddha-desktop-v13.39-build52.zip",
+  "release_page": "https://github.com/Ngibesh/namastebuddha-updates/releases/tag/v13.39-build52",
+  "ios_ipa": {
+    "available": false,
+    "reason": "No signed IPA exists. Signed IPA requires macOS xcodebuild and Apple signing secrets."
+  }
 }
